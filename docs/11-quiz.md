@@ -502,7 +502,7 @@ CSRF 토큰 검사는 언제, 어디서 위조된 요청을 막나요?
 | `VisualDictionaryApi` | `AWS::ApiGatewayV2::Route` 3개(`PUT /api/quiz/{termId}`, `GET /api/notes/{termId}`, `PUT /api/notes/{termId}`) | 추가 |
 | `VisualDictionaryApi` | `AWS::Lambda::Permission` 3개(API Gateway → `ProgressFn`, 라우트마다 하나) | 추가 |
 | `VisualDictionaryApi` | `AWS::ApiGatewayV2::Stage`(`RouteSettings`만 추가) | 제자리 수정 |
-| `VisualDictionaryApi` | `ProgressFn` 코드 묶음(번들 해시) | 제자리 수정(합성 비교에는 나타나지 않고 배포 때 나온다) |
+| `VisualDictionaryApi` | Lambda 함수 5개(`ProgressFn`·`ActivityFn`·`AccountFn`·`CleanupFn`·`OrphanSweepFn`)의 코드 묶음 | 제자리 수정(5개가 같은 `handlers.ts` 묶음을 쓰므로 하나가 바뀌면 모두 바뀜. 번들링을 건너뛴 합성 비교에는 나타나지 않고 변경 세트에서 확인됨) |
 | `VisualDictionaryWeb` | 화면 묶음, `/content/quizzes/*.json`, `index.json` | 파일 배포 |
 
 **바뀌지 않는 것(합성 비교와 인프라 테스트로 확인):** 삭제된 리소스 0개, IAM 역할·정책(`AWS::IAM::Role`·`Policy`) 변경 0개, DynamoDB 테이블 2개, Lambda 함수 5개, 통합 3개(새 통합 없음), 큐·경보·일정, `ProgressFn` 환경 변수(`TABLE_NAME`·`ACTIVITY_TABLE_NAME`·`TERM_IDS`), CloudFormation 출력. 단 `TERM_IDS`는 공개 용어가 바뀔 때 따로 바뀐다(이 변경과 무관).
@@ -514,15 +514,21 @@ CSRF 토큰 검사는 언제, 어디서 위조된 요청을 막나요?
   2. `AWS::Lambda::Permission` `ApiGETapinotestermIdProgressIntegrationPermission…` — 같은 형식, 원본 ARN 경로 `/api/notes/{termId}`(메서드가 와일드카드라 `GET`·`PUT` 권한의 ARN 모양은 같다)
   3. `AWS::Lambda::Permission` `ApiPUTapinotestermIdProgressIntegrationPermission…` — 같은 형식, 원본 ARN 경로 `/api/notes/{termId}`
   IAM 역할 정책(`AWS::IAM::Policy`)은 변하지 않으므로 이 세 개 외의 권한 확장이 있으면 이상 신호다.
-- **변경 관문은 통과할 것으로 본다:** 추가 6개(라우트 3 + 권한 3)와 제자리 수정 2개(스테이지·`ProgressFn` 코드)뿐이고 삭제·교체가 없다. 단 이름·논리 ID가 바뀌는 리소스가 없다는 것은 변경 세트의 `Replacement` 열로 다시 확인한다.
+- **변경 관문은 통과한다(실제 변경 세트 `quiz-notes`로 확인, 2026-11-30):** 변경 23개 = **Add 6**(Route 3 + Permission 3), **Modify 16**(CDKMetadata 제외), **Remove 0**, **Replacement True 0**. Modify 16의 내역:
+  - Replacement False 11: Lambda 함수 5개(코드), Integration 3개·Scheduler Schedule·Scheduler 역할의 IAM::Policy(모두 함수 `Arn` 참조 때문에 생긴 간접 변경), Stage(`RouteSettings`).
+  - Replacement **Conditional 5**: 기존 `Lambda::Permission` 5개(account 1·activity 2·progress 2)가 `FunctionName`으로 함수 `Arn`을 참조하는 경우다. 함수 5개가 모두 Modify·False라 ARN이 그대로이므로 실제로 교체되지 않고, `ci-gate-rules.ts`의 `lambdaPermissionFollowsArn` 예외(원인이 다른 리소스의 `Arn` 참조이고 그 리소스가 같은 세트에서 Modify·False)를 모두 만족해 **관문 예외로 통과**한다. 실제 변경 세트를 `isRisky`에 넣어 위험 변경 0개임을 확인했다.
+  - (CDKMetadata Modify·Conditional 1: 관문이 무시하는 가상 리소스)
+  - Scheduler Schedule·IAM::Policy의 변경 상세는 둘 다 `ChangeSource: ResourceAttribute`(원인 `OrphanSweepFn.Arn`, `RequiresRecreation: Never`)이고 `Direct`(속성 직접 변경)는 없다. 보안 diff에도 이 정책은 나오지 않는다(권한 문장 변경 아님).
+  처음 예상은 "Add 6, Modify 2"였으나 틀렸다: 5개 Lambda가 하나의 묶음을 쓰므로 함수가 모두 바뀌고, 함수 `Arn`을 참조하는 리소스가 의존성으로 함께 Modify로 잡힌다. 단 이름·논리 ID가 바뀌는 리소스가 없다는 것은 변경 세트의 `Replacement` 열로 계속 확인한다.
 - 퀴즈 경로와 노트 경로를 **같은 API 배포 한 번**에 묶어 승인도 한 번만 받는다(사용자 결정). 노트 화면(N)을 나중에 하거나 빼도 노트 서버 경로는 이 배포에 들어간다(쓰이지 않아도 smoke로 확인).
 
 ### 7.3 배포 계획(CLAUDE.md 배포 승인 규칙, 이 단계에서는 실행하지 않음)
 
 1. Q3 이후 커밋은 push하지 않는다. 진행 중인 CI 실행이 없는지 확인한다.
 2. 로컬에서 `npx cdk diff VisualDictionaryApi --security-only --profile vd`(자격 증명이 필요하므로 사용자에게 `aws login --profile vd`를 요청)로 보안 변경을 보여 준다. 7.2의 Lambda::Permission 3개만 나와야 한다.
-3. `npm run changeset:prepare -- VisualDictionaryApi quiz-notes`로 변경 세트만 만든다. `Action`·`Replacement` 표에서 **Add 6(Route 3 + Permission 3), Modify 2(Stage, ProgressFn 코드), Remove 0, Replacement가 모두 False**인지 확인하고 표를 승인 요청에 적는다. 다르면 승인을 요청하지 않고 멈춘다. 쓰지 않은 변경 세트는 지운다.
+3. `npm run changeset:prepare -- VisualDictionaryApi quiz-notes`로 변경 세트만 만든다. `Action`·`Replacement` 표에서 **Add 6(Route 3 + Permission 3), Modify 16(Replacement False 11 + Conditional 5), Remove 0, Replacement True 0**인지 확인하고 표를 승인 요청에 적는다. Conditional 5는 기존 `Lambda::Permission`이 함수 `Arn`을 참조하는 것이라 관문 예외(7.2)로 통과하는 것이며, 원인 리소스가 모두 Modify·False이고 Scheduler Schedule·IAM::Policy가 `Direct` 변경 없이 `ResourceAttribute`뿐임을 `describe-change-set`으로 읽어 확인한다(Direct가 있으면 배포하지 않고 멈춘다). Remove나 Replacement True가 있거나 Add가 6이 아니면 승인을 요청하지 않고 멈춘다. 쓰지 않은 변경 세트는 지운다.
 4. 사용자가 "승인"이라고 하면 `npx cdk deploy VisualDictionaryApi --exclusively --method=execute-change-set --change-set-name quiz-notes --profile vd`. **API를 화면보다 먼저** 배포한다(옛 화면은 새 경로를 쓰지 않아 영향 없음).
+   - **알려진 걸림돌(2026-11-30 실제):** 변경 세트에 IAM 문장(새 `Lambda::Permission`)이 있으면 CDK가 터미널에서 보안 변경 확인을 요구하는데, 에이전트 환경에는 TTY가 없어 `Stack includes security-sensitive updates, but terminal (TTY) is not attached`로 멈추고 배포가 시작되지 않는다(스택·변경 세트는 그대로). 이때는 CLAUDE.md의 배포 승인 규칙대로 보안 변경을 보여 주고 사용자 "승인"을 받은 상태에서, **`--require-approval never`를 쓸지 사용자에게 한 번 더 확인**한 뒤 진행한다(그 옵션을 명령에 직접 쓰는 것은 확인 없이는 금지).
 5. API 배포 직후, 사용자에게 먼저 묻고 승인되면 `npm run smoke:progress`(퀴즈·노트 경로 포함 8개 라우트, 사용자 A·B 격리, 토큰 없음 401, 본문 userId 400, 413, 노트 409, 탈퇴 뒤 0건)와 `npm run check:aws`(라우트 8개·JWT·경로별 제한 10/20)를 돌린다. smoke는 CI 역할에 Cognito 관리자 권한이 없어 로컬에서만 돈다.
 6. 사용자가 "push"라고 하면 곧바로 push한다. CI의 보안 관문은 API 스택에 남은 차이가 없어 통과하고, 웹 스택(화면·문제 파일)을 배포한다. CI 뒤 `smoke:prod`(공개 문제가 있는 용어의 `/content/quizzes/<id>.json` 200)를 확인한다.
 
