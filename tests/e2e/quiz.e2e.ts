@@ -2,7 +2,7 @@
 // 보기는 위치가 아니라 보기 문장으로 고른다(화면에서 섞이므로)
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { Q, QUIZ, RIGHT, installQuiz, seedQuiz, signIn, storedQuiz } from "./quiz-fixture.ts";
+import { Q, QUIZ, RIGHT, installQuiz, removeQuizOf, seedQuiz, signIn, storedQuiz } from "./quiz-fixture.ts";
 
 const tag = { tag: ["@quiz", "@csrf"] };
 const URL_QUIZ = "/terms/csrf?tab=quiz";
@@ -278,7 +278,8 @@ test("키보드만으로: 방향키로 보기를 옮기고 Space로 고르고 �
 });
 
 test("공개 문제가 없는 용어에는 퀴즈 탭이 없고 ?tab=quiz도 설명이다", tag, async ({ page }) => {
-  await installQuiz(page); // csrf만 퀴즈가 있다
+  // 공개 용어는 모두 공개 문제가 있어(공개 빌드 index.json), 한 용어만 quiz를 뺀 것으로 둔다(문제 없는 priority-inversion은 draft 용어라 공개 빌드에 없다)
+  await removeQuizOf(page, "sql-injection");
   await page.goto("/terms/sql-injection?tab=quiz");
   await expect(page.locator("#term-def")).toBeVisible();
   await expect(page.getByRole("tab", { name: "퀴즈" })).toHaveCount(0);

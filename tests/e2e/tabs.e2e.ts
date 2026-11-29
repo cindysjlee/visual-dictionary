@@ -2,7 +2,7 @@
 // 전환·주소 반영·뒤로 가기·새로고침·방향키(초점만)·Enter/Space 고르기·잘못된 값·차례·재생 유지와 일시정지·숨은 사이 완독 없음·탭이 하나일 때·390px·axe
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { installQuiz, removeQuiz } from "./quiz-fixture.ts";
+import { installQuiz, removeQuiz, removeQuizOf } from "./quiz-fixture.ts";
 
 const tag = { tag: "@tabs" };
 // 책장 넘김(0.9초 동안 두 쪽이 겹침)은 "책장 넘김" 테스트에서만 켠다. 나머지는 바로 바뀌어 위치 검사가 안정적이다
@@ -356,9 +356,17 @@ test("일반 주소와 ?tab=note는 기다리지 않는다(자리 표시가 없�
 test("운영 모양: 공개 문제가 있는 용어에만 퀴즈 탭, 노트 탭은 어디에도 없고, 문제 없는 용어는 탭 줄이 없다", tag, async ({ page, request }) => {
   await page.addInitScript(() => Object.assign(globalThis, { __noTabPreview: true }));
   const index = (await (await request.get("/content/index.json")).json()) as { id: string; quiz?: { count: number } }[];
-  const withQuiz = index.filter((t) => t.quiz).map((t) => t.id);
-  const without = index.filter((t) => !t.quiz).map((t) => t.id);
-  expect(withQuiz.length).toBeGreaterThan(0); // 공개 전환한 용어(csrf·xss·tcp-handshake·deadlock·call-stack)
+  let withQuiz = index.filter((t) => t.quiz).map((t) => t.id);
+  let without = index.filter((t) => !t.quiz).map((t) => t.id);
+  expect(withQuiz.length).toBeGreaterThan(0); // 공개 문제가 있는 용어 전부(지금은 공개 용어 20개)
+  if (without.length === 0) {
+    // 공개 빌드에는 공개 용어가 모두 퀴즈가 있다(문제 없는 priority-inversion은 draft 용어라 공개 index에 없다, 초안 포함 실행에서는 이 분기를 타지 않는다).
+    // 그래서 한 용어의 quiz만 index에서 뺀 것으로 두고 "문제 없는 용어는 탭 줄이 없다"를 본다
+    const id = withQuiz[0]!;
+    await removeQuizOf(page, id);
+    withQuiz = withQuiz.filter((x) => x !== id);
+    without = [id];
+  }
   expect(without.length).toBeGreaterThan(0);
   for (const id of withQuiz) {
     await page.goto(`/terms/${id}`);

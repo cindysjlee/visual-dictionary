@@ -38,6 +38,12 @@ export const removeQuiz = (page: Page) =>
     delete t.quiz;
   });
 
+/** 한 용어만 퀴즈가 없는 것처럼(공개 빌드는 공개 용어가 모두 퀴즈가 있어, 문제 없는 용어의 탭 줄 없음을 볼 때 쓴다) */
+export const removeQuizOf = (page: Page, id: string) =>
+  patchIndex(page, (t) => {
+    if (t.id === id) delete t.quiz;
+  });
+
 export type QuizRoutes = { failQuiz: boolean };
 /** csrf에 quiz가 있는 것처럼 index.json과 /content/quizzes/csrf.json을 바꾼다. 반환 객체의 failQuiz를 켜면 문제 파일 요청이 500 */
 export async function installQuiz(page: Page, quiz: BuiltQuiz = QUIZ, indexDelayMs = 0): Promise<QuizRoutes> {
