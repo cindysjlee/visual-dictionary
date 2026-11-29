@@ -3,4 +3,4 @@
 /** 제정·정비 시행일(퀴즈·노트 안내가 없을 때의 시행일) */
 export const PRIVACY_BASE_DATE = "2026년 11월 21일";
 /** 퀴즈 기록·노트 처리 항목을 더한 날(변경 이력과 시행일에 쓴다). 배포 예정일로 바꾼다 */
-export const PRIVACY_QUIZ_NOTE_DATE = "2026년 11월 29일";
+export const PRIVACY_QUIZ_NOTE_DATE = "2026년 11월 30일";
