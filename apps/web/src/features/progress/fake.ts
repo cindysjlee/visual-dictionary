@@ -23,7 +23,10 @@ async function user(): Promise<string> {
 }
 
 /** 실제 서버(docs/11 5.5)와 같은 형식 검사. 어긋나면 400이라 화면은 저장 실패로 본다 */
+/** 서버는 strictObject라 정해진 필드 밖의 것(userId·score 등)이 있으면 400이다 */
+const onlyKeys = (o: object, keys: string[]) => Object.keys(o).sort().join() === [...keys].sort().join();
 const validSubmission = (termId: string, b: { version?: unknown; answers?: unknown }) =>
+  onlyKeys(b, ["version", "answers"]) &&
   typeof b.version === "string" &&
   /^[0-9a-f]{12}$/.test(b.version) &&
   Array.isArray(b.answers) &&
@@ -32,6 +35,7 @@ const validSubmission = (termId: string, b: { version?: unknown; answers?: unkno
   new Set(b.answers.map((a: { q: string }) => a.q)).size === b.answers.length &&
   b.answers.every(
     (a: { q: string; rev: number; choice: string; correct: boolean }) =>
+      onlyKeys(a, ["q", "rev", "choice", "correct"]) &&
       a.q.startsWith(`${termId}-`) && a.q.length <= 64 && Number.isInteger(a.rev) && a.rev >= 1 && a.rev <= 999 && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(a.choice) && a.choice.length <= 24 && typeof a.correct === "boolean",
   );
 
@@ -48,6 +52,9 @@ export const fakeProgressApi: ProgressApi = {
     if (forced === "403") throw new ProgressError("Withdrawn", 403);
     if (forced === "429") throw new ProgressError("RateLimited", 429);
     if (forced) throw new ProgressError("ProgressFailed", Number(forced) || 500);
+    // 실제 서버(docs/11 5.5)와 같은 순서: 용어 ID 형식(404) → 본문 1KB(413) → 본문 형식(400). 공개 용어 목록은 가짜가 모르므로 형식만 본다
+    if (termId.length > 64 || !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(termId)) throw new ProgressError("ProgressFailed", 404);
+    if (JSON.stringify(body).length > 1024) throw new ProgressError("ProgressFailed", 413);
     if (!validSubmission(termId, body)) throw new ProgressError("ProgressFailed", 400);
     const record: QuizRecord = { termId, version: body.version, answers: body.answers, score: body.answers.filter((a) => a.correct).length, total: body.answers.length, submittedAt: new Date().toISOString() };
     const all = readQuizzes();
