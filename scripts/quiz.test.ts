@@ -75,16 +75,15 @@ describe("퀴즈 스키마", () => {
 });
 
 describe("실제 content/quizzes", () => {
-  it("오류도 경고도 없고, 공개 전환한 5개 용어(csrf는 문 1·2만)의 공개 문제 10개가 장부와 정확히 같다, 나머지는 draft·rev 1", () => {
+  it("오류도 경고도 없고, 공개 문제는 장부와 정확히 같으며, draft는 csrf 문 3뿐이고 장부에 없다, 문제는 모두 rev 1", () => {
     const r = loadQuizzes(terms);
     expect(r.errors).toEqual([]);
     expect(r.warnings).toEqual([]);
     const all = r.quizzes.flatMap((q) => q.questions);
     const published = all.filter((q) => q.status === "published").map((q) => q.id).sort();
-    expect(published).toEqual(["call-stack-own-locals", "call-stack-who-runs", "csrf-token-why", "csrf-trust-cookie", "deadlock-four-conditions", "deadlock-ordering-why", "tcp-handshake-ack-means", "tcp-handshake-three-times", "xss-encoding-pick", "xss-why-runs"]);
-    // draft는 장부에 없는 문제뿐이다(공개 때만 장부에 적는다). csrf 문 3과 확대 묶음의 문제들이 검수 전 draft
+    expect(published.length).toBe(44); // 공개 용어 20개(csrf는 문 1·2만, 나머지 19개는 2~3문제)
     const drafts = all.filter((q) => q.status === "draft").map((q) => q.id);
-    expect(drafts).toContain("csrf-token-where");
+    expect(drafts).toEqual(["csrf-token-where"]); // 이 하나만 검수 전. 새 draft를 넣으면 이 줄과 아래 장부 검사를 의도적으로 고친다
     expect(new Set([...published, ...drafts]).size).toBe(all.length); // 모든 문제는 published 아니면 draft이고 겹치지 않는다
     expect(all.every((q) => q.rev === 1)).toBe(true);
     // 장부는 공개한 문제만(한 번 넣으면 지우지 않음)
@@ -97,13 +96,14 @@ describe("실제 content/quizzes", () => {
   it("공개 빌드에는 공개 문제만 나가고(csrf는 2문제), 공개 문제가 없는 용어에는 퀴즈가 없다", () => {
     const r = loadQuizzes(terms);
     const built = Object.fromEntries(r.quizzes.map((q) => [q.termId, builtQuiz(q, false)]));
-    expect(Object.keys(built).filter((id) => built[id]).sort()).toEqual(["call-stack", "csrf", "deadlock", "tcp-handshake", "xss"]);
+    const publishedTerms = terms.filter((t) => t.status === "published").map((t) => t.id).sort();
+    expect(Object.keys(built).filter((id) => built[id]).sort()).toEqual(publishedTerms); // 공개 용어는 모두 퀴즈 탭이 생긴다
+    for (const b of Object.values(built)) expect(b!.questions.every((q) => q.status === "published")).toBe(true); // draft는 새지 않는다
     expect(built.csrf!.questions.map((q) => q.id)).toEqual(["csrf-trust-cookie", "csrf-token-why"]);
-    expect(built.csrf!.questions.every((q) => q.status === "published")).toBe(true);
     expect(builtQuiz(r.quizzes.find((q) => q.termId === "csrf")!, true)!.questions).toHaveLength(3); // 개발 빌드에는 draft도
-    // draft만 있는 용어(확대 묶음)는 파일은 있되 공개 빌드에는 없고, 개발 빌드에는 나간다. 문제 파일이 아직 없는 용어는 파일도 없다
-    for (const id of ["sql-injection", "ssrf"]) expect(builtQuiz(r.quizzes.find((q) => q.termId === id)!, true)!.questions.length).toBeGreaterThan(0);
+    // 공개 문제가 없는 용어(priority-inversion: draft 용어)는 문제 파일도 퀴즈 탭도 없다
     expect(r.quizzes.find((q) => q.termId === "priority-inversion")).toBeUndefined();
+    expect(terms.find((t) => t.id === "priority-inversion")!.status).toBe("draft");
   });
 });
 

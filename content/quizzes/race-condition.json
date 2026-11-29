@@ -4,7 +4,7 @@
     {
       "id": "race-condition-three-steps",
       "rev": 1,
-      "status": "draft",
+      "status": "published",
       "kind": "concept",
       "basis": "description.how.1",
       "stem": "잔액에 50을 더하는 코드가 한 줄처럼 보여도 두 스레드가 함께 실행하면 문제가 생기는 까닭은?",
@@ -38,7 +38,7 @@
     {
       "id": "race-condition-fix-pick",
       "rev": 1,
-      "status": "draft",
+      "status": "published",
       "kind": "defense",
       "basis": "defenses.락으로 읽기-수정-쓰기 묶기",
       "stem": "두 스레드가 잔액 100을 거의 동시에 읽어 각각 50을 더해 150을 쓰는 바람에 입금 하나가 사라진다. 이 상황을 막는 방어는?",
@@ -73,7 +73,7 @@
     {
       "id": "race-condition-vs-deadlock",
       "rev": 1,
-      "status": "draft",
+      "status": "published",
       "kind": "concept",
       "basis": "description.why.3",
       "stem": "경쟁 상태와 데드락의 차이로 맞는 것은?",

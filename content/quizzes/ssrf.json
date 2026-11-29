@@ -4,7 +4,7 @@
     {
       "id": "ssrf-server-reaches-internal",
       "rev": 1,
-      "status": "draft",
+      "status": "published",
       "kind": "concept",
       "basis": "description.how.3",
       "stem": "SSRF에서 바깥의 공격자는 닿지 못하는 내부 주소에 요청이 닿는 까닭은?",
@@ -35,7 +35,7 @@
     {
       "id": "ssrf-imdsv2-why",
       "rev": 1,
-      "status": "draft",
+      "status": "published",
       "kind": "mechanism",
       "basis": "defenses.IMDSv2",
       "stem": "메타데이터 서비스가 IMDSv2만 받으면 URL만 바꿀 수 있는 단순한 SSRF가 막히는 까닭은?",

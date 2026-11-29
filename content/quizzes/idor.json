@@ -4,7 +4,7 @@
     {
       "id": "idor-why-served",
       "rev": 1,
-      "status": "draft",
+      "status": "published",
       "kind": "concept",
       "basis": "description.how.3",
       "stem": "IDOR에서 주문 번호만 남의 것으로 바꾼 요청이 처리되는 까닭은?",
@@ -38,7 +38,7 @@
     {
       "id": "idor-owner-check-pick",
       "rev": 1,
-      "status": "draft",
+      "status": "published",
       "kind": "defense",
       "basis": "defenses.주인 확인",
       "stem": "로그인한 사용자가 주문 번호만 남의 것으로 바꾼 요청을 서버가 막으려 한다. 어떤 방어가 이 요청을 막나요?",
@@ -73,7 +73,7 @@
     {
       "id": "idor-uuid-limit",
       "rev": 1,
-      "status": "draft",
+      "status": "published",
       "kind": "mechanism",
       "basis": "defenses.추측하기 어려운 ID",
       "stem": "UUID 같은 추측하기 어려운 ID만으로는 IDOR가 해결되지 않는 까닭은?",

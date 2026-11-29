@@ -4,7 +4,7 @@
     {
       "id": "page-fault-invalid-address",
       "rev": 1,
-      "status": "draft",
+      "status": "published",
       "kind": "mechanism",
       "basis": "description.how.2",
       "stem": "페이지 폴트가 났는데 접근한 주소가 프로세스가 쓸 수 있는 올바른 주소가 아니면 어떻게 되나요?",
@@ -35,7 +35,7 @@
     {
       "id": "page-fault-disk-wait",
       "rev": 1,
-      "status": "draft",
+      "status": "published",
       "kind": "mechanism",
       "basis": "description.how.3",
       "stem": "올바른 주소의 페이지가 디스크에 있어 읽어 오는 동안, 이 프로세스와 CPU는 어떻게 되나요?",

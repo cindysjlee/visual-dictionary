@@ -4,7 +4,7 @@
     {
       "id": "context-switch-where-saved",
       "rev": 1,
-      "status": "draft",
+      "status": "published",
       "kind": "mechanism",
       "basis": "description.how.2",
       "stem": "컨텍스트 스위칭으로 CPU가 프로세스를 멈출 때, 그 프로세스의 레지스터 값과 다음에 실행할 명령의 위치는 어디에 저장되나요?",
@@ -35,7 +35,7 @@
     {
       "id": "context-switch-too-often",
       "rev": 1,
-      "status": "draft",
+      "status": "published",
       "kind": "mechanism",
       "basis": "description.why.2",
       "stem": "컨텍스트 스위칭을 너무 자주 하면 프로그램이 느려지는 까닭은?",

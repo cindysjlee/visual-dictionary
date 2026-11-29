@@ -4,7 +4,7 @@
     {
       "id": "stack-overflow-when",
       "rev": 1,
-      "status": "draft",
+      "status": "published",
       "kind": "concept",
       "basis": "description.how.3",
       "stem": "함수 호출 때문에 생기는 스택 오버플로 오류는 언제 일어나나요?",
@@ -38,7 +38,7 @@
     {
       "id": "stack-overflow-frames-stay",
       "rev": 1,
-      "status": "draft",
+      "status": "published",
       "kind": "mechanism",
       "basis": "description.how.2",
       "stem": "콜 스택에서는 함수가 끝나면 맨 위 프레임이 빠진다. 그런데 멈출 조건 없는 재귀에서는 프레임이 계속 늘어나는 까닭은?",
@@ -72,7 +72,7 @@
     {
       "id": "stack-overflow-base-pick",
       "rev": 1,
-      "status": "draft",
+      "status": "published",
       "kind": "defense",
       "basis": "defenses.기저 조건 추가",
       "stem": "`sum(n)`이 `n + sum(n - 1)`을 돌려주도록만 짜여 있다. `sum(3)`을 부르면 프로그램이 오류로 멈춘다. 이 상황을 막는 방어는?",

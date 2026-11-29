@@ -4,7 +4,7 @@
     {
       "id": "exception-propagation-no-handler",
       "rev": 1,
-      "status": "draft",
+      "status": "published",
       "kind": "mechanism",
       "basis": "description.how.3",
       "stem": "`main`이 `load`를, `load`가 `read_config`를 부르고, `read_config`가 `FileNotFoundError`를 일으켰다. 이 함수에 `except`가 없으면 예외는 어떻게 되나요?",
@@ -38,7 +38,7 @@
     {
       "id": "exception-propagation-finally",
       "rev": 1,
-      "status": "draft",
+      "status": "published",
       "kind": "mechanism",
       "basis": "description.how.4",
       "stem": "예외가 위로 올라가는 도중 어떤 프레임에 `finally`가 있으면 어떻게 되나요?",

@@ -4,7 +4,7 @@
     {
       "id": "arp-spoofing-cache-overwrite",
       "rev": 1,
-      "status": "draft",
+      "status": "published",
       "kind": "concept",
       "basis": "description.how.3",
       "stem": "ARP 스푸핑에서 위조된 ARP 응답은 피해자 PC에 어떤 일을 일으키나요?",
@@ -38,7 +38,7 @@
     {
       "id": "arp-spoofing-local-only",
       "rev": 1,
-      "status": "draft",
+      "status": "published",
       "kind": "mechanism",
       "basis": "description.why.3",
       "stem": "ARP 스푸핑이 같은 와이파이나 사무실 같은 한 로컬 네트워크 안에서만 가능한 까닭은?",

@@ -4,7 +4,7 @@
     {
       "id": "clickjacking-csrf-token-passes",
       "rev": 1,
-      "status": "draft",
+      "status": "published",
       "kind": "mechanism",
       "basis": "description.why.1",
       "stem": "클릭재킹으로 눌린 송금 요청에 쿠키와 CSRF 토큰이 모두 들어 있는 까닭은?",
@@ -38,7 +38,7 @@
     {
       "id": "clickjacking-frame-pick",
       "rev": 1,
-      "status": "draft",
+      "status": "published",
       "kind": "defense",
       "basis": "defenses.frame-ancestors / X-Frame-Options",
       "stem": "은행 응답에 붙여, 브라우저가 은행 화면을 다른 사이트의 iframe 안에 그리지 않게 하는 방어는?",

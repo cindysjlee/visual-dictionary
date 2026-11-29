@@ -4,7 +4,7 @@
     {
       "id": "sql-injection-always-true",
       "rev": 1,
-      "status": "draft",
+      "status": "published",
       "kind": "mechanism",
       "basis": "description.how.3",
       "stem": "로그인 폼에 `' OR '1'='1' --`을 넣으면 비밀번호를 몰라도 로그인되는 까닭은?",
@@ -35,7 +35,7 @@
     {
       "id": "sql-injection-parameterized-pick",
       "rev": 1,
-      "status": "draft",
+      "status": "published",
       "kind": "defense",
       "basis": "defenses.파라미터화 쿼리",
       "stem": "쿼리 틀과 입력값을 따로 DB에 보내, 입력이 끝까지 데이터로만 다뤄지게 하는 방어는?",
@@ -70,7 +70,7 @@
     {
       "id": "sql-injection-least-privilege",
       "rev": 1,
-      "status": "draft",
+      "status": "published",
       "kind": "mechanism",
       "basis": "defenses.보조 방어: 입력 검증·최소 권한",
       "stem": "SQL 인젝션 대책으로 DB 계정에 필요한 권한만 주면(최소 권한) 어떤 도움이 되나요?",

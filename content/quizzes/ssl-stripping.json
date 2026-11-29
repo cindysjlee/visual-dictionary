@@ -4,7 +4,7 @@
     {
       "id": "ssl-stripping-two-legs",
       "rev": 1,
-      "status": "draft",
+      "status": "published",
       "kind": "concept",
       "basis": "description.how.4",
       "stem": "SSL 스트리핑이 성공했을 때 사용자·공격자·서버 사이의 연결은 어떤 상태인가요?",
@@ -35,7 +35,7 @@
     {
       "id": "ssl-stripping-hsts-how",
       "rev": 1,
-      "status": "draft",
+      "status": "published",
       "kind": "mechanism",
       "basis": "defenses.HSTS",
       "stem": "HSTS 헤더가 SSL 스트리핑을 막는 방식은 무엇인가요?",

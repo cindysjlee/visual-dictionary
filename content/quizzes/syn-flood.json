@@ -4,7 +4,7 @@
     {
       "id": "syn-flood-why-rejected",
       "rev": 1,
-      "status": "draft",
+      "status": "published",
       "kind": "mechanism",
       "basis": "description.how.3",
       "stem": "SYN 플러드 공격 중에 정상 사용자의 연결 요청이 거절되는 이유는?",
@@ -38,7 +38,7 @@
     {
       "id": "syn-flood-cookie-pick",
       "rev": 1,
-      "status": "draft",
+      "status": "published",
       "kind": "defense",
       "basis": "defenses.SYN 쿠키",
       "stem": "대기열이 넘칠 때 연결 정보를 SYN-ACK의 순서 번호에 담아 보내 서버가 대기열 칸을 쓰지 않게 하는 방어는?",
