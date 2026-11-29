@@ -1293,9 +1293,9 @@ body {
 }
 
 .la-term-tab {
-  --out: 30px;
+  --out: 28px; /* 901~1199px: 쪽 오른쪽 여백(32px)을 넘지 않는다 */
   --film: var(--la-flag-film-off);
-  --w: 48px;
+  --w: 56px;
   position: relative;
   width: var(--w);
   min-height: 44px;
@@ -1330,7 +1330,7 @@ body {
   width: var(--out);
   border-radius: 0 8px 8px 0;
   background: var(--flag);
-  box-shadow: 1px 2px 4px -1px rgba(0, 0, 0, 0.28);
+  box-shadow: 1px 1px 2px -1px rgba(0, 0, 0, 0.12);
   opacity: 0.7; /* 페이지에 가려진 느낌 */
 }
 
@@ -1344,7 +1344,7 @@ body {
   z-index: 2;
   color: var(--la-on-mark);
   font-weight: 800;
-  box-shadow: -2px 2px 6px -2px rgba(0, 0, 0, 0.3);
+  box-shadow: -1px 1px 3px -2px rgba(0, 0, 0, 0.14);
 }
 
 .la-term-tab[aria-selected="true"]::after {
@@ -1358,11 +1358,17 @@ body {
 
 /* 플래그가 오른쪽을 차지하는 만큼 제목 줄(완독 도장)을 왼쪽으로 비킨다. 세 장 높이만큼 카드가 낮지 않게 한다 */
 .la-term-head-flags .la-term-top {
-  padding-right: 64px;
+  padding-right: 76px;
 }
 
 .la-term .la-term-head.la-term-head-flags {
   min-height: 176px;
+}
+
+@media (min-width: 1200px) {
+  .la-term-tab {
+    --out: 46px;
+  }
 }
 
 @media (prefers-reduced-motion: no-preference) {
