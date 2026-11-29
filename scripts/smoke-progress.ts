@@ -84,6 +84,10 @@ const ROUTE_CALLS: Record<string, (token: string) => Promise<Response>> = {
   "PUT /api/progress/{termId}": (token) => api("/api/progress/csrf", { method: "PUT", token, body: { read: true, source: "manual" } }),
   "GET /api/activity": (token) => api("/api/activity", { token }),
   "PUT /api/activity/{termId}": (token) => api("/api/activity/csrf", { method: "PUT", token }),
+  // 퀴즈·노트(docs/11): 실제 토큰으로는 200 또는 409(노트 baseRev 충돌)이면 5xx가 아니다. 쓴 항목은 A의 탈퇴 정리로 지워진다
+  "PUT /api/quiz/{termId}": (token) => api("/api/quiz/csrf", { method: "PUT", token, body: { version: "0123456789ab", answers: [{ q: "csrf-smoke", rev: 1, choice: "cookie", correct: true }] } }),
+  "GET /api/notes/{termId}": (token) => api("/api/notes/csrf", { token }),
+  "PUT /api/notes/{termId}": (token) => api("/api/notes/csrf", { method: "PUT", token, body: { text: "smoke", baseRev: 0 } }),
 };
 /** 부르면 탈퇴가 되므로 화면 탈퇴 단계에서 응답을 확인한다 */
 const WITHDRAW_ROUTE = "DELETE /api/account";
@@ -160,6 +164,32 @@ try {
   check(viewCount(subB) === 0, "RecentView 테이블의 B 기록 0건");
   const aRecent = await recentOf(a.token);
   check(aRecent.length === 1 && aRecent[0]!.termId === "csrf", `A의 최근 본 용어 GET에는 A의 csrf만: ${aRecent.map((r) => r.termId).join(", ")}`);
+
+  // 퀴즈·노트(docs/11 5절): 토큰 없음 401, 사용자 분리, 본문 검증, 충돌, 응답 헤더. A의 항목은 뒤의 탈퇴 정리로 지워진다(탈퇴 뒤 테이블 0건으로 확인)
+  for (const [route, path, method] of [["퀴즈 PUT", "/api/quiz/csrf", "PUT"], ["노트 GET", "/api/notes/csrf", "GET"], ["노트 PUT", "/api/notes/csrf", "PUT"]] as const) {
+    check((await api(path, { method, body: method === "PUT" ? { text: "x", baseRev: 0 } : undefined })).status === 401, `${route} 토큰 없음 → 401`);
+  }
+  const quizAnswers = [{ q: "csrf-trust-cookie", rev: 1, choice: "cookie", correct: true }, { q: "csrf-token-why", rev: 1, choice: "drop-cookie", correct: false }];
+  const quizPut = await api("/api/quiz/csrf", { method: "PUT", token: a.token, body: { version: "0123456789ab", answers: quizAnswers } });
+  check(quizPut.status === 200 && ((await quizPut.json()) as { quiz: { score: number; total: number } }).quiz.score === 1, "A가 퀴즈 저장(2문제 중 1문제 맞음) → 200, 점수는 서버가 계산");
+  check(quizPut.headers.get("x-content-type-options") === "nosniff", "퀴즈 응답에 x-content-type-options: nosniff");
+  check((await api("/api/quiz/csrf", { method: "PUT", token: a.token, body: { version: "0123456789ab", answers: quizAnswers, userId: subB, score: 9 } })).status === 400, "A 토큰 + 본문에 userId·score → 400(거부)");
+  check((await api("/api/quiz/no-such-term", { method: "PUT", token: a.token, body: { version: "0123456789ab", answers: quizAnswers } })).status === 404, "없는 용어의 퀴즈 저장 → 404");
+  check((await api("/api/quiz/csrf", { method: "PUT", token: a.token, body: { version: "0123456789ab", answers: quizAnswers, pad: "x".repeat(2000) } })).status === 413, "1KB 넘는 퀴즈 본문 → 413");
+  const note1 = await api("/api/notes/csrf", { method: "PUT", token: a.token, body: { text: "A의 smoke 노트", baseRev: 0 } });
+  check(note1.status === 200 || note1.status === 409, `A가 노트 저장 → ${note1.status}`); // 앞의 ROUTE_CALLS보다 먼저라 보통 200
+  check((await api("/api/notes/csrf", { method: "PUT", token: a.token, body: { text: "낡은 baseRev", baseRev: 0 } })).status === 409, "이미 있는 노트를 baseRev 0으로 저장 → 409(충돌)");
+  check((await api("/api/notes/csrf", { method: "PUT", token: a.token, body: { text: "가".repeat(2001), baseRev: 1 } })).status === 400, "2,001자 노트 → 400");
+  check((await api("/api/notes/csrf", { method: "PUT", token: a.token, body: { text: "x", baseRev: 0, userId: subB } })).status === 400, "노트 본문에 userId → 400");
+  check((await api("/api/notes/csrf", { method: "PUT", token: a.token, body: { text: "a".repeat(13_000), baseRev: 1 } })).status === 413, "12KB 넘는 노트 본문 → 413");
+  const bNote = (await (await api("/api/notes/csrf", { token: b.token })).json()) as { note: unknown };
+  check(bNote.note === null, "B의 노트 GET에 A의 노트가 없다(null)");
+  const bProgress = (await (await api("/api/progress", { token: b.token })).json()) as { records: unknown[]; quizzes: unknown[]; notes: unknown[] };
+  check(bProgress.quizzes.length === 0 && bProgress.notes.length === 0, "B의 GET /api/progress에 A의 퀴즈·노트가 없다");
+  const aProgress = (await (await api("/api/progress", { token: a.token })).json()) as { records: { termId: string }[]; quizzes: { termId: string }[]; notes: { termId: string }[] };
+  check(aProgress.quizzes.length === 1 && aProgress.notes.length === 1, "A의 GET /api/progress에 퀴즈 1건·노트 있음 1건");
+  check(aProgress.records.length === 1 && aProgress.records[0]!.termId === "csrf", "퀴즈·노트가 있어도 학습 기록(완독)은 csrf 1건 그대로");
+  check(!JSON.stringify(aProgress).includes("smoke 노트"), "GET /api/progress에 노트 본문이 없다");
 
   // 응답 시간(NFR-02 "학습 기록 조회·저장 1초 이내"): 이 컴퓨터 → CloudFront → API Gateway → Lambda → DynamoDB 왕복, 위에서 이미 불러 데워진 상태
   for (const [label, call] of [

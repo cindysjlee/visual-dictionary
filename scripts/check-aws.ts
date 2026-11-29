@@ -49,8 +49,8 @@ const webRes = resources("VisualDictionaryWeb");
 const apiId = apiOut.ApiDomain!.split(".")[0]!;
 const routes = aws<{ Items: { RouteKey: string; AuthorizationType: string }[] }>("apigatewayv2", "get-routes", "--api-id", apiId).Items;
 check(
-  same(sorted(routes.map((r) => r.RouteKey)), ["DELETE /api/account", "GET /api/activity", "GET /api/progress", "PUT /api/activity/{termId}", "PUT /api/progress/{termId}"]),
-  `API 라우트 5개: ${sorted(routes.map((r) => r.RouteKey)).join(", ")}`,
+  same(sorted(routes.map((r) => r.RouteKey)), ["DELETE /api/account", "GET /api/activity", "GET /api/notes/{termId}", "GET /api/progress", "PUT /api/activity/{termId}", "PUT /api/notes/{termId}", "PUT /api/progress/{termId}", "PUT /api/quiz/{termId}"]),
+  `API 라우트 8개: ${sorted(routes.map((r) => r.RouteKey)).join(", ")}`,
 );
 check(routes.every((r) => r.AuthorizationType === "JWT"), `모든 라우트 JWT 인가: ${routes.map((r) => r.AuthorizationType).join(", ")}`);
 const authorizers = aws<{ Items: { AuthorizerType: string; JwtConfiguration?: { Issuer: string; Audience: string[] } }[] }>("apigatewayv2", "get-authorizers", "--api-id", apiId).Items;
@@ -62,7 +62,12 @@ check(
     same(jwt.Audience, [auth.UserPoolClientId]),
   "JWT 인가: 발급자 = 사용자 풀, 대상 = 웹 클라이언트",
 );
-const stage = aws<{ DefaultRouteSettings?: { ThrottlingRateLimit?: number; ThrottlingBurstLimit?: number } }>("apigatewayv2", "get-stage", "--api-id", apiId, "--stage-name", "$default");
+const stage = aws<{ DefaultRouteSettings?: { ThrottlingRateLimit?: number; ThrottlingBurstLimit?: number }; RouteSettings?: Record<string, { ThrottlingRateLimit?: number; ThrottlingBurstLimit?: number }> }>("apigatewayv2", "get-stage", "--api-id", apiId, "--stage-name", "$default");
+// 퀴즈·노트 경로 3개의 경로별 제한(docs/11 5.7): 스테이지 기본과 같은 초당 10·버스트 20
+for (const key of ["PUT /api/quiz/{termId}", "GET /api/notes/{termId}", "PUT /api/notes/{termId}"]) {
+  const s = stage.RouteSettings?.[key];
+  check(s?.ThrottlingRateLimit === 10 && s?.ThrottlingBurstLimit === 20, `경로별 요청 제한 ${key}: 초당 ${s?.ThrottlingRateLimit}, 버스트 ${s?.ThrottlingBurstLimit} (기대 10/20)`);
+}
 check(
   stage.DefaultRouteSettings?.ThrottlingRateLimit === 10 && stage.DefaultRouteSettings?.ThrottlingBurstLimit === 20,
   `요청 제한: 초당 ${stage.DefaultRouteSettings?.ThrottlingRateLimit}, 버스트 ${stage.DefaultRouteSettings?.ThrottlingBurstLimit} (기대 10/20)`,

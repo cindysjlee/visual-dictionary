@@ -2,7 +2,7 @@ import { App } from "aws-cdk-lib";
 import { Match, Template } from "aws-cdk-lib/assertions";
 import { describe, expect, it } from "vitest";
 import { nonAscii } from "./non-ascii.ts";
-import { API_THROTTLE, ApiStack } from "../lib/api-stack.ts";
+import { API_THROTTLE, ApiStack, QUIZ_NOTE_ROUTES, QUIZ_NOTE_THROTTLE } from "../lib/api-stack.ts";
 import { AuthStack } from "../lib/auth-stack.ts";
 
 // 번들링(esbuild)은 건너뛴다: 설정 값만 본다
@@ -48,9 +48,12 @@ describe("ApiStack", () => {
     expect(routes.map((r) => r.Properties.RouteKey).sort()).toEqual([
       "DELETE /api/account",
       "GET /api/activity",
+      "GET /api/notes/{termId}",
       "GET /api/progress",
       "PUT /api/activity/{termId}",
+      "PUT /api/notes/{termId}",
       "PUT /api/progress/{termId}",
+      "PUT /api/quiz/{termId}",
     ]);
     for (const r of routes) expect(r.Properties.AuthorizationType).toBe("JWT");
   });
@@ -62,6 +65,31 @@ describe("ApiStack", () => {
       AutoDeploy: true,
       DefaultRouteSettings: { ThrottlingRateLimit: 10, ThrottlingBurstLimit: 20 },
     });
+  });
+
+  it("퀴즈·노트 경로(Q3): 라우트 3개와 그 호출 권한 3개만 늘고, 같은 ProgressFn·같은 통합을 쓰며, 경로별 제한은 초당 10·버스트 20", () => {
+    expect(QUIZ_NOTE_ROUTES).toEqual(["PUT /api/quiz/{termId}", "GET /api/notes/{termId}", "PUT /api/notes/{termId}"]);
+    expect(QUIZ_NOTE_THROTTLE).toEqual({ rateLimit: 10, burstLimit: 20 });
+    t.resourceCountIs("AWS::ApiGatewayV2::Route", 8); // 기존 5 + 새 3
+    t.resourceCountIs("AWS::ApiGatewayV2::Integration", 3); // 진행·최근 본 용어·계정: 새 통합은 없다(진행 통합 재사용)
+    const perms = Object.values(t.findResources("AWS::Lambda::Permission")).filter((p) => p.Properties.Principal === "apigateway.amazonaws.com");
+    expect(perms).toHaveLength(8); // 라우트마다 하나(기존 5 + 새 3)
+    // 새 라우트의 대상은 진행 통합(ProgressFn)이다
+    const routes = Object.values(t.findResources("AWS::ApiGatewayV2::Route"));
+    const target = (key: string) => JSON.stringify(routes.find((r) => r.Properties.RouteKey === key)!.Properties.Target);
+    for (const key of QUIZ_NOTE_ROUTES) expect(target(key)).toBe(target("GET /api/progress"));
+    t.hasResourceProperties("AWS::ApiGatewayV2::Stage", {
+      RouteSettings: Object.fromEntries(QUIZ_NOTE_ROUTES.map((key) => [key, { ThrottlingRateLimit: 10, ThrottlingBurstLimit: 20 }])),
+    });
+  });
+
+  it("테이블·함수·환경 변수·권한은 그대로: ProgressFn은 테이블 2개 이름과 공개 용어 목록뿐, 함수 5개, 큐 2개", () => {
+    t.resourceCountIs("AWS::DynamoDB::Table", 2);
+    t.resourceCountIs("AWS::Lambda::Function", 5); // Progress·Activity·Account·Cleanup·OrphanSweep
+    const progressFn = Object.entries(t.findResources("AWS::Lambda::Function")).find(([id]) => id.startsWith("ProgressFn"))![1];
+    expect(Object.keys(progressFn.Properties.Environment.Variables).sort()).toEqual(["ACTIVITY_TABLE_NAME", "TABLE_NAME", "TERM_IDS"]);
+    // GetItem·DeleteItem을 쓰지 않게 설계했다(노트 읽기는 Query 두 개, 비우기는 빈 노트 저장)
+    expect(actionsOf("ProgressFn")).toEqual(["dynamodb:ConditionCheckItem", "dynamodb:PutItem", "dynamodb:Query"]);
   });
 
   it("정리 큐: 5번 실패하면 DLQ(14일 보관), DLQ 알람", () => {
