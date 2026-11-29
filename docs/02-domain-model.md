@@ -94,6 +94,11 @@ classDiagram
     문제수
     푼시각
   }
+  class Note["노트"] {
+    본문(일반 텍스트, 2,000자 이하)
+    개정번호
+    저장시각
+  }
   class Answer["답안"] {
     문제ID
     개정번호
@@ -124,7 +129,9 @@ classDiagram
   Question "1" --> "1" Choice : 정답
   Member "1" -- "0..*" QuizRecord : 남긴다
   QuizRecord "0..*" --> "1" Term : 대상
-  QuizRecord "1" *-- "1..5" Answer
+  QuizRecord "1" *-- "1..3" Answer
+  Member "1" -- "0..*" Note : 쓴다
+  Note "0..*" --> "1" Term : 대상
 ```
 
 | 열거형 | 값 |
@@ -172,7 +179,8 @@ classDiagram
 | 대응방법 | 보안 용어의 방어 기법 또는 CS 용어의 해결 방법. 막는 단계를 가리킬 수 있다 | JSON의 `defenses` |
 | 참고자료 | 내용의 근거가 된 출처 | JSON의 `references` |
 | 퀴즈문제·보기 | 용어 쪽 끝의 객관식 확인 문제. 문제·보기 ID는 바뀌지 않고, 뜻이 바뀌면 개정 번호를 올린다(2026-11-29 설계, 구현 전) | `content/quizzes/<termId>.json` (`11-quiz.md` 2절) |
-| 퀴즈기록·답안 | 회원이 한 용어의 문제를 모두 풀어 제출한 결과. 다시 제출하면 덮어쓴다 | DynamoDB `LearningRecord`의 `quiz:<termId>` 항목 (`11-quiz.md` 3.4) |
+| 퀴즈기록·답안 | 회원이 한 용어의 문제를 모두 풀어 제출한 결과(고른 보기는 보기 ID). 다시 제출하면 덮어쓴다 | DynamoDB `LearningRecord`의 `quiz:<termId>` 항목 (`11-quiz.md` 5.4) |
+| 노트 | 회원이 용어마다 쓰는 개인 필기(일반 텍스트). 저장할 때마다 개정 번호가 올라 두 창의 덮어쓰기를 막는다(2026-11-29 설계) | DynamoDB `LearningRecord`의 `note:<termId>` 항목 (`11-quiz.md` 4·5.4) |
 
 ## 지켜야 할 규칙
 
@@ -182,7 +190,8 @@ classDiagram
 - 회원이 탈퇴하면 그 회원의 학습기록과 열람기록을 모두 삭제한다. 탈퇴 직후 아직 유효한 토큰으로 기록이 다시 생기지 않도록, 같은 테이블에 "탈퇴함" 표시(2시간 뒤 자동 삭제)를 잠시 남긴다(`03-architecture.md` 2.5).
 
 - 회원과 용어 한 쌍마다 퀴즈기록은 하나만 있다(키 userId + `quiz:<termId>`). 퀴즈기록은 학습기록(완독)과 별개라 완독 여부·진행률 계산에 들어가지 않는다. 탈퇴하면 학습기록과 함께 지운다(같은 테이블, 같은 정리).
-- 퀴즈문제 ID는 한 번 공개하면 바꾸거나 다시 쓰지 않는다(`content/quiz-ids.json` 장부). 공개 용어에는 공개 문제가 2~3개 있다.
+- 퀴즈문제 ID는 한 번 공개하면 바꾸거나 다시 쓰지 않는다(`content/quiz-ids.json` 장부). 공개 문제가 있는 용어는 2~3개를 가진다(검수가 끝난 용어부터 공개, 0개인 용어는 퀴즈 탭이 없다).
+- 회원과 용어 한 쌍마다 노트는 하나만 있다(키 userId + `note:<termId>`). 완독·진행률과 별개이고, 탈퇴하면 함께 지운다.
 
 ## 다이어그램 이후 바뀐 점
 

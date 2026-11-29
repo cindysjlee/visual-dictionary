@@ -1,6 +1,6 @@
 # 요구사항 추적 매트릭스
 
-`01-requirements.md`의 요구사항(FR 58개: 그중 FR-QZ 11개는 설계만, NFR 3개, DC 3개)을 설계 문서 위치, 코드 위치, 테스트와 잇는다. 기준 시점은 2026-11-26(디자인 개편: 랜딩·용어 색인·사전 지면·로고·完 도장 뒤, 공개 용어 20개, CI 45615789172·커밋 `19cd0bd`에서 배포됨)이다. 테스트 이름·개수와 최근 결과는 `10-test-report.md`에 있다.
+`01-requirements.md`의 요구사항(FR 67개: 그중 FR-QZ 11개·FR-NT 8개는 설계만, NFR 3개, DC 3개)을 설계 문서 위치, 코드 위치, 테스트와 잇는다. 기준 시점은 2026-11-26(디자인 개편: 랜딩·용어 색인·사전 지면·로고·完 도장 뒤, 공개 용어 20개, CI 45615789172·커밋 `19cd0bd`에서 배포됨)이다. 테스트 이름·개수와 최근 결과는 `10-test-report.md`에 있다.
 
 **상태**
 - **완료**: 구현됐고, 요구사항의 핵심 동작을 자동 테스트(단위·E2E·smoke 중 하나 이상)가 확인한다.
@@ -35,6 +35,7 @@
 | FR-DTL-03 참고 자료 | docs/04 | `TermPage.tsx`, 스키마의 `references` 필수 | 단 `index.test.ts`(스키마), E `explore.e2e.ts`(모든 용어의 제목·주소가 JSON과 같음) | 완료 | |
 | FR-DTL-04 없는 용어 처리 | docs/03 2.4·CLAUDE.md(개발 서버·운영 404 처리) | `TermPage.tsx` → `NotFoundPage.tsx` | E `explore.e2e.ts`(없는 용어·없는 화면 주소: 안내와 목록 버튼), S smoke:prod(응답 코드) | 완료 | |
 | FR-DTL-05 관련 용어 | docs/05 | `TermPage.tsx`(JSON 순서), 콘텐츠 `related` | E `related.e2e.ts` @<id>, 단 `index.test.ts`(자기 참조 거부) | 완료 | |
+| FR-DTL-06 탭 구조 | `11-quiz.md` 3절, docs/05 용어 쪽 탭 | `features/term/TermPage.tsx`, `features/term/TermTabs.tsx`(예정), `players/Player.tsx` `active` | E `tabs.e2e.ts` @tabs(예정) | **설계** | 구현 단계 T |
 
 ## 3. 애니메이션(FR-ANI)
 
@@ -86,6 +87,14 @@
 | FR-QZ-09 완독과 분리 | `11-quiz.md` 0·3.2 | `dynamo.ts` `list()` 분리(예정) | 단(퀴즈 항목이 학습 기록에 안 섞임), E @quiz(예정) | **설계** | 구현 전 |
 | FR-QZ-10 문제 변경 대응 | `11-quiz.md` 2.3 | `compare.ts`, `build-index.ts`(version)(예정) | 단 `compare.test.ts`, E @quiz(응답 가로채기)(예정) | **설계** | 구현 전 |
 | FR-QZ-11 문제 검수 | `11-quiz.md` 2.4~2.7 | `validate-content.ts`, `quiz-ids.json`, `quiz-overlaps.json`, `scripts/quiz-review.ts`(예정) | 단(규칙별 거부 예), 사(사람 검수)(예정) | **설계** | 구현 전 |
+| FR-NT-01 노트 쓰기 | `11-quiz.md` 4.1·10.3 | `features/notes/`, `services/api/src/note.ts`(예정) | 단·E @notes·S smoke:progress(예정) | **설계** | 서버는 Q3, 화면은 N |
+| FR-NT-02 일반 텍스트 표시 | `11-quiz.md` 4.4 | `features/notes/`(예정) | 단·E @notes·S smoke:progress(예정) | **설계** | 서버는 Q3, 화면은 N |
+| FR-NT-03 자동 저장 | `11-quiz.md` 4.1 | `features/notes/`(예정) | 단·E @notes·S smoke:progress(예정) | **설계** | 서버는 Q3, 화면은 N |
+| FR-NT-04 두 창 동시 편집 | `11-quiz.md` 4.2·5.4 | `note.ts`, `dynamo.ts`(조건부 쓰기)(예정) | 단·E @notes·S smoke:progress(예정) | **설계** | 서버는 Q3, 화면은 N |
+| FR-NT-05 실패 처리 | `11-quiz.md` 4.3 | `features/notes/`(예정) | 단·E @notes·S smoke:progress(예정) | **설계** | 서버는 Q3, 화면은 N |
+| FR-NT-06 노트 있음 표시 | `11-quiz.md` 4.1·5.3 | `dynamo.ts` `list()`, `progress/store.ts`(예정) | 단·E @notes·S smoke:progress(예정) | **설계** | 서버는 Q3, 화면은 N |
+| FR-NT-07 입력 제한·접근 제어 | `11-quiz.md` 5.5~5.7·6.1 | `note.ts`, `handlers.ts` `respond()`, `api-stack.ts`(경로별 요청 제한)(예정) | 단·E @notes·S smoke:progress(예정) | **설계** | 서버는 Q3, 화면은 N |
+| FR-NT-08 탈퇴 시 삭제 | `11-quiz.md` 5.8 | `cleanup.ts`(변경 없음, `note:` 항목도 지움)(예정) | 단·E @notes·S smoke:progress(예정) | **설계** | 서버는 Q3, 화면은 N |
 
 ## 6. 콘텐츠(FR-CNT)
 

@@ -20,7 +20,7 @@ XSS, CSRF 같은 보안 공격과 콜 스택, 데드락 같은 CS 개념을 단�
 | `docs/08-defect-log.md` | 결함 기록(DF-*) |
 | `docs/09-traceability.md` | 요구사항 추적 매트릭스(요구사항→설계→코드→테스트) |
 | `docs/10-test-report.md` | 테스트 계획·결과 보고서 |
-| `docs/11-quiz.md` | 퀴즈 설계: 문제 형식·검수, API·저장, 위협 모델, 배포·비용, 화면 상태, 테스트, 구현 작업 목록(Q1~Q7) |
+| `docs/11-quiz.md` | 용어 쪽 탭·퀴즈·노트 설계: 탭 구조, 문제 형식·검수, API·저장, 위협 모델, 배포·비용, 화면 상태, 테스트, 구현 작업 목록(T → Q1~Q7 → N) |
 | `docs/examples/*.json` | CSRF(흐름형), 콜 스택(스택형), 데드락(점유형) 예시 데이터 |
 
 ## 반드시 지킬 설계 원칙
@@ -81,7 +81,7 @@ docs/                     설계 문서
 6단계 결과: 스택 `VisualDictionaryApi`(HTTP API JWT·초당 10/버스트 20, Lambda progress·account·cleanup, `LearningRecord` 삭제 보호·RETAIN, 정리 큐·DLQ·알람), CloudFront `/api/*`와 SPA 라우팅 함수(대체 응답 없음, 없는 파일 404), `services/api/`, `features/progress/`, `/me`, E2E `@progress`, `npm run smoke:progress`. 탈퇴 순서·실패 표·요청 제한·로그는 docs/03 2.5.
 7단계 결과: `RecentView` 테이블·ActivityFn(`/api/activity`), 홈 최근 3개·/me 10개, 관련 용어(SQL 인젝션↔XSS, SSRF↔CSRF), 스택 `VisualDictionaryCi`(GitHub OIDC 역할, `-c githubRepo=…`일 때만), `.github/workflows/deploy.yml`(지금은 수동 실행만), `scripts/ci-gate.ts`, check:aws에 CI 역할 검사(로컬에서만). 자세한 것은 docs/03 2.5·2.6.
 남은 일(마감까지, 2026-11-25 기준 순서):
-- **퀴즈**(새 기능): 요구사항(FR-QZ-01~11, docs/01)과 설계(`docs/11-quiz.md`, CH-76)는 끝났다(2026-11-29, 코드 없음). 다음은 `docs/11-quiz.md` 12절 작업 목록을 Q1(데이터 형식·검증기)부터 순서대로. 저장은 기존 `LearningRecord`·`ProgressFn` 재사용, 새 라우트 `PUT /api/quiz/{termId}` 하나라 배포 때 CI 보안 관문이 멈출 것으로 본다(로컬 승인 배포). 구현 전에 11절의 사용자 결정 6가지를 먼저 받는다.
+- **탭·퀴즈·노트**(새 기능): 요구사항(FR-DTL-06, FR-QZ-01~11, FR-NT-01~08, docs/01)과 설계(`docs/11-quiz.md`, CH-76·CH-77)는 끝났다(2026-11-29). 구현은 `docs/11-quiz.md` 15절 순서 T(탭 구조) → Q1~Q7(퀴즈) → N(노트 화면, 시간이 남으면). 퀴즈·노트 서버 경로는 Q3에서 함께 만들어 Q6의 API 배포 한 번(로컬 승인, CI 보안 관문이 멈출 것으로 봄)에 내보낸다. 운영 빌드에는 내용 없는 탭이 나가지 않는다(탭이 설명 하나면 탭 줄 없음).
 - **OG 이미지**: 링크 공유 미리보기용. 직접 그린 것만 쓴다(그림 규칙과 같다).
 - **전체 회귀·보안 점검**: `npm run verify`, `npm run test:e2e`, `npm run test:e2e:drafts`, 보안·접근성 점검(스킬이 없으면 직접 점검해 보고에 적는다), 배포 뒤 smoke·check:aws.
 - **기능 동결**: 마감 4~5일 전. 그 뒤에는 버그 수정·문서·발표 준비만 한다.
