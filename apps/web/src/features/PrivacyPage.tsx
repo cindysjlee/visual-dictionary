@@ -5,6 +5,7 @@
 // 노트는 NOTES_ENABLED가 켜졌을 때만. 기능이 없는데 "저장한다"고 안내하는 일이 없게 한다. index.json을 받지 못하면 퀴즈 안내는 숨긴다(퀴즈 탭도 그때는 안 보인다)
 import type { IndexEntry } from "@app/content-schema";
 import { useJson } from "../useJson.ts";
+import { PRIVACY_BASE_DATE, PRIVACY_QUIZ_NOTE_DATE } from "./privacyDates.ts";
 import { NOTES_ENABLED } from "./term/TermTabs.tsx";
 
 const CONTACT = "visualdict.help@gmail.com";
@@ -154,11 +155,11 @@ export default function PrivacyPage() {
       <ul>
         <li>2026년 11월 20일: 제정</li>
         <li>2026년 11월 21일: 조항 구성과 문체 정비, 파기 절차·국외 이전·자동 수집 장치·안전성 확보 조치 명시</li>
-        {extra && <li>2026년 11월 29일: {[quiz && "퀴즈 기록", note && "노트"].filter(Boolean).join("과 ")} 처리 항목 추가</li>}
+        {extra && <li>{PRIVACY_QUIZ_NOTE_DATE}: {[quiz && "퀴즈 기록", note && "노트"].filter(Boolean).join("과 ")} 처리 항목 추가</li>}
       </ul>
 
       <h2>제13조 시행일</h2>
-      <p>이 개인정보처리방침은 {extra ? "2026년 11월 29일" : "2026년 11월 21일"}부터 시행합니다.</p>
+      <p>이 개인정보처리방침은 {extra ? PRIVACY_QUIZ_NOTE_DATE : PRIVACY_BASE_DATE}부터 시행합니다.</p>
     </article>
   );
 }
