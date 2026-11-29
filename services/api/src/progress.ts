@@ -1,12 +1,21 @@
 // 학습 기록 API 처리(FR-PRG-01·02, FR-DEP-03). 사용자는 토큰의 sub로만 정한다(NFR-01): 경로·본문의 userId는 받지 않는다.
 // 저장소는 인터페이스로 받아 단위 테스트한다(실제 구현은 dynamo.ts)
 import { z } from "zod";
+import { TERM_ID } from "./items.ts";
+
+export { TERM_ID };
 
 export type ProgressRecord = { termId: string; read: boolean; source: "completed" | "manual"; updatedAt: string };
+/** 퀴즈 답 하나(docs/11 5.3): 고른 것은 보기 ID, correct는 브라우저가 채점한 값 */
+export type QuizAnswer = { q: string; rev: number; choice: string; correct: boolean };
+/** 퀴즈 기록(용어마다 하나). score·total·submittedAt은 서버가 정한다 */
+export type QuizRecord = { termId: string; version: string; score: number; total: number; submittedAt: string; answers: QuizAnswer[] };
+/** "노트 있음" 표시(본문은 싣지 않는다) */
+export type NoteMark = { termId: string; updatedAt: string };
 
 export interface ProgressRepo {
-  /** 기록 목록. 탈퇴 표시가 살아 있으면 withdrawn */
-  list(userId: string): Promise<{ records: ProgressRecord[]; withdrawn: boolean }>;
+  /** 학습 기록·퀴즈 기록·노트 있음 표시(항목 SK로 분리, items.ts). 탈퇴 표시가 살아 있으면 withdrawn */
+  list(userId: string): Promise<{ records: ProgressRecord[]; quizzes: QuizRecord[]; notes: NoteMark[]; withdrawn: boolean }>;
   /** 탈퇴 표시가 없을 때만 저장(TransactWriteItems ConditionCheck). 표시가 있으면 "withdrawn" */
   put(userId: string, record: ProgressRecord): Promise<"saved" | "withdrawn">;
 }
@@ -24,16 +33,28 @@ export function accessSubject(claims: Record<string, unknown>): string | null {
 
 /** 본문 크기 상한(바이트): {"read":false,"source":"completed"}는 40바이트 남짓 */
 export const MAX_BODY_BYTES = 1024;
-/** 용어 ID 형식(content-schema와 같음): 소문자·숫자·하이픈, 64자 이하. "#"으로 시작하는 내부 항목(탈퇴 표시)과 겹칠 수 없다 */
-export const TERM_ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 // strictObject: userId 같은 다른 필드를 섞어 보내면 거부한다(본문으로 대상 사용자를 바꿀 수 없음)
 const putBody = z.strictObject({ read: z.boolean(), source: z.enum(["completed", "manual"]) });
 
+/** 경로의 용어 ID가 형식에 맞고 공개 용어인지(퀴즈·노트도 같은 규칙). 아니면 404 */
+export const knownTerm = (termId: string | undefined, allowed: ReadonlySet<string>): termId is string => !!termId && termId.length <= 64 && TERM_ID.test(termId) && allowed.has(termId);
+
+/** 요청 본문을 JSON으로 읽는다: 비었으면 400, 크기를 넘으면 413, JSON이 아니면 400. 본문 내용은 오류 메시지에 넣지 않는다 */
+export function readJsonBody(rawBody: string | undefined, maxBytes: number): { ok: true; json: unknown } | { ok: false; result: ApiResult } {
+  if (!rawBody) return { ok: false, result: { status: 400, body: { error: "empty-body" } } };
+  if (Buffer.byteLength(rawBody) > maxBytes) return { ok: false, result: { status: 413, body: { error: "body-too-large" } } };
+  try {
+    return { ok: true, json: JSON.parse(rawBody) };
+  } catch {
+    return { ok: false, result: { status: 400, body: { error: "invalid-json" } } };
+  }
+}
+
 export async function getProgress(userId: string, repo: ProgressRepo): Promise<ApiResult> {
-  const { records, withdrawn } = await repo.list(userId);
+  const { records, quizzes, notes, withdrawn } = await repo.list(userId);
   if (withdrawn) return { status: 403, body: { error: "withdrawn" } };
-  return { status: 200, body: { records } };
+  return { status: 200, body: { records, quizzes, notes } };
 }
 
 export async function putProgress(

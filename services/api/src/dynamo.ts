@@ -3,8 +3,11 @@ import { DynamoDBClient, TransactionCanceledException } from "@aws-sdk/client-dy
 import { BatchWriteCommand, DeleteCommand, DynamoDBDocumentClient, GetCommand, PutCommand, QueryCommand, ScanCommand, TransactWriteCommand } from "@aws-sdk/lib-dynamodb";
 import { VIEW_TTL_DAYS, type ActivityRepo } from "./activity.ts";
 import { deletable } from "./cleanup.ts";
+import { noteKey, quizKey, splitItems, type Item } from "./items.ts";
+import type { NoteDoc, NoteRepo } from "./note.ts";
 import type { OwnedItem } from "./orphans.ts";
-import type { ProgressRecord, ProgressRepo } from "./progress.ts";
+import type { ProgressRepo } from "./progress.ts";
+import type { QuizRepo } from "./quiz.ts";
 
 export const MARKER = "#deleted";
 /** 탈퇴 표시 유지 시간: 액세스 토큰(1시간)보다 길게 */
@@ -12,8 +15,6 @@ export const MARKER_TTL_SECONDS = 2 * 60 * 60;
 
 const doc = DynamoDBDocumentClient.from(new DynamoDBClient({}));
 const nowSec = () => Math.floor(Date.now() / 1000);
-
-type Item = { userId: string; termId: string; read?: boolean; source?: ProgressRecord["source"]; updatedAt?: string; viewedAt?: string; ttl?: number };
 
 async function queryAll(table: string, userId: string): Promise<Item[]> {
   const items: Item[] = [];
@@ -48,12 +49,8 @@ export function dynamoProgressRepo(table: string): ProgressRepo {
   return {
     async list(userId) {
       const items = await queryAll(table, userId);
-      return {
-        withdrawn: items.some(isLiveMarker),
-        records: items
-          .filter((i) => !i.termId.startsWith("#"))
-          .map((i) => ({ termId: i.termId, read: Boolean(i.read), source: i.source ?? "manual", updatedAt: i.updatedAt ?? "" })),
-      };
+      // 학습 기록·퀴즈 기록·노트 있음 표시를 항목 SK로 가른다(퀴즈·노트가 완독 기록에 섞이지 않게, items.ts). 노트 본문은 응답에 싣지 않는다
+      return { withdrawn: items.some(isLiveMarker), ...splitItems(items) };
     },
     async put(userId, record) {
       try {
@@ -77,6 +74,65 @@ export function dynamoProgressRepo(table: string): ProgressRepo {
         return "saved";
       } catch (e) {
         if (e instanceof TransactionCanceledException && e.CancellationReasons?.[0]?.Code === "ConditionalCheckFailed") return "withdrawn";
+        throw e;
+      }
+    },
+  };
+}
+
+/** 퀴즈 기록(SK quiz:<용어>): 탈퇴 표시 확인 + Put 한 번의 트랜잭션. 같은 용어는 덮어쓴다 */
+export function dynamoQuizRepo(table: string): QuizRepo {
+  return {
+    async putQuiz(userId, quiz) {
+      const { termId, ...rest } = quiz;
+      try {
+        await doc.send(new TransactWriteCommand({ TransactItems: [notWithdrawn(table, userId), { Put: { TableName: table, Item: { userId, termId: quizKey(termId), ...rest } } }] }));
+        return "saved";
+      } catch (e) {
+        if (isWithdrawnCancel(e)) return "withdrawn";
+        throw e;
+      }
+    },
+  };
+}
+
+/** 노트(SK note:<용어>). 읽기는 같은 파티션 Query 두 개(탈퇴 표시, 노트), 저장은 탈퇴 표시 확인 + 조건부 Put. GetItem·DeleteItem 권한이 필요 없다 */
+export function dynamoNoteRepo(table: string): NoteRepo {
+  const queryKey = (userId: string, termId: string) =>
+    doc.send(new QueryCommand({ TableName: table, KeyConditionExpression: "userId = :u AND termId = :t", ExpressionAttributeValues: { ":u": userId, ":t": termId } })).then((o) => (o.Items?.[0] ?? undefined) as Item | undefined);
+  const toDoc = (i: Item | undefined): NoteDoc | null => (i ? { text: i.text ?? "", rev: i.rev ?? 0, updatedAt: i.updatedAt ?? "" } : null);
+  const read = async (userId: string, termId: string) => {
+    const [marker, note] = await Promise.all([queryKey(userId, MARKER), queryKey(userId, noteKey(termId))]);
+    return { note: toDoc(note), withdrawn: !!marker && isLiveMarker(marker) };
+  };
+  return {
+    getNote: read,
+    async putNote(userId, termId, text, baseRev, now) {
+      const rev = baseRev + 1;
+      const updatedAt = now.toISOString();
+      try {
+        await doc.send(
+          new TransactWriteCommand({
+            TransactItems: [
+              notWithdrawn(table, userId),
+              {
+                Put: {
+                  TableName: table,
+                  Item: { userId, termId: noteKey(termId), text, rev, updatedAt },
+                  // 새 노트(baseRev 0)는 항목이 없을 때만, 고치는 노트는 항목이 있고 rev가 baseRev일 때만(없는 노트에 baseRev 5로 저장해 rev를 건너뛰는 일을 막는다: 보안 점검)
+                  ...(baseRev === 0
+                    ? { ConditionExpression: "attribute_not_exists(userId)" }
+                    : { ConditionExpression: "#rev = :base", ExpressionAttributeNames: { "#rev": "rev" }, ExpressionAttributeValues: { ":base": baseRev } }),
+                },
+              },
+            ],
+          }),
+        );
+        return { status: "saved", rev, updatedAt };
+      } catch (e) {
+        if (!(e instanceof TransactionCanceledException)) throw e;
+        if (e.CancellationReasons?.[0]?.Code === "ConditionalCheckFailed") return { status: "withdrawn" };
+        if (e.CancellationReasons?.[1]?.Code === "ConditionalCheckFailed") return { status: "conflict", note: (await read(userId, termId)).note };
         throw e;
       }
     },

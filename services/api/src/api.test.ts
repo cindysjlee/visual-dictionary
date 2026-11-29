@@ -15,7 +15,7 @@ function memoryTable() {
   const of = (u: string) => rows.get(u) ?? rows.set(u, new Map()).get(u)!;
   const repo: ProgressRepo = {
     async list(u) {
-      return { records: [...of(u).values()], withdrawn: withdrawn.has(u) };
+      return { records: [...of(u).values()], quizzes: [], notes: [], withdrawn: withdrawn.has(u) };
     },
     async put(u, r) {
       if (withdrawn.has(u)) return "withdrawn";
@@ -44,7 +44,7 @@ describe("학습 기록 API: 사용자는 토큰의 sub로만", () => {
     const t = memoryTable();
     expect((await putProgress("A", "csrf", body(true, "completed"), TERMS, t.repo)).status).toBe(200);
     expect(await getProgress("A", t.repo)).toMatchObject({ status: 200, body: { records: [{ termId: "csrf", read: true, source: "completed" }] } });
-    expect(await getProgress("B", t.repo)).toEqual({ status: 200, body: { records: [] } });
+    expect(await getProgress("B", t.repo)).toEqual({ status: 200, body: { records: [], quizzes: [], notes: [] } });
   });
 
   it("본문에 다른 사용자 ID를 넣으면 거부하고 아무것도 바뀌지 않는다", async () => {

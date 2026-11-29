@@ -8,8 +8,10 @@ import type { APIGatewayProxyEventV2WithJWTAuthorizer, APIGatewayProxyResultV2, 
 import { reauthFresh, withdraw } from "./account.ts";
 import { getActivity, putActivity } from "./activity.ts";
 import { cleanup } from "./cleanup.ts";
-import { deleteActivity, deleteRecords, dynamoActivityRepo, dynamoProgressRepo, markWithdrawn, scanOwnedItems, unmarkWithdrawn } from "./dynamo.ts";
+import { deleteActivity, deleteRecords, dynamoActivityRepo, dynamoNoteRepo, dynamoProgressRepo, dynamoQuizRepo, markWithdrawn, scanOwnedItems, unmarkWithdrawn } from "./dynamo.ts";
+import { getNote, putNote } from "./note.ts";
 import { accessSubject, getProgress, putProgress, type ApiResult } from "./progress.ts";
+import { putQuiz } from "./quiz.ts";
 
 const env = (name: string) => process.env[name] ?? "";
 const TABLE = env("TABLE_NAME");
@@ -28,7 +30,8 @@ function respond(route: string, r: ApiResult): APIGatewayProxyResultV2 {
   log({ route, status: r.status });
   return {
     statusCode: r.status,
-    headers: { "content-type": "application/json", "cache-control": "no-store" },
+    // nosniff: 응답을 다른 형식으로 해석하지 않게(API 기본 주소를 직접 불러도 붙게 여기서 더한다)
+    headers: { "content-type": "application/json", "cache-control": "no-store", "x-content-type-options": "nosniff" },
     body: r.body === undefined ? "" : JSON.stringify(r.body),
   };
 }
@@ -44,6 +47,10 @@ export async function progressHandler(event: APIGatewayProxyEventV2WithJWTAuthor
     const repo = dynamoProgressRepo(TABLE);
     if (route === "GET /api/progress") return respond(route, await getProgress(sub, repo));
     if (route === "PUT /api/progress/{termId}") return respond(route, await putProgress(sub, event.pathParameters?.termId, bodyOf(event), TERM_IDS, repo));
+    // 퀴즈·노트(docs/11): 같은 함수·같은 테이블(SK quiz:<용어>, note:<용어>). 로그에는 경로·상태만 남기고 본문은 남기지 않는다
+    if (route === "PUT /api/quiz/{termId}") return respond(route, await putQuiz(sub, event.pathParameters?.termId, bodyOf(event), TERM_IDS, dynamoQuizRepo(TABLE)));
+    if (route === "GET /api/notes/{termId}") return respond(route, await getNote(sub, event.pathParameters?.termId, TERM_IDS, dynamoNoteRepo(TABLE)));
+    if (route === "PUT /api/notes/{termId}") return respond(route, await putNote(sub, event.pathParameters?.termId, bodyOf(event), TERM_IDS, dynamoNoteRepo(TABLE)));
     return respond(route, { status: 404, body: { error: "not-found" } });
   } catch (e) {
     log({ route, status: 500, error: errorName(e) });
