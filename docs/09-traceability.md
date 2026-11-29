@@ -77,13 +77,13 @@
 | FR-PRG-07 비회원 기록 이전 | 없음 | 없음 | 없음 | **미구현(범위 제외)** | 이번 과제 범위에서 구현하지 않는 선택 기능. 이유는 9절 |
 | FR-PRG-08 퀴즈 | `11-quiz.md` | 없음 | 없음 | **설계** | FR-QZ-01~11로 구체화(2026-11-29, CH-76) |
 | FR-QZ-01 문제 형식 | `11-quiz.md` 2.2·2.4 | `content/quizzes/*.json`, `packages/content-schema/src/quiz.ts` `quizFileSchema` | 단 `scripts/quiz.test.ts`(규칙별 거부 예 24), E @quiz(용어마다 문제 2~3)(예정) | 데이터 형식 완료 | Q1 완료. 화면은 Q4 |
-| FR-QZ-02 위치·대상 | `11-quiz.md` 2.9·7.1 | `TermPage.tsx`, `features/quiz/QuizSection.tsx`, `build-index.ts`(예정) | 단(빌드: 공개만), S smoke:prod(공개 용어만 파일)(예정) | **설계** | 구현 전 |
-| FR-QZ-03 로그인 풀이 | `11-quiz.md` 7.2 | `QuizSection.tsx`, `grade.ts`(예정) | 단 `grade.test.ts`, E @quiz(예정) | **설계** | 구현 전 |
-| FR-QZ-04 비로그인 맛보기 | `11-quiz.md` 7.1·8 | `QuizSection.tsx`(예정) | E @quiz(가린 문제가 접근성 트리에 없음), axe(예정) | **설계** | 구현 전 |
-| FR-QZ-05 결과 저장 | `11-quiz.md` 3.3~3.5 | `services/api/src/quiz.ts`, `dynamo.ts`, `progress/store.ts`(예정) | 단(API 검증·IDOR·탈퇴 403), E @quiz(저장 본문·저장 실패), S smoke:progress(예정) | **설계** | 구현 전 |
-| FR-QZ-06 지난 기록 | `11-quiz.md` 7.2 | `QuizSection.tsx`(예정) | E @quiz(다시 방문)(예정) | **설계** | 구현 전 |
-| FR-QZ-07 다시 풀기 | `11-quiz.md` 3.4·7.2 | `QuizSection.tsx`(예정) | E @quiz(누른 순간 저장 요청 없음, 제출하면 덮어씀)(예정) | **설계** | 구현 전 |
-| FR-QZ-08 내 단어장 점수 | `11-quiz.md` 7.3 | `MePage.tsx`(예정) | E @quiz(예정) | **설계** | 구현 전 |
+| FR-QZ-02 위치·대상 | `11-quiz.md` 2.10·3.2 | `TermPage.tsx`(index의 quiz로 퀴즈 탭), `TermTabs.tsx`, `build-index.ts` | 단 `TermTabs.test.ts`·`quiz.test.ts`, E `quiz.e2e.ts`(공개 문제 없는 용어에는 탭 없음) | 화면 완료 | smoke:prod는 Q6 |
+| FR-QZ-03 로그인 풀이 | `11-quiz.md` 10.2 | `features/quiz/QuizPanel.tsx`, `grade.ts`, `shuffle.ts` | 단 `features/quiz/quiz.test.ts`(채점·섞기·ID 저장), E `quiz.e2e.ts`(풀이·제출·저장 본문 보기 ID·키보드) | 완료 | 서버는 Q3(가짜 API로 확인) |
+| FR-QZ-04 비로그인 맛보기 | `11-quiz.md` 10.2·11 | `QuizPanel.tsx` | E `quiz.e2e.ts`(문 1만·가린 문제 문장 없음·접근성 트리에 안내만·저장 안 함), axe 라이트·다크 | 완료 | |
+| FR-QZ-05 결과 저장 | `11-quiz.md` 5.3 | `progress/api.ts`·`fake.ts`·`http.ts`·`store.ts`(`saveQuiz`) | E `quiz.e2e.ts`(저장 본문·저장 실패·429·401·403·다시 저장) | 화면·가짜 API 완료 | 실제 서버·smoke는 Q3·Q6 |
+| FR-QZ-06 지난 기록 | `11-quiz.md` 2.3·10.2 | `QuizPanel.tsx`, `compare.ts` | 단 `quiz.test.ts`(기록 비교), E `quiz.e2e.ts`(다시 방문·문제가 바뀐 경우) | 완료 | |
+| FR-QZ-07 다시 풀기 | `11-quiz.md` 5.4·10.2 | `QuizPanel.tsx` | E `quiz.e2e.ts`(누른 순간·나가도 기록 그대로, 제출하면 덮어씀) | 완료 | |
+| FR-QZ-08 내 단어장 점수 | `11-quiz.md` 10.4 | `MePage.tsx` `QuizMark` | E `quiz-me.e2e.ts`(점수·문제 바뀜·풀지 않은 용어 없음) | 완료 | |
 | FR-QZ-09 완독과 분리 | `11-quiz.md` 0·3.2 | `dynamo.ts` `list()` 분리(예정) | 단(퀴즈 항목이 학습 기록에 안 섞임), E @quiz(예정) | **설계** | 구현 전 |
 | FR-QZ-10 문제 변경 대응 | `11-quiz.md` 2.3 | `compare.ts`, `build-index.ts`(version)(예정) | 단 `compare.test.ts`, E @quiz(응답 가로채기)(예정) | **설계** | 구현 전 |
 | FR-QZ-11 문제 검수 | `11-quiz.md` 2.4~2.7 | `validate-content.ts` `loadQuizzes()`, `quiz-ids.json`, `quiz-overlaps.json`, `scripts/quiz-review.ts`(예정, Q2) | 단 `scripts/quiz.test.ts`(규칙별 거부 예), 사(사람 검수)(예정) | 검증기 완료 | 검수 시트·사람 검수는 Q2 |

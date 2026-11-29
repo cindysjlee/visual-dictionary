@@ -1,12 +1,15 @@
-// 용어 쪽 탭 E2E(@tabs, FR-DTL-06, docs/11 3절): 설명 / 퀴즈 / 노트. 테스트 빌드에서는 내용 없는 탭이 "준비 중" 자리 표시로 보인다(운영 빌드에는 없음: check:bundle).
+// 용어 쪽 탭 E2E(@tabs, FR-DTL-06, docs/11 3절): 설명 / 퀴즈 / 노트. 퀴즈 탭은 문제가 있는 용어에만(csrf는 quiz-fixture.ts로 문제가 있게 한다), 노트 탭은 테스트 빌드에서 "준비 중" 자리 표시로 보인다(운영 빌드에는 없음: check:bundle).
 // 전환·주소 반영·뒤로 가기·새로고침·방향키(초점만)·Enter/Space 고르기·잘못된 값·차례·재생 유지와 일시정지·숨은 사이 완독 없음·탭이 하나일 때·390px·axe
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { installQuiz, removeQuiz } from "./quiz-fixture.ts";
 
 const tag = { tag: "@tabs" };
 // 책장 넘김(0.9초 동안 두 쪽이 겹침)은 "책장 넘김" 테스트에서만 켠다. 나머지는 바로 바뀌어 위치 검사가 안정적이다
 test.beforeEach(async ({ page }, info) => {
   if (!info.title.includes("책장 넘김")) await page.addInitScript(() => Object.assign(globalThis, { __noPageTurn: true }));
+  // csrf에 퀴즈 문제가 있는 것처럼(퀴즈 탭이 보이게). 탭이 설명 하나뿐인 운영 모양 테스트만 빼고
+  await (info.title.includes("하나뿐이면") ? removeQuiz(page) : installQuiz(page));
 });
 const translucent = (bg: string) => bg.includes("/") || bg.includes("rgba"); // 알파가 있는 색인지
 const ID = "csrf";
@@ -21,6 +24,7 @@ const currentStep = (page: Page) => player(page).locator('.step-seg-btn[aria-cur
 async function open(page: Page, query = "") {
   await page.goto(`/terms/${ID}${query}`);
   await expect(tablist(page)).toBeVisible();
+  await expect(tab(page, "퀴즈")).toBeVisible(); // 퀴즈 탭은 index.json을 받은 뒤에 생긴다: 그 뒤에 시작해야 탭 순서가 안정적이다
 }
 async function expectSelected(page: Page, name: "설명" | "퀴즈" | "노트") {
   for (const n of ["설명", "퀴즈", "노트"]) {
@@ -176,7 +180,9 @@ test("숨은 사이에는 재생이 끝나지 않아 완독이 찍히지 않고,
 
 test("탭이 설명 하나뿐이면(운영 모양) 탭 줄·탭 역할이 없고, ?tab=quiz도 설명이다", tag, async ({ page }) => {
   await page.addInitScript(() => Object.assign(globalThis, { __noTabPreview: true }));
+  const indexLoaded = page.waitForResponse((r) => r.url().endsWith("/content/index.json"));
   await page.goto(`/terms/${ID}?tab=quiz`);
+  await indexLoaded;
   await expect(page.locator("#term-def")).toBeVisible();
   await expect(page.getByRole("tablist")).toHaveCount(0);
   await expect(page.locator('[role="tabpanel"]')).toHaveCount(0);

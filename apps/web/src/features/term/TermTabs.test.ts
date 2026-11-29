@@ -10,8 +10,9 @@ describe("availableTabs", () => {
   it("퀴즈 문제가 있으면 퀴즈 탭이 생긴다", () => {
     expect(availableTabs({ hasQuiz: true, preview: false })).toEqual(["explain", "quiz"]);
   });
-  it("개발·테스트 빌드의 자리 표시면 세 탭 모두", () => {
-    expect(availableTabs({ hasQuiz: false, preview: true })).toEqual(["explain", "quiz", "note"]);
+  it("개발·테스트 빌드의 자리 표시는 노트만 더한다(퀴즈는 문제가 있어야 나온다)", () => {
+    expect(availableTabs({ hasQuiz: false, preview: true })).toEqual(["explain", "note"]);
+    expect(availableTabs({ hasQuiz: true, preview: true })).toEqual(["explain", "quiz", "note"]);
   });
 });
 

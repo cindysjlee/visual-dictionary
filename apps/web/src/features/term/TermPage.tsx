@@ -6,7 +6,7 @@ import type { BuiltTerm, IndexEntry } from "@app/content-schema";
 import { defenseCounts } from "@app/content-schema/scene";
 import NotFoundPage from "../../NotFoundPage.tsx";
 import { useJson } from "../../useJson.ts";
-import { Suspense, lazy, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Suspense, lazy, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useAuth } from "../auth/store.ts";
 import { entryMeta, Field, SeeAlso } from "../dictionary/Dictionary.tsx";
 import { Marked } from "../dictionary/Marked.tsx";
@@ -19,6 +19,8 @@ import { PAGE_TURN_MS, availableTabs, panelId, previewTabs, tabId, TermTabList, 
 // 플레이어(Motion 포함)는 상세 페이지에서만 받는다. 홈 묶음을 가볍게 유지
 const Player = lazy(() => import("../../players/Player.tsx"));
 // 내용이 아직 없는 탭의 자리 표시: 개발·테스트 빌드에서만 받는다. 운영 빌드에서는 이 줄이 null이 되어 파일 자체가 묶음에 없다(check:bundle)
+// 퀴즈 탭(Q4): 퀴즈 탭을 처음 고를 때만 받는다(문제 파일도 그때). 홈 묶음에 없다
+const QuizPanel = lazy(() => import("../quiz/QuizPanel.tsx"));
 const TabPreview = import.meta.env.MODE !== "production" ? lazy(() => import("./TabPreview.tsx")) : null;
 
 /** 참고 자료의 출처 이름(주소의 도메인으로) */
@@ -81,8 +83,9 @@ function TermDetail({ term }: { term: BuiltTerm }) {
   const study = useStudy(term.id); // 플레이어가 마지막 단계에 도착하면 도장이 자동으로 찍힌다
   const { hash } = useLocation();
   const navType = useNavigationType();
-  // 탭(FR-DTL-06, docs/11 3절): 보일 탭은 처음 한 번 정한다. 운영 빌드는 퀴즈·노트 내용이 아직 없어 설명 하나 → 탭 줄 없음
-  const [tabs] = useState(() => availableTabs({ hasQuiz: false, preview: previewTabs() }));
+  // 탭(FR-DTL-06, docs/11 3절): 퀴즈 탭은 index.json의 quiz(내보낼 문제가 있음)로 정한다. 운영은 공개 문제가 있는 용어만, 노트는 아직 없어 설명 하나면 탭 줄 없음
+  const hasQuiz = index.state === "ok" && !!index.data.find((t) => t.id === term.id)?.quiz;
+  const tabs = useMemo(() => availableTabs({ hasQuiz, preview: previewTabs() }), [hasQuiz]);
   const { tab, select } = useTermTab(tabs);
   const many = tabs.length > 1;
   // 퀴즈·노트 패널은 처음 고를 때 그리고, 그 뒤로는 숨기기만 한다(푸는 중·쓰는 중인 내용이 탭을 바꿔도 남게)
@@ -250,11 +253,9 @@ function TermDetail({ term }: { term: BuiltTerm }) {
             .filter((t) => t !== "explain" && opened.current.has(t))
             .map((t) => (
               <div key={t} className="la-term-panel" {...panel(t)}>
-                {TabPreview && (
-                  <Suspense fallback={null}>
-                    <TabPreview tab={t} />
-                  </Suspense>
-                )}
+                <Suspense fallback={null}>
+                  {t === "quiz" ? <QuizPanel termId={term.id} /> : TabPreview && <TabPreview tab={t} />}
+                </Suspense>
               </div>
             ))}
           </div>

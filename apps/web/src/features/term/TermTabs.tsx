@@ -15,9 +15,9 @@ export const NOTES_ENABLED = false;
  */
 export const previewTabs = () => import.meta.env.MODE !== "production" && !(globalThis as { __noTabPreview?: boolean }).__noTabPreview;
 
-/** 이 용어 쪽에 보일 탭. 설명은 늘, 퀴즈는 공개 문제가 있을 때(Q4에서 연결), 노트는 공개했을 때. 개발·테스트 빌드의 자리 표시면 셋 다 */
+/** 이 용어 쪽에 보일 탭. 설명은 늘, 퀴즈는 내보낼 문제가 있을 때(index.json의 quiz: 운영은 published만, 개발은 draft도), 노트는 공개했을 때(개발·테스트 빌드는 자리 표시로 늘) */
 export function availableTabs(opts: { hasQuiz: boolean; preview: boolean }): TabId[] {
-  return ["explain", ...(opts.hasQuiz || opts.preview ? (["quiz"] as const) : []), ...(NOTES_ENABLED || opts.preview ? (["note"] as const) : [])];
+  return ["explain", ...(opts.hasQuiz ? (["quiz"] as const) : []), ...(NOTES_ENABLED || opts.preview ? (["note"] as const) : [])];
 }
 
 /** 주소의 값 → 탭. 모르는 값·보이지 않는 탭·없음은 설명 */

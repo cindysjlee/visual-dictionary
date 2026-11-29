@@ -5,8 +5,21 @@ export type ProgressRecord = { termId: string; read: boolean; source: ReadSource
 /** 최근 본 용어(7단계, 서버가 최신순 10개, 30일 보존) */
 export type ViewRecord = { termId: string; viewedAt: string };
 
+/** 퀴즈 답 하나(docs/11 5.3): 문제 ID·그때의 개정 번호·고른 보기 ID(순번 아님)·정답 여부(브라우저가 채점) */
+export type QuizAnswer = { q: string; rev: number; choice: string; correct: boolean };
+/** 퀴즈 기록(용어마다 하나, 다시 제출하면 덮어씀). score·total·submittedAt은 서버가 정한다 */
+export type QuizRecord = { termId: string; version: string; score: number; total: number; submittedAt: string; answers: QuizAnswer[] };
+/** PUT /api/quiz/{termId} 요청 본문. 이 밖의 필드(userId·score 등)는 서버가 400으로 거부한다 */
+export type QuizSubmission = { version: string; answers: QuizAnswer[] };
+/** 노트가 있다는 표시만(본문은 노트 탭을 열 때 받는다, N 단계) */
+export type NoteMark = { termId: string; updatedAt: string };
+/** GET /api/progress 응답. 옛 서버는 quizzes·notes가 없을 수 있어 빈 목록으로 본다 */
+export type ProgressSnapshot = { records: ProgressRecord[]; quizzes: QuizRecord[]; notes: NoteMark[] };
+
 export interface ProgressApi {
-  list(): Promise<ProgressRecord[]>;
+  list(): Promise<ProgressSnapshot>;
+  /** 퀴즈 결과 저장(덮어씀). 응답은 서버가 정한 값이 든 기록 */
+  putQuiz(termId: string, body: QuizSubmission): Promise<QuizRecord>;
   put(termId: string, read: boolean, source: ReadSource): Promise<void>;
   /** 회원 탈퇴(계정과 기록 삭제, FR-AUTH-06) */
   withdraw(): Promise<void>;
@@ -15,10 +28,10 @@ export interface ProgressApi {
   recordView(termId: string): Promise<void>;
 }
 
-/** 기록 API 오류. name: NotSignedIn(토큰 없음), Withdrawn(탈퇴한 계정, 403), ProgressFailed(그 밖) */
+/** 기록 API 오류. name: NotSignedIn(토큰 없음), Withdrawn(탈퇴한 계정, 403), RateLimited(429 요청 제한), ProgressFailed(그 밖) */
 export class ProgressError extends Error {
   /** ReauthRequired: 탈퇴 API가 거부함(재확인한 지 5분이 지남) */
-  override readonly name: "NotSignedIn" | "Withdrawn" | "ReauthRequired" | "ProgressFailed";
+  override readonly name: "NotSignedIn" | "Withdrawn" | "ReauthRequired" | "RateLimited" | "ProgressFailed";
   readonly status: number;
   constructor(name: ProgressError["name"], status = 0) {
     super(name);

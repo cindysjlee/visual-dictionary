@@ -2599,3 +2599,342 @@ body {
   text-align: center;
   text-decoration: none;
 }
+
+/* ── 퀴즈 탭(docs/11 10.2, CH-81): 종이색 카드 안의 확인 문제. 새 색 없이 기존 토큰만. 맞음/틀림은 ○/✕ 글자와 "정답"·"내 답" 표지로도 구분(색은 보조) ── */
+.la-quiz {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+}
+
+.la-quiz h2 {
+  margin: 0;
+}
+
+.la-quiz-loading,
+.la-quiz-note,
+.la-quiz-sub,
+.la-quiz-draft {
+  margin: 0;
+  color: var(--la-ink-sub);
+  font-size: var(--fs-sm);
+}
+
+.la-quiz-draft {
+  align-self: flex-start;
+  padding: 2px 10px;
+  border: 1px dashed var(--la-ink-sub);
+  border-radius: 999px;
+  font-size: var(--fs-xs);
+}
+
+.la-quiz-q {
+  margin: 0;
+  padding: var(--sp-4) 0 0;
+  border: 0;
+  border-top: 1px solid var(--la-card-line);
+  min-width: 0;
+}
+
+.la-quiz-q:first-of-type {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.la-quiz-q.is-asking > legend {
+  float: left; /* 떠 있는 legend는 fieldset 윗선에 걸치지 않아 구분선이 글자를 가로지르지 않는다 */
+  width: 100%;
+}
+
+.la-quiz-q.is-asking > legend + .la-quiz-choices {
+  clear: both;
+}
+
+.la-quiz-stem {
+  display: block;
+  margin: 0 0 var(--sp-3);
+  padding: 0;
+  font-size: var(--fs-md);
+  font-weight: 700;
+  line-height: 1.5;
+  color: var(--la-ink);
+}
+
+.la-quiz-n {
+  margin-right: 6px;
+  font-family: var(--la-font-num, inherit);
+  color: var(--la-ink-sub);
+}
+
+.la-quiz-choices {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.la-quiz-choice {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  min-height: 48px;
+  padding: var(--sp-2) var(--sp-4);
+  border: 1.5px solid var(--la-card-line);
+  border-radius: 12px;
+  background: var(--la-card);
+  color: var(--la-ink);
+  cursor: pointer;
+}
+
+.la-quiz-choice.is-result {
+  cursor: default;
+}
+
+.la-quiz-choice input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.la-quiz-choice:hover:not(.is-result) {
+  border-color: var(--la-ink-sub);
+}
+
+/* 고른 보기: 먹색 테두리 + 번호가 채워진다(색이 아니라 모양) */
+.la-quiz-choice:has(input:checked) {
+  border-color: var(--la-ink);
+  box-shadow: inset 0 0 0 1px var(--la-ink);
+}
+
+.la-quiz-choice:has(input:focus-visible) {
+  outline: 2px solid var(--la-ink);
+  outline-offset: 2px;
+}
+
+.la-quiz-no {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 1.5px solid var(--la-ink-sub);
+  border-radius: 50%;
+  font-size: var(--fs-sm);
+  line-height: 1;
+}
+
+.la-quiz-choice:has(input:checked) .la-quiz-no {
+  border-color: var(--la-ink);
+  background: var(--la-ink);
+  color: var(--la-card);
+}
+
+.la-quiz-text {
+  flex: 1 1 12em; /* 좁으면 표지(정답·내 답)가 아래 줄로 내려가고 글이 좁은 열에 눌리지 않는다 */
+  min-width: 0;
+  line-height: 1.5;
+}
+
+.la-quiz-tags {
+  display: flex;
+  flex: none;
+  gap: 6px;
+}
+
+.la-quiz-tag {
+  padding: 2px 8px;
+  border: 1.5px solid currentColor;
+  border-radius: 6px;
+  font-size: var(--fs-xs);
+  font-weight: 800;
+}
+
+.la-quiz-tag.is-right {
+  color: var(--la-defense);
+}
+
+.la-quiz-tag.is-mine {
+  color: var(--la-ink);
+}
+
+/* 결과: 정답 보기는 굵은 방어색 왼쪽 선, 틀린 내 답은 점선 테두리(색 없이도 보인다) */
+.la-quiz-choice.is-right {
+  border-left: 5px solid var(--la-defense);
+  background: color-mix(in srgb, var(--la-defense-bg) 45%, var(--la-card));
+}
+
+.la-quiz-choice.is-mine:not(.is-right) {
+  border-style: dashed;
+  border-color: var(--la-attack);
+}
+
+.la-quiz-verdict {
+  display: inline-flex;
+  gap: 6px;
+  margin: 0 0 var(--sp-3);
+  padding: 2px 10px;
+  border: 1.5px solid currentColor;
+  border-radius: 999px;
+  font-size: var(--fs-sm);
+  font-weight: 800;
+}
+
+.la-quiz-verdict.is-ok {
+  color: var(--la-defense);
+}
+
+.la-quiz-verdict.is-no {
+  color: var(--la-attack);
+}
+
+.la-quiz-why {
+  margin-top: var(--sp-3);
+  color: var(--la-ink);
+  font-size: var(--fs-sm);
+  line-height: 1.7;
+}
+
+.la-quiz-why p,
+.la-quiz-why ul {
+  margin: 0 0 var(--sp-2);
+}
+
+.la-quiz-why ul {
+  padding-left: 1.2em;
+}
+
+.la-quiz-score {
+  margin: 0;
+  font-size: var(--fs-lg);
+  outline: none;
+}
+
+.la-quiz-save {
+  margin: 0;
+  font-size: var(--fs-sm);
+  color: var(--la-ink-sub);
+}
+
+.la-quiz-save.is-failed,
+.la-quiz-save.is-rate-limited,
+.la-quiz-save.is-signin,
+.la-quiz-save.is-withdrawn,
+.la-quiz-changed {
+  padding: var(--sp-2) var(--sp-3);
+  border: 1.5px dashed var(--la-attack);
+  border-radius: 10px;
+  color: var(--la-ink);
+}
+
+.la-quiz-changed {
+  margin: 0;
+  font-size: var(--fs-sm);
+}
+
+.la-quiz-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-3);
+}
+
+.la-quiz-actions .la-btn {
+  min-height: 44px;
+}
+
+.la-quiz-actions .la-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* 비로그인 맛보기: 가린 문제는 문장 없이 회색 줄뿐(장식, aria-hidden·inert)이고 그 위에 안내 */
+.la-quiz-lock {
+  position: relative;
+  margin-top: var(--sp-2);
+  min-height: 160px;
+}
+
+.la-quiz-ghost {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+  filter: blur(3px);
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+.la-quiz-ghost-q {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+
+.la-quiz-ghost-q span {
+  display: block;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--la-paper-deep);
+}
+
+.la-quiz-ghost-q span:first-child {
+  height: 22px;
+  width: 70%;
+}
+
+.la-quiz-lock-note {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-3);
+  padding: var(--sp-4);
+  text-align: center;
+}
+
+.la-quiz-lock-note p {
+  margin: 0;
+  max-width: 28em;
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--la-card) 88%, transparent);
+  font-weight: 700;
+}
+
+.la-quiz-lock-links {
+  display: flex;
+  gap: var(--sp-3);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .la-quiz-score,
+  .la-quiz-q.is-reviewed {
+    animation: la-quiz-in 0.28s ease-out both;
+  }
+}
+
+@keyframes la-quiz-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+@media (max-width: 560px) {
+  .la-quiz-choice {
+    flex-wrap: wrap;
+    padding: var(--sp-2) var(--sp-3);
+  }
+  .la-quiz-tags {
+    margin-left: 40px;
+  }
+}
+
