@@ -1268,6 +1268,37 @@ body {
   display: none;
 }
 
+/* 탭이 있을 때는 구분선과 본문 사이에 여백을 더 둔다(탭이 하나뿐이면 예전 간격 그대로) */
+.la-term .la-term-panel[role="tabpanel"] > .la-card:first-child {
+  padding-top: var(--sp-5);
+}
+
+/* 플래그를 눌러 쪽이 바뀔 때 책장 넘기는 움직임: 새 쪽이 책등(뒤 탭이면 왼쪽, 앞 탭이면 오른쪽)에서 펼쳐진다. 동작 줄이기에서는 없음 */
+@media (prefers-reduced-motion: no-preference) {
+  .la-term-panel[data-flip="next"]:not([hidden]) {
+    transform-origin: left center;
+    animation: la-page-next 0.42s cubic-bezier(0.22, 0.7, 0.2, 1);
+  }
+  .la-term-panel[data-flip="prev"]:not([hidden]) {
+    transform-origin: right center;
+    animation: la-page-prev 0.42s cubic-bezier(0.22, 0.7, 0.2, 1);
+  }
+}
+
+@keyframes la-page-next {
+  from {
+    transform: perspective(1600px) rotateY(-70deg);
+    opacity: 0.15;
+  }
+}
+
+@keyframes la-page-prev {
+  from {
+    transform: perspective(1600px) rotateY(70deg);
+    opacity: 0.15;
+  }
+}
+
 .la-term .la-term-panel > .la-card:first-child {
   padding-top: var(--sp-3);
   border-top: 1px solid var(--la-card-line); /* 그림자 대신 가는 선으로 머리와 본문을 가른다 */
@@ -1363,7 +1394,7 @@ body {
 }
 
 .la-term .la-term-head.la-term-head-flags {
-  min-height: 176px;
+  min-height: 200px;
 }
 
 @media (min-width: 1200px) {

@@ -88,8 +88,15 @@ function TermDetail({ term }: { term: BuiltTerm }) {
   // 퀴즈·노트 패널은 처음 고를 때 그리고, 그 뒤로는 숨기기만 한다(푸는 중·쓰는 중인 내용이 탭을 바꿔도 남게)
   const opened = useRef(new Set<TabId>());
   opened.current.add(tab);
+  // 탭이 바뀌면 책장 넘기는 방향(뒤 탭으로 = next, 앞 탭으로 = prev)을 정한다. 첫 화면은 없음(움직임 없음)
+  const last = useRef(tab);
+  const flip = useRef<"next" | "prev" | undefined>(undefined);
+  if (last.current !== tab) {
+    flip.current = tabs.indexOf(tab) > tabs.indexOf(last.current) ? "next" : "prev";
+    last.current = tab;
+  }
   // 퀴즈·노트 패널은 안에 초점 받을 요소가 없을 수 있어 패널 자체가 초점을 받는다(APG tabs). 설명 패널은 각주·플레이어가 있어 그대로
-  const panel = (t: TabId) => (many ? { role: "tabpanel", id: panelId(t), "aria-labelledby": tabId(t), hidden: t !== tab, tabIndex: t === "explain" ? undefined : 0 } : {});
+  const panel = (t: TabId) => (many ? { role: "tabpanel", id: panelId(t), "aria-labelledby": tabId(t), hidden: t !== tab, "data-flip": flip.current, tabIndex: t === "explain" ? undefined : 0 } : {});
   // 용어 쪽은 늘 맨 위(용어 이름)에서 시작한다(Layout의 ScrollRestoration). 주소에 #term-fig처럼 가리키는 곳이 있을 때만 거기서 시작한다.
   // 내용이 늦게 도착한 첫 방문은 라우터가 그 자리를 아직 모르므로 여기서 한 번 옮긴다. 뒤로 가기(POP)는 라우터가 먼저 떠난 위치를 복원하므로(앞선 형제 효과),
   // 이미 맨 위가 아니면 건드리지 않는다. 주소를 직접 열었을 때도 POP이지만 그때는 맨 위라 해시로 간다. 해시가 가리키는 곳은 설명 탭에 있으므로 설명일 때만

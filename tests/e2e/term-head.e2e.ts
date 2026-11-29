@@ -86,7 +86,8 @@ for (const term of terms) {
     const { head, title, body, fig } = wide as { [k in "head" | "title" | "body" | "fig"]: Rect };
     // 설명은 제목(원어·분야 줄) 바로 아래(탭 줄이 있으면 탭 줄 바로 아래)에 붙고 카드 왼쪽 안쪽 여백부터 시작한다. 플레이어 카드는 머리 카드와 같은 폭
     const above = wide.tabs ? head : title; // 플래그(탭 줄)는 머리 카드 오른쪽에 걸려 있으니, 탭이 있으면 머리 카드 아래에서 잰다
-    expect(body.t - above.b).toBeLessThanOrEqual(24);
+    // 탭이 있으면 구분선과 본문 사이에 여백을 더 두었다(CH-79: 24 → 36). 탭이 없으면 예전 그대로 24
+    expect(body.t - above.b).toBeLessThanOrEqual(wide.tabs ? 36 : 24);
     expect(body.t).toBeGreaterThanOrEqual(above.b - 1);
     expect(Math.abs(body.l - title.l)).toBeLessThanOrEqual(1);
     expect(Math.abs(fig.l - head.l)).toBeLessThanOrEqual(1);
