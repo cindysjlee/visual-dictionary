@@ -7,7 +7,12 @@ import { quizFileSchema, quizWarnings, type QuizFile } from "@app/content-schema
 import { builtQuiz } from "./build-index.ts";
 import { loadQuizzes, loadTerms } from "./validate-content.ts";
 
-const sample = (): QuizFile => JSON.parse(readFileSync(new URL("../content/quizzes/csrf.json", import.meta.url), "utf8"));
+/** CSRF 견본 3문제를 모두 draft로 되돌려 쓴다(실제 파일은 문 1·2가 공개 상태라, 규칙 테스트가 공개 여부와 무관하게 같은 출발점을 갖도록) */
+const sample = (): QuizFile => {
+  const f = JSON.parse(readFileSync(new URL("../content/quizzes/csrf.json", import.meta.url), "utf8")) as QuizFile;
+  for (const q of f.questions) q.status = "draft";
+  return f;
+};
 const terms = loadTerms().terms;
 const messages = (f: unknown) => {
   const r = quizFileSchema.safeParse(f);
@@ -70,14 +75,29 @@ describe("퀴즈 스키마", () => {
 });
 
 describe("실제 content/quizzes", () => {
-  it("오류도 경고도 없고, 용어마다 문제 2개 이상(첫 묶음 5개 용어), 아직 모두 draft·장부는 비어 있다", () => {
+  it("오류도 경고도 없고, 공개 전환한 5개 용어(csrf는 문 1·2만)의 공개 문제 10개가 장부와 정확히 같다, 나머지는 draft·rev 1", () => {
     const r = loadQuizzes(terms);
     expect(r.errors).toEqual([]);
     expect(r.warnings).toEqual([]);
-    const byTerm = Object.fromEntries(r.quizzes.map((q) => [q.termId, q.questions]));
-    for (const id of ["csrf", "xss", "tcp-handshake", "deadlock", "call-stack"]) expect(byTerm[id]!.length).toBeGreaterThanOrEqual(2);
-    expect(r.quizzes.flatMap((q) => q.questions).every((q) => q.status === "draft" && q.rev === 1)).toBe(true);
-    expect(JSON.parse(readFileSync(new URL("../content/quiz-ids.json", import.meta.url), "utf8"))).toEqual({}); // 장부는 공개할 때만 적는다
+    const all = r.quizzes.flatMap((q) => q.questions);
+    const published = all.filter((q) => q.status === "published").map((q) => q.id).sort();
+    expect(published).toEqual(["call-stack-own-locals", "call-stack-who-runs", "csrf-token-why", "csrf-trust-cookie", "deadlock-four-conditions", "deadlock-ordering-why", "tcp-handshake-ack-means", "tcp-handshake-three-times", "xss-encoding-pick", "xss-why-runs"]);
+    expect(all.filter((q) => q.status === "draft").map((q) => q.id)).toEqual(["csrf-token-where"]); // 문 3은 검수 전이라 draft 그대로
+    expect(all.every((q) => q.rev === 1)).toBe(true);
+    // 장부는 공개한 문제만(한 번 넣으면 지우지 않음)
+    const ledger = JSON.parse(readFileSync(new URL("../content/quiz-ids.json", import.meta.url), "utf8")) as Record<string, string>;
+    expect(Object.keys(ledger).sort()).toEqual(published);
+    expect(Object.values(ledger).every((v) => v === "active")).toBe(true);
+  });
+
+  it("공개 빌드에는 공개 문제만 나가고(csrf는 2문제), 공개 문제가 없는 용어에는 퀴즈가 없다", () => {
+    const r = loadQuizzes(terms);
+    const built = Object.fromEntries(r.quizzes.map((q) => [q.termId, builtQuiz(q, false)]));
+    expect(Object.keys(built).filter((id) => built[id]).sort()).toEqual(["call-stack", "csrf", "deadlock", "tcp-handshake", "xss"]);
+    expect(built.csrf!.questions.map((q) => q.id)).toEqual(["csrf-trust-cookie", "csrf-token-why"]);
+    expect(built.csrf!.questions.every((q) => q.status === "published")).toBe(true);
+    expect(builtQuiz(r.quizzes.find((q) => q.termId === "csrf")!, true)!.questions).toHaveLength(3); // 개발 빌드에는 draft도
+    for (const id of ["sql-injection", "ssrf"]) expect(r.quizzes.find((q) => q.termId === id)).toBeUndefined();
   });
 });
 

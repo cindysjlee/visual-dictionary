@@ -4,7 +4,7 @@
     {
       "id": "call-stack-who-runs",
       "rev": 1,
-      "status": "draft",
+      "status": "published",
       "kind": "concept",
       "basis": "description.how.2",
       "stem": "콜 스택에 함수 프레임이 여러 개 쌓여 있을 때, 지금 실행되는 함수는 어느 프레임의 함수인가요?",
@@ -35,7 +35,7 @@
     {
       "id": "call-stack-own-locals",
       "rev": 1,
-      "status": "draft",
+      "status": "published",
       "kind": "mechanism",
       "basis": "description.how.4",
       "stem": "같은 함수를 재귀로 여러 번 불러도 호출마다 지역 변수 값이 섞이지 않는 까닭은?",

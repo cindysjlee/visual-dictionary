@@ -1,1 +1,12 @@
-{}
+{
+  "csrf-trust-cookie": "active",
+  "csrf-token-why": "active",
+  "tcp-handshake-ack-means": "active",
+  "tcp-handshake-three-times": "active",
+  "xss-why-runs": "active",
+  "xss-encoding-pick": "active",
+  "deadlock-four-conditions": "active",
+  "deadlock-ordering-why": "active",
+  "call-stack-who-runs": "active",
+  "call-stack-own-locals": "active"
+}

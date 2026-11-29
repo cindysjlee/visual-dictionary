@@ -4,7 +4,7 @@
     {
       "id": "tcp-handshake-ack-means",
       "rev": 1,
-      "status": "draft",
+      "status": "published",
       "kind": "concept",
       "basis": "description.how.3",
       "stem": "TCP 3-way 핸드셰이크의 세 번째 신호인 ACK는 무엇을 확인하나요?",
@@ -35,7 +35,7 @@
     {
       "id": "tcp-handshake-three-times",
       "rev": 1,
-      "status": "draft",
+      "status": "published",
       "kind": "mechanism",
       "basis": "description.why.2",
       "stem": "TCP 연결을 열 때 두 번이 아니라 세 번 신호를 주고받는 까닭은?",

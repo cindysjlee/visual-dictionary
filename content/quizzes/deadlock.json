@@ -4,7 +4,7 @@
     {
       "id": "deadlock-four-conditions",
       "rev": 1,
-      "status": "draft",
+      "status": "published",
       "kind": "concept",
       "basis": "description.how.3",
       "stem": "데드락은 네 조건이 모두 성립할 때 생긴다. 다음 중 그 네 조건에 속하는 것은?",
@@ -35,7 +35,7 @@
     {
       "id": "deadlock-ordering-why",
       "rev": 1,
-      "status": "draft",
+      "status": "published",
       "kind": "mechanism",
       "basis": "defenses.자원 획득 순서 고정",
       "stem": "모든 스레드가 자원을 정해진 순서로만 잡게 하면 데드락을 막을 수 있는 까닭은?",

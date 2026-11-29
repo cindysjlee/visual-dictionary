@@ -4,7 +4,7 @@
     {
       "id": "csrf-trust-cookie",
       "rev": 1,
-      "status": "draft",
+      "status": "published",
       "kind": "concept",
       "basis": "description.how.3",
       "stem": "CSRF 공격에서 은행 서버가 위조된 송금 요청을 사용자가 직접 보낸 요청으로 믿는 까닭은?",
@@ -38,7 +38,7 @@
     {
       "id": "csrf-token-why",
       "rev": 1,
-      "status": "draft",
+      "status": "published",
       "kind": "mechanism",
       "basis": "defenses.CSRF 토큰",
       "stem": "CSRF 토큰이 위조된 송금 요청을 막을 수 있는 까닭은?",

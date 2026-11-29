@@ -4,7 +4,7 @@
     {
       "id": "xss-why-runs",
       "rev": 1,
-      "status": "draft",
+      "status": "published",
       "kind": "mechanism",
       "basis": "description.how.2",
       "stem": "XSS 공격에서 공격자의 스크립트가 다른 사용자의 브라우저에서 실행되는 까닭은?",
@@ -38,7 +38,7 @@
     {
       "id": "xss-encoding-pick",
       "rev": 1,
-      "status": "draft",
+      "status": "published",
       "kind": "defense",
       "basis": "defenses.출력 인코딩",
       "stem": "사용자가 쓴 값을 페이지에 넣을 때 `<` 같은 글자를 `&lt;`로 바꿔 글자로만 그리게 하는 XSS 방어는?",
