@@ -80,7 +80,7 @@
 | FR-QZ-02 위치·대상 | `11-quiz.md` 2.10·3.2 | `TermPage.tsx`(index의 quiz로 퀴즈 탭), `TermTabs.tsx`, `build-index.ts` | 단 `TermTabs.test.ts`·`quiz.test.ts`, E `quiz.e2e.ts`(공개 문제 없는 용어에는 탭 없음) | 화면 완료 | smoke:prod는 Q6 |
 | FR-QZ-03 로그인 풀이 | `11-quiz.md` 10.2 | `features/quiz/QuizPanel.tsx`, `grade.ts`, `shuffle.ts` | 단 `features/quiz/quiz.test.ts`(채점·섞기·ID 저장), E `quiz.e2e.ts`(풀이·제출·저장 본문 보기 ID·키보드) | 완료 | 서버는 Q3(가짜 API로 확인) |
 | FR-QZ-04 비로그인 맛보기 | `11-quiz.md` 10.2·11 | `QuizPanel.tsx` | E `quiz.e2e.ts`(문 1만·가린 문제 문장 없음·접근성 트리에 안내만·저장 안 함), axe 라이트·다크 | 완료 | |
-| FR-QZ-05 결과 저장 | `11-quiz.md` 5.3 | `progress/api.ts`·`fake.ts`·`http.ts`·`store.ts`(`saveQuiz`) | E `quiz.e2e.ts`(저장 본문·저장 실패·429·401·403·다시 저장) | 화면·가짜 API 완료 | 실제 서버·smoke는 Q3·Q6 |
+| FR-QZ-05 결과 저장 | `11-quiz.md` 5.3 | `services/api/src/quiz.ts`·`dynamo.ts` `dynamoQuizRepo`·`handlers.ts`, `progress/api.ts`·`fake.ts`·`http.ts`·`store.ts`(`saveQuiz`) | 단 `services/api/src/quiz-note.test.ts`(검증 400·404·413·403·덮어쓰기·점수·사용자 분리), `fake.test.ts`·`http.test.ts`(서버와 같은 규칙·오류 이름), E `quiz.e2e.ts` | 완료(서버 코드·테스트 완료, 배포 전) | smoke는 `smoke:progress`에 넣었고 배포 뒤 사용자 확인 후 실행 |
 | FR-QZ-06 지난 기록 | `11-quiz.md` 2.3·10.2 | `QuizPanel.tsx`, `compare.ts` | 단 `quiz.test.ts`(기록 비교), E `quiz.e2e.ts`(다시 방문·문제가 바뀐 경우) | 완료 | |
 | FR-QZ-07 다시 풀기 | `11-quiz.md` 5.4·10.2 | `QuizPanel.tsx` | E `quiz.e2e.ts`(누른 순간·나가도 기록 그대로, 제출하면 덮어씀) | 완료 | |
 | FR-QZ-08 내 단어장 점수 | `11-quiz.md` 10.4 | `MePage.tsx` `QuizMark` | E `quiz-me.e2e.ts`(점수·문제 바뀜·풀지 않은 용어 없음) | 완료 | |
