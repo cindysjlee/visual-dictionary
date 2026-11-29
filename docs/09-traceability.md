@@ -86,7 +86,7 @@
 | FR-QZ-08 내 단어장 점수 | `11-quiz.md` 10.4 | `MePage.tsx` `QuizMark` | E `quiz-me.e2e.ts`(점수·문제 바뀜·풀지 않은 용어 없음) | 완료 | |
 | FR-QZ-09 완독과 분리 | `11-quiz.md` 0·3.2 | `dynamo.ts` `list()` 분리(예정) | 단(퀴즈 항목이 학습 기록에 안 섞임), E @quiz(예정) | **설계** | 구현 전 |
 | FR-QZ-10 문제 변경 대응 | `11-quiz.md` 2.3 | `compare.ts`, `build-index.ts`(version)(예정) | 단 `compare.test.ts`, E @quiz(응답 가로채기)(예정) | **설계** | 구현 전 |
-| FR-QZ-11 문제 검수 | `11-quiz.md` 2.4~2.7 | `validate-content.ts` `loadQuizzes()`, `quiz-ids.json`, `quiz-overlaps.json`, `scripts/quiz-review.ts`(예정, Q2) | 단 `scripts/quiz.test.ts`(규칙별 거부 예), 사(사람 검수)(예정) | 검증기 완료 | 검수 시트·사람 검수는 Q2 |
+| FR-QZ-11 문제 검수 | `11-quiz.md` 2.4~2.7 | `validate-content.ts` `loadQuizzes()`, `quiz-ids.json`, `quiz-overlaps.json`, `scripts/quiz-review.ts`(예정, Q2) | 단 `scripts/quiz.test.ts`(규칙별 거부 예), 사(사람 검수)(예정) | 검증기 완료, 첫 묶음 초안(5개 용어 11문제 draft) | 사람 검수·공개는 대기, 검수 시트 스크립트는 아직 |
 | FR-NT-01 노트 쓰기 | `11-quiz.md` 4.1·10.3 | `features/notes/`, `services/api/src/note.ts`(예정) | 단·E @notes·S smoke:progress(예정) | **설계** | 서버는 Q3, 화면은 N |
 | FR-NT-02 일반 텍스트 표시 | `11-quiz.md` 4.4 | `features/notes/`(예정) | 단·E @notes·S smoke:progress(예정) | **설계** | 서버는 Q3, 화면은 N |
 | FR-NT-03 자동 저장 | `11-quiz.md` 4.1 | `features/notes/`(예정) | 단·E @notes·S smoke:progress(예정) | **설계** | 서버는 Q3, 화면은 N |

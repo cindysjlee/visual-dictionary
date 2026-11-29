@@ -69,6 +69,18 @@ describe("퀴즈 스키마", () => {
   });
 });
 
+describe("실제 content/quizzes", () => {
+  it("오류도 경고도 없고, 용어마다 문제 2개 이상(첫 묶음 5개 용어), 아직 모두 draft·장부는 비어 있다", () => {
+    const r = loadQuizzes(terms);
+    expect(r.errors).toEqual([]);
+    expect(r.warnings).toEqual([]);
+    const byTerm = Object.fromEntries(r.quizzes.map((q) => [q.termId, q.questions]));
+    for (const id of ["csrf", "xss", "tcp-handshake", "deadlock", "call-stack"]) expect(byTerm[id]!.length).toBeGreaterThanOrEqual(2);
+    expect(r.quizzes.flatMap((q) => q.questions).every((q) => q.status === "draft" && q.rev === 1)).toBe(true);
+    expect(JSON.parse(readFileSync(new URL("../content/quiz-ids.json", import.meta.url), "utf8"))).toEqual({}); // 장부는 공개할 때만 적는다
+  });
+});
+
 describe("퀴즈 파일 사이 검증", () => {
   it("공개 문제가 1개뿐이거나 4개 이상이면 오류(2~3개), 0개는 괜찮다", () => {
     const f = sample();

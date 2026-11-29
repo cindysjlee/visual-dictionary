@@ -1,0 +1,67 @@
+{
+  "termId": "tcp-handshake",
+  "questions": [
+    {
+      "id": "tcp-handshake-ack-means",
+      "rev": 1,
+      "status": "draft",
+      "kind": "concept",
+      "basis": "description.how.3",
+      "stem": "TCP 3-way 핸드셰이크의 세 번째 신호인 ACK는 무엇을 확인하나요?",
+      "choices": [
+        {
+          "id": "server-seq",
+          "text": "서버가 알려 준 시작 번호를 받았다는 것"
+        },
+        {
+          "id": "client-seq",
+          "text": "서버가 클라이언트의 시작 번호를 처음 알게 된 것",
+          "why": "클라이언트의 시작 번호는 첫 번째 신호(SYN)에서 이미 알렸다. 세 번째 신호가 확인하는 것은 서버의 시작 번호다."
+        },
+        {
+          "id": "data-arrived",
+          "text": "첫 데이터 조각이 빠짐없이 도착했다는 것",
+          "why": "데이터는 연결이 열린 뒤에 오간다. 세 번째 신호는 연결을 여는 절차의 마지막 확인이다."
+        },
+        {
+          "id": "cipher-agreed",
+          "text": "서로 쓸 암호화 방식을 정했다는 것",
+          "why": "TCP 핸드셰이크는 암호화 방식을 정하지 않는다. 서로의 시작 번호를 확인해 연결을 여는 절차다."
+        }
+      ],
+      "answer": "server-seq",
+      "explanation": "클라이언트가 보내는 ACK는 서버가 SYN-ACK에 실어 보낸 시작 시퀀스 번호를 받았다고 확인한다. 이 세 번으로 양쪽이 서로의 시작 번호를 확인하고 연결이 열린다."
+    },
+    {
+      "id": "tcp-handshake-three-times",
+      "rev": 1,
+      "status": "draft",
+      "kind": "mechanism",
+      "basis": "description.why.2",
+      "stem": "TCP 연결을 열 때 두 번이 아니라 세 번 신호를 주고받는 까닭은?",
+      "choices": [
+        {
+          "id": "confirm-both",
+          "text": "양쪽 모두 상대의 시작 번호를 확인해야 해서"
+        },
+        {
+          "id": "speed",
+          "text": "두 번만 하면 데이터 전송 속도가 많이 느려져서",
+          "why": "세 번 하는 이유는 속도가 아니다. 두 번이면 서버의 번호를 클라이언트가 받았는지 서버가 알 수 없다."
+        },
+        {
+          "id": "address",
+          "text": "서버가 클라이언트의 주소를 세 번 확인해서",
+          "why": "세 번은 주소가 아니라 시작 시퀀스 번호를 확인하려고 하는 것이다."
+        },
+        {
+          "id": "key-swap",
+          "text": "마지막 한 번으로 암호화 키를 주고받아서",
+          "why": "암호화 키를 주고받는 것은 TCP 핸드셰이크의 일이 아니다. 세 번은 양쪽의 시작 번호를 확인하는 절차다."
+        }
+      ],
+      "answer": "confirm-both",
+      "explanation": "TCP는 바이트마다 번호를 붙이므로 번호의 시작점을 양쪽이 먼저 맞춰야 한다. 양쪽이 모두 상대의 번호를 확인하려면 세 번이 필요하고, 두 번만 하면 서버의 번호를 클라이언트가 받았는지 서버가 알 수 없다."
+    }
+  ]
+}

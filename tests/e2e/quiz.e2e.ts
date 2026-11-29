@@ -279,7 +279,7 @@ test("키보드만으로: 방향키로 보기를 옮기고 Space로 고르고 �
 
 test("공개 문제가 없는 용어에는 퀴즈 탭이 없고 ?tab=quiz도 설명이다", tag, async ({ page }) => {
   await installQuiz(page); // csrf만 퀴즈가 있다
-  await page.goto("/terms/xss?tab=quiz");
+  await page.goto("/terms/sql-injection?tab=quiz");
   await expect(page.locator("#term-def")).toBeVisible();
   await expect(page.getByRole("tab", { name: "퀴즈" })).toHaveCount(0);
   await expect(page.locator("#term-panel-quiz")).toHaveCount(0);
