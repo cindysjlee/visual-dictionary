@@ -10,7 +10,7 @@ test.beforeEach(async ({ page }, info) => {
   if (!info.title.includes("책장 넘김")) await page.addInitScript(() => Object.assign(globalThis, { __noPageTurn: true }));
   // csrf에 퀴즈 문제가 있는 것처럼(퀴즈 탭이 보이게). 탭이 설명 하나뿐인 운영 모양 테스트만 빼고
   // 운영 모양 테스트는 실제 index.json 그대로(라우트 없음), 하나뿐이면 테스트는 퀴즈를 지운 index.json, 나머지는 csrf에 퀴즈 3문제가 있는 index.json
-  if (info.title.includes("운영 모양")) return;
+  if (info.title.startsWith("운영 모양:")) return; // 제목이 "운영 모양:"으로 시작하는 테스트만(옛 "하나뿐이면(운영 모양)" 테스트와 구분)
   await (info.title.includes("하나뿐이면") ? removeQuiz(page) : installQuiz(page));
 });
 const translucent = (bg: string) => bg.includes("/") || bg.includes("rgba"); // 알파가 있는 색인지
