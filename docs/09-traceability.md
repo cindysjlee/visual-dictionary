@@ -1,6 +1,6 @@
 # 요구사항 추적 매트릭스
 
-`01-requirements.md`의 요구사항(FR 47개, NFR 3개, DC 3개)을 설계 문서 위치, 코드 위치, 테스트와 잇는다. 기준 시점은 2026-11-26(디자인 개편: 랜딩·용어 색인·사전 지면·로고·完 도장 뒤, 공개 용어 20개, CI 45615789172·커밋 `19cd0bd`에서 배포됨)이다. 테스트 이름·개수와 최근 결과는 `10-test-report.md`에 있다.
+`01-requirements.md`의 요구사항(FR 58개: 그중 FR-QZ 11개는 설계만, NFR 3개, DC 3개)을 설계 문서 위치, 코드 위치, 테스트와 잇는다. 기준 시점은 2026-11-26(디자인 개편: 랜딩·용어 색인·사전 지면·로고·完 도장 뒤, 공개 용어 20개, CI 45615789172·커밋 `19cd0bd`에서 배포됨)이다. 테스트 이름·개수와 최근 결과는 `10-test-report.md`에 있다.
 
 **상태**
 - **완료**: 구현됐고, 요구사항의 핵심 동작을 자동 테스트(단위·E2E·smoke 중 하나 이상)가 확인한다.
@@ -9,6 +9,7 @@
 - **문서와 다름**: 구현이 요구사항 문장과 다르다(`07-change-log.md` 3절).
 - **미구현**: 구현하지 않았다.
 - **계획**: 요구사항으로 정했지만 아직 만들지 않았다(설계 전).
+- **설계**: 요구사항과 설계를 마쳤지만 아직 만들지 않았다(코드·테스트 없음).
 
 **테스트 종류 약어**: 단(Vitest 단위), 인(infra CDK 테스트), E(Playwright E2E, 태그), S(배포 후 smoke), C(check:aws), 사(사람 확인)
 
@@ -73,7 +74,18 @@
 | FR-PRG-05 진행률 | docs/02 규칙, docs/05 완독 표시 | `summary.ts`, `Dictionary.tsx` `Ledger`("n / m 완독", 분야별 "n/m 완독") | 단 `summary.test.ts`, E `progress.e2e.ts`, S smoke:progress(다른 브라우저 같은 진행률 "1 / 14 완독") | 완료 | |
 | FR-PRG-06 이어서 보기 | docs/03 2.5, docs/05 책갈피 | `activity.ts`, `progress/recent.ts`, `progress/bookmarks.ts` `bookmarkIds()`, `HomePage.tsx`, `MePage.tsx`, `DictionaryPage.tsx` | 단 `api.test.ts`·`recent.test.ts`·`bookmarks.test.ts`(완독 → 없음, 취소 → 없음, 다시 열기 → 책갈피), E `progress.e2e.ts` @activity(책갈피 규칙: 색인·내 단어장), S smoke:progress | 완료 | 책갈피 규칙 CH-54 |
 | FR-PRG-07 비회원 기록 이전 | 없음 | 없음 | 없음 | **미구현(범위 제외)** | 이번 과제 범위에서 구현하지 않는 선택 기능. 이유는 9절 |
-| FR-PRG-08 퀴즈 | 없음(설계 전) | 없음 | 없음 | **계획** | 단계 순서·막히는 단계·방어 고르기를 용어 JSON에서 자동 생성할 예정. 방어 이름이 용어끼리 구분되는지는 2차 용어 계획 때 함께 본다 |
+| FR-PRG-08 퀴즈 | `11-quiz.md` | 없음 | 없음 | **설계** | FR-QZ-01~11로 구체화(2026-11-29, CH-76) |
+| FR-QZ-01 문제 형식 | `11-quiz.md` 2.2·2.4 | `content/quizzes/*.json`, `quizFileSchema`(예정) | 단(검증기), E @quiz(용어마다 문제 2~3)(예정) | **설계** | 구현 전 |
+| FR-QZ-02 위치·대상 | `11-quiz.md` 2.9·7.1 | `TermPage.tsx`, `features/quiz/QuizSection.tsx`, `build-index.ts`(예정) | 단(빌드: 공개만), S smoke:prod(공개 용어만 파일)(예정) | **설계** | 구현 전 |
+| FR-QZ-03 로그인 풀이 | `11-quiz.md` 7.2 | `QuizSection.tsx`, `grade.ts`(예정) | 단 `grade.test.ts`, E @quiz(예정) | **설계** | 구현 전 |
+| FR-QZ-04 비로그인 맛보기 | `11-quiz.md` 7.1·8 | `QuizSection.tsx`(예정) | E @quiz(가린 문제가 접근성 트리에 없음), axe(예정) | **설계** | 구현 전 |
+| FR-QZ-05 결과 저장 | `11-quiz.md` 3.3~3.5 | `services/api/src/quiz.ts`, `dynamo.ts`, `progress/store.ts`(예정) | 단(API 검증·IDOR·탈퇴 403), E @quiz(저장 본문·저장 실패), S smoke:progress(예정) | **설계** | 구현 전 |
+| FR-QZ-06 지난 기록 | `11-quiz.md` 7.2 | `QuizSection.tsx`(예정) | E @quiz(다시 방문)(예정) | **설계** | 구현 전 |
+| FR-QZ-07 다시 풀기 | `11-quiz.md` 3.4·7.2 | `QuizSection.tsx`(예정) | E @quiz(누른 순간 저장 요청 없음, 제출하면 덮어씀)(예정) | **설계** | 구현 전 |
+| FR-QZ-08 내 단어장 점수 | `11-quiz.md` 7.3 | `MePage.tsx`(예정) | E @quiz(예정) | **설계** | 구현 전 |
+| FR-QZ-09 완독과 분리 | `11-quiz.md` 0·3.2 | `dynamo.ts` `list()` 분리(예정) | 단(퀴즈 항목이 학습 기록에 안 섞임), E @quiz(예정) | **설계** | 구현 전 |
+| FR-QZ-10 문제 변경 대응 | `11-quiz.md` 2.3 | `compare.ts`, `build-index.ts`(version)(예정) | 단 `compare.test.ts`, E @quiz(응답 가로채기)(예정) | **설계** | 구현 전 |
+| FR-QZ-11 문제 검수 | `11-quiz.md` 2.4~2.7 | `validate-content.ts`, `quiz-ids.json`, `quiz-overlaps.json`, `scripts/quiz-review.ts`(예정) | 단(규칙별 거부 예), 사(사람 검수)(예정) | **설계** | 구현 전 |
 
 ## 6. 콘텐츠(FR-CNT)
 

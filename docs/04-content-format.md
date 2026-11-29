@@ -152,6 +152,15 @@
 - `steps`의 id는 **공개(published)된 용어**여야 한다. 없는 id나 draft·retired 용어면 검증이 실패한다(공개 빌드에 초안이 새지 않게).
 - 스키마는 `packages/content-schema`의 `pathsSchema`, 검증은 `loadPaths()`. 빌드가 `/content/paths.json`으로 내보내고 화면은 지연 로드한다.
 
+### 퀴즈 파일 (`content/quizzes/<termId>.json`, 2026-11-29 설계, 구현 전)
+
+용어 쪽 끝 "확인 문제"의 객관식 문제다(FR-QZ). 형식·검증 규칙·작성과 검수 절차·CSRF 견본은 `11-quiz.md` 2절이 기준이고, 여기에는 요점만 둔다.
+
+- 용어마다 파일 하나, 문제마다 `id`(`<termId>-…`, 바꾸거나 다시 쓰지 않음)·`rev`(정답·보기·뜻이 바뀌면 올림)·`status`(`draft`·`published`)·`kind`(`concept`·`mechanism`·`step`·`defense`)·`basis`(근거가 된 용어 JSON 자리)·`stem`·보기 4개(`id`·`text`, 오답에만 `why`)·`answer`·`explanation`.
+- 공개 용어에는 공개 문제 2~3개. 공개 문제의 ID는 `content/quiz-ids.json` 장부에 올린다(용어 ID의 `published-ids.json`과 같은 역할).
+- 한 방어가 여러 공격을 막는 경우(SameSite 쿠키: CSRF·클릭재킹, HTTPS: ARP·DNS·세션 하이재킹)는 `content/quiz-overlaps.json`에 묶어 두고, 방어 고르기 문제의 오답으로 쓰지 못하게 검사한다.
+- AI가 쓴 문제는 `draft`로 두고 사람이 검수한 뒤에만 `published`로 바꾼다. 배포 빌드에는 공개 용어의 공개 문제만 들어간다.
+
 ### 새 어휘가 필요해 데이터로 나타내지 못한 것 (2차 초안 7개를 쓰며 확인)
 
 새 어휘는 사용자와 먼저 상의한다. 아래는 지금 어휘로는 화면에서 표현하지 못해 자막과 화면판 글자로 대신한 것이다.
@@ -268,6 +277,7 @@
 - `/content/index.json`: 목록·검색·진행률 계산용. 용어마다 `id`, `name`, `englishName`, `aliases`, `category`, `summary`, `playerType`, `stepCount`(단계 수), `defenseCount`(차단 단계가 있는 방어 수), `supportCount`(차단 단계 없는 보조 방어 수), `dangerFrom`(처음 `danger: true`인 단계 번호, 없으면 `null`), `blockedAt`(방어들의 `blockedAtStep`을 중복 없이 오름차순)만 담는다. `stepCount`~`supportCount`는 목록 카드의 "흐름형 · 6단계 · 방어 2개"(보조가 있으면 "방어 1 · 보조 1") 표시용이고, `dangerFrom`·`blockedAt`은 랜딩의 단계 막대(공격이 어디서 위험해지고 방어가 어디서 막는지) 표시용이다.
 - `/content/figures/<id>.svg`: 용어 옆 그림(내보내는 용어가 쓰는 것만).
 - `/content/paths.json`: 추천 학습 경로(위 "추천 학습 경로").
+- `/content/quizzes/<id>.json`(구현 전): 그 용어의 공개 문제와 퀴즈 버전. 공개 용어만. `index.json`의 용어 항목에는 `quiz: { count, version }`이 붙는다(위 "퀴즈 파일").
 - `/content/terms/<id>.json`: 상세 페이지용. 스키마 검증을 거쳐 기본값(`aliases: []`, `danger: false` 등)을 채우고, 각주 풀이를 `footnotes`로 풀어 넣은 결과(`BuiltTerm`).
 
 개발 서버(`npm run dev`)용은 `draft`까지 포함해 `apps/web/generated/dev/content/`에 따로 만든다. `vite.config.ts`는 `vite build`일 때 `generated/build`만 publicDir로 쓰므로, `npx vite build`를 직접 실행해도 draft가 배포 결과물에 들어갈 수 없다. `retired`는 어느 쪽에도 포함하지 않는다.
@@ -286,6 +296,8 @@
 - 스택형 push·pop·run 순서, 점유형 acquire·wait·release 상태(위 각 절)
 - 그림: 파일 없음, 쓰이지 않는 파일, 두 용어가 같은 그림, SVG 규칙 위반(위 "용어 옆 그림"), `part`·캡션 표기·alt 비어 있음, 같은 부분에 그림 둘
 - 설명 틀: 구조·문단 수·한 줄 정의 길이·각주 4개 초과·같은 단어 반복, 초안이 아닌 용어의 "(설명 준비 중)", 문자열 한 문단(이전 형식), 풀이 사전의 누락·미사용·잘못된 `term`·자기 링크(위 "설명 틀과 각주"). 70자 넘는 문장은 경고
+
+- 퀴즈(구현 전, `11-quiz.md` 2.4): 형식, 문제 ID 형식·중복·장부, 정답이 보기 안에 없음, 오답 이유·해설 비어 있음, draft·없는 용어 참조, 막히는 단계 정답이 `blockedAtStep`과 다름, 겹치는 방어를 오답으로 씀, 보기 길이 불균형, 한 용어의 정답 위치가 모두 같음
 
 오류가 있으면 파일명과 위치(예: `csrf.json: scenario.steps[4].to`)를 출력하고 빌드를 실패시킨다.
 

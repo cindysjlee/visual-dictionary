@@ -75,6 +75,31 @@ classDiagram
     제목
     출처주소
   }
+  class Question["퀴즈문제"] {
+    문제ID(불변)
+    개정번호
+    상태: 문제상태
+    종류: 문제종류
+    질문
+    해설
+  }
+  class Choice["보기"] {
+    보기ID(불변)
+    문장
+    틀린이유 [0..1]
+  }
+  class QuizRecord["퀴즈기록"] {
+    퀴즈버전
+    점수
+    문제수
+    푼시각
+  }
+  class Answer["답안"] {
+    문제ID
+    개정번호
+    고른보기ID
+    정답여부
+  }
 
   Member "1" -- "0..*" AuthRequest : 요청한다
   Member "1" -- "0..*" Record : 남긴다
@@ -94,6 +119,12 @@ classDiagram
   Step "1" *-- "0..*" Effect
   Response "0..*" --> "0..1" Step : 차단 지점(방어)
   Response "1" *-- "0..*" Step : 대체 흐름(해결)
+  Term "1" *-- "0..*" Question : 확인 문제(공개 용어는 공개 문제 2~3)
+  Question "1" *-- "4" Choice
+  Question "1" --> "1" Choice : 정답
+  Member "1" -- "0..*" QuizRecord : 남긴다
+  QuizRecord "0..*" --> "1" Term : 대상
+  QuizRecord "1" *-- "1..5" Answer
 ```
 
 | 열거형 | 값 |
@@ -106,6 +137,7 @@ classDiagram
 | 플레이어유형 | 메시지흐름형(flow) · 스택형(stack) · 자원점유형(lock) |
 | 단계동작 | send · push · pop · run · acquire · wait · release |
 | 대응종류 | 방어(차단 지점에서 멈춤) · 해결(분기 단계부터 대체 흐름) · 보조(차단 없음, 설명만) |
+| 문제상태 / 문제종류 | 검수대기(draft) · 공개(published) / 개념(concept) · 원리(mechanism) · 막히는 단계(step) · 방어 고르기(defense) |
 
 ## 예전 제출본과 달라진 점
 
@@ -139,6 +171,8 @@ classDiagram
 | 단계 | 애니메이션의 한 장면. 동작, 보내는 쪽, 받는 쪽, 메시지, 자막, 위험 여부 | `scenario.steps` |
 | 대응방법 | 보안 용어의 방어 기법 또는 CS 용어의 해결 방법. 막는 단계를 가리킬 수 있다 | JSON의 `defenses` |
 | 참고자료 | 내용의 근거가 된 출처 | JSON의 `references` |
+| 퀴즈문제·보기 | 용어 쪽 끝의 객관식 확인 문제. 문제·보기 ID는 바뀌지 않고, 뜻이 바뀌면 개정 번호를 올린다(2026-11-29 설계, 구현 전) | `content/quizzes/<termId>.json` (`11-quiz.md` 2절) |
+| 퀴즈기록·답안 | 회원이 한 용어의 문제를 모두 풀어 제출한 결과. 다시 제출하면 덮어쓴다 | DynamoDB `LearningRecord`의 `quiz:<termId>` 항목 (`11-quiz.md` 3.4) |
 
 ## 지켜야 할 규칙
 
@@ -146,6 +180,9 @@ classDiagram
 - 진행률은 저장하지 않고 계산한다: 카테고리의 공개 용어 중 읽음 수 ÷ 공개 용어 수.
 - 용어를 지우면 그 용어의 시나리오, 대응방법, 참고자료도 함께 사라진다(합성). 단, 학습 기록과의 연결 때문에 용어 파일은 `retired`로 남기고 ID는 재사용하지 않는다.
 - 회원이 탈퇴하면 그 회원의 학습기록과 열람기록을 모두 삭제한다. 탈퇴 직후 아직 유효한 토큰으로 기록이 다시 생기지 않도록, 같은 테이블에 "탈퇴함" 표시(2시간 뒤 자동 삭제)를 잠시 남긴다(`03-architecture.md` 2.5).
+
+- 회원과 용어 한 쌍마다 퀴즈기록은 하나만 있다(키 userId + `quiz:<termId>`). 퀴즈기록은 학습기록(완독)과 별개라 완독 여부·진행률 계산에 들어가지 않는다. 탈퇴하면 학습기록과 함께 지운다(같은 테이블, 같은 정리).
+- 퀴즈문제 ID는 한 번 공개하면 바꾸거나 다시 쓰지 않는다(`content/quiz-ids.json` 장부). 공개 용어에는 공개 문제가 2~3개 있다.
 
 ## 다이어그램 이후 바뀐 점
 
