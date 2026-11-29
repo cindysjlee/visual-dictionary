@@ -527,6 +527,15 @@ CSRF 토큰 검사는 언제, 어디서 위조된 요청을 막나요?
 - `check:aws`의 라우트 기대값(5 → 8)·경로별 설정이 없음과 `smoke:progress`의 `ROUTE_CALLS`(새 라우트 3개)·퀴즈·노트 검사는 이 변경과 같은 커밋 묶음에 이미 들어 있다(실행은 하지 않았다). smoke는 배포된 라우트가 목록에 없으면 실패한다.
 - T(탭)·Q4(화면)는 화면만이라 API 배포와 따로 일반 push로 나가도 된다(운영에는 공개 문제가 없는 동안 탭 줄이 보이지 않는다).
 
+### 7.4 재시도 변경 세트 `quiz-notes-2`(2026-11-30, 실행 전)
+
+첫 배포 실패(5.7, CH-90)와 스택 복구(`UPDATE_ROLLBACK_COMPLETE`) 뒤, 경로별 `RouteSettings`를 뺀 코드로 변경 세트를 다시 만들었다.
+
+- 보안 diff(`cdk diff --security-only`): `IAM Statement Changes`에 `Lambda::Permission` 3개뿐(`apigateway.amazonaws.com` → `ProgressFn`, `lambda:InvokeFunction`, 경로 `/api/quiz/{termId}` 1개·`/api/notes/{termId}` 2개). 다른 항목 없음.
+- 변경 세트: 전체 22개(CDKMetadata 제외 21개) = **Add 6**(Route 3 + Permission 3), **Modify 15**(Replacement False 10 + **Conditional 5**), **Remove 0**, **Replacement True 0**. **Stage 변경은 없다**(첫 시도와의 차이: 그때는 Modify 16에 Stage가 있었다).
+  - False 10: Lambda 함수 5개(코드), Integration 3개, Scheduler Schedule, Scheduler 역할의 IAM::Policy(모두 함수 `Arn` 참조로 생긴 간접 변경, `ResourceAttribute`, `Direct` 없음).
+  - Conditional 5: 기존 `Lambda::Permission` 5개(함수 `Arn` 참조). 관문 예외 `lambdaPermissionFollowsArn`을 만족해 `ci-gate-rules.ts`의 `isRisky`가 위험으로 보는 변경은 0개.
+
 ## 8. 비용(서울 ap-northeast-2, 표준 요금, 무료 범위 빼고)
 
 **단가**(AWS 공개 가격표 파일 `pricing.us-east-1.amazonaws.com/offers/v1.0/aws/<서비스>/current/ap-northeast-2/index.json`, 2026-11-29 조회. CloudFront는 요금 페이지의 한국 포함 아시아 구간)
