@@ -6,7 +6,7 @@ import type { BuiltTerm, IndexEntry } from "@app/content-schema";
 import { defenseCounts } from "@app/content-schema/scene";
 import NotFoundPage from "../../NotFoundPage.tsx";
 import { useJson } from "../../useJson.ts";
-import { Suspense, lazy, useEffect, useLayoutEffect, useState } from "react";
+import { Suspense, lazy, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useAuth } from "../auth/store.ts";
 import { entryMeta, Field, SeeAlso } from "../dictionary/Dictionary.tsx";
 import { Marked } from "../dictionary/Marked.tsx";
@@ -14,9 +14,12 @@ import { StampNote, TitleStamp, useStudy } from "../progress/StudyMark.tsx";
 import { Explanation } from "./Explanation.tsx";
 import { progress } from "../progress/store.ts";
 import type { PlayerJump } from "../../players/Player.tsx"; // 타입만이라 묶음에 들어가지 않는다
+import { availableTabs, panelId, previewTabs, tabId, TermTabList, useTermTab, type TabId } from "./TermTabs.tsx";
 
 // 플레이어(Motion 포함)는 상세 페이지에서만 받는다. 홈 묶음을 가볍게 유지
 const Player = lazy(() => import("../../players/Player.tsx"));
+// 내용이 아직 없는 탭의 자리 표시: 개발·테스트 빌드에서만 받는다. 운영 빌드에서는 이 줄이 null이 되어 파일 자체가 묶음에 없다(check:bundle)
+const TabPreview = import.meta.env.MODE !== "production" ? lazy(() => import("./TabPreview.tsx")) : null;
 
 /** 참고 자료의 출처 이름(주소의 도메인으로) */
 export function sourceOf(url: string) {
@@ -78,11 +81,20 @@ function TermDetail({ term }: { term: BuiltTerm }) {
   const study = useStudy(term.id); // 플레이어가 마지막 단계에 도착하면 도장이 자동으로 찍힌다
   const { hash } = useLocation();
   const navType = useNavigationType();
+  // 탭(FR-DTL-06, docs/11 3절): 보일 탭은 처음 한 번 정한다. 운영 빌드는 퀴즈·노트 내용이 아직 없어 설명 하나 → 탭 줄 없음
+  const [tabs] = useState(() => availableTabs({ hasQuiz: false, preview: previewTabs() }));
+  const { tab, select } = useTermTab(tabs);
+  const many = tabs.length > 1;
+  // 퀴즈·노트 패널은 처음 고를 때 그리고, 그 뒤로는 숨기기만 한다(푸는 중·쓰는 중인 내용이 탭을 바꿔도 남게)
+  const opened = useRef(new Set<TabId>());
+  opened.current.add(tab);
+  // 퀴즈·노트 패널은 안에 초점 받을 요소가 없을 수 있어 패널 자체가 초점을 받는다(APG tabs). 설명 패널은 각주·플레이어가 있어 그대로
+  const panel = (t: TabId) => (many ? { role: "tabpanel", id: panelId(t), "aria-labelledby": tabId(t), hidden: t !== tab, tabIndex: t === "explain" ? undefined : 0 } : {});
   // 용어 쪽은 늘 맨 위(용어 이름)에서 시작한다(Layout의 ScrollRestoration). 주소에 #term-fig처럼 가리키는 곳이 있을 때만 거기서 시작한다.
   // 내용이 늦게 도착한 첫 방문은 라우터가 그 자리를 아직 모르므로 여기서 한 번 옮긴다. 뒤로 가기(POP)는 라우터가 먼저 떠난 위치를 복원하므로(앞선 형제 효과),
-  // 이미 맨 위가 아니면 건드리지 않는다. 주소를 직접 열었을 때도 POP이지만 그때는 맨 위라 해시로 간다
+  // 이미 맨 위가 아니면 건드리지 않는다. 주소를 직접 열었을 때도 POP이지만 그때는 맨 위라 해시로 간다. 해시가 가리키는 곳은 설명 탭에 있으므로 설명일 때만
   useLayoutEffect(() => {
-    if (!hash || (navType === "POP" && window.scrollY > 0)) return;
+    if (!hash || tab !== "explain" || (navType === "POP" && window.scrollY > 0)) return;
     try {
       document.getElementById(decodeURIComponent(hash.slice(1)))?.scrollIntoView();
     } catch {
@@ -123,10 +135,12 @@ function TermDetail({ term }: { term: BuiltTerm }) {
       </header>
 
       <div className="la-term-layout">
-        <Toc items={toc} />
+        {/* 왼쪽 세로 차례는 설명 탭에서만(다른 탭에서는 칸만 비워 본문이 옆으로 움직이지 않는다, CSS grid-column) */}
+        {tab === "explain" && <Toc items={toc} />}
         <article className="la-term-page" aria-labelledby="term-hw">
-          <div id="term-def" className="la-term-head la-card">
-            {/* 머리 영역: 제목 블록 | 오른쪽 큰 도장(제목과 원어 두 줄 높이) → 바로 아래 설명. Tab 순서(문서 순서): 완독 취소 → 본문(각주) → 플레이어 → 도장 알림의 취소 */}
+          {/* 머리 카드: 제목 블록 | 오른쪽 큰 도장(제목과 원어 두 줄 높이) + 아랫단 탭 줄(탭이 둘 이상일 때). 아래 첫 패널 카드와 이어 붙어 한 장으로 보인다.
+              Tab 순서(문서 순서): 완독 취소 → 탭 → 본문(각주) → 플레이어 → 도장 알림의 취소 */}
+          <div className="la-term-head la-card">
             <div className="la-term-top">
               <div className="la-term-title">
                 <h1 id="term-hw" className="la-headword term-title">
@@ -143,70 +157,90 @@ function TermDetail({ term }: { term: BuiltTerm }) {
               </div>
               <TitleStamp study={study} />
             </div>
-            {typeof term.description === "string" ? (
-              // 초안 자리 표시("(설명 준비 중)", draft만): 문단 하나
-              <p className="la-term-def term-desc">
-                <Marked text={term.description} />
-              </p>
-            ) : (
-              <Explanation term={term} data={term.description} />
-            )}
+            {many && <TermTabList tabs={tabs} current={tab} onSelect={select} className={`la-tab-${term.category}`} />}
           </div>
 
-          <figure id="term-fig" className="la-term-fig la-card" aria-labelledby="term-fig-cap">
-            <Suspense fallback={<PlayerSkeleton />}>
-              <Player term={term} jump={jump} onComplete={study.onComplete} />
-            </Suspense>
-            <StampNote study={study} />
-            <figcaption id="term-fig-cap">
-              <b>그림 1.</b> {term.name}의 단계별 장면. 무대를 끌면 돌려 볼 수 있다.
-            </figcaption>
-          </figure>
-          {term.defenses.length > 0 && (
-            <section id="term-defense" className="la-term-sec la-card la-card-defense" aria-labelledby="term-def-h">
-              <h2 id="term-def-h">{isSecurity ? "방어 방법" : "해결 방법"}</h2>
-              <ol className="la-defenses">
-                {term.defenses.map((d, i) => {
-                  const at = d.blockedAtStep ?? d.branchAtStep;
-                  return (
-                    <li key={d.name}>
-                      <h3 className="defense-title">{d.name}</h3>
-                      {at && (
-                        <p className="la-defense-at">
-                          ¶{" "}
-                          {/* 누르면 그림 1이 이 방어의 모드로 그 단계를 보여 준다 */}
-                          <button type="button" className="la-defense-jump" onClick={() => showDefense(i, at)}>
-                            <span className="la-num">{at}</span>
-                            {d.blockedAtStep ? "단계에서 막힌다." : "단계부터 다른 흐름으로 간다."}
-                            <span className="visually-hidden"> 그림 1에서 보기</span>
-                          </button>
+          {/* 설명 탭: 지금까지의 쪽 내용 그대로. 다른 탭으로 가도 지우지 않고 숨긴다(플레이어 단계·모드 유지, 숨으면 일시정지) */}
+          <div className="la-term-panel" {...panel("explain")}>
+            <div id="term-def" className="la-term-explain la-card">
+              {typeof term.description === "string" ? (
+                // 초안 자리 표시("(설명 준비 중)", draft만): 문단 하나
+                <p className="la-term-def term-desc">
+                  <Marked text={term.description} />
+                </p>
+              ) : (
+                <Explanation term={term} data={term.description} />
+              )}
+            </div>
+
+            <figure id="term-fig" className="la-term-fig la-card" aria-labelledby="term-fig-cap">
+              <Suspense fallback={<PlayerSkeleton />}>
+                <Player term={term} jump={jump} onComplete={study.onComplete} active={tab === "explain"} />
+              </Suspense>
+              <StampNote study={study} />
+              <figcaption id="term-fig-cap">
+                <b>그림 1.</b> {term.name}의 단계별 장면. 무대를 끌면 돌려 볼 수 있다.
+              </figcaption>
+            </figure>
+            {term.defenses.length > 0 && (
+              <section id="term-defense" className="la-term-sec la-card la-card-defense" aria-labelledby="term-def-h">
+                <h2 id="term-def-h">{isSecurity ? "방어 방법" : "해결 방법"}</h2>
+                <ol className="la-defenses">
+                  {term.defenses.map((d, i) => {
+                    const at = d.blockedAtStep ?? d.branchAtStep;
+                    return (
+                      <li key={d.name}>
+                        <h3 className="defense-title">{d.name}</h3>
+                        {at && (
+                          <p className="la-defense-at">
+                            ¶{" "}
+                            {/* 누르면 그림 1이 이 방어의 모드로 그 단계를 보여 준다 */}
+                            <button type="button" className="la-defense-jump" onClick={() => showDefense(i, at)}>
+                              <span className="la-num">{at}</span>
+                              {d.blockedAtStep ? "단계에서 막힌다." : "단계부터 다른 흐름으로 간다."}
+                              <span className="visually-hidden"> 그림 1에서 보기</span>
+                            </button>
+                          </p>
+                        )}
+                        <p>
+                          <Marked text={d.description} />
                         </p>
-                      )}
-                      <p>
-                        <Marked text={d.description} />
-                      </p>
-                    </li>
-                  );
-                })}
-              </ol>
+                      </li>
+                    );
+                  })}
+                </ol>
+              </section>
+            )}
+
+            <section id="term-refs" className="la-term-sec la-card" aria-labelledby="term-ref-h">
+              <h2 id="term-ref-h">참고 자료</h2>
+              <ul className="link-list la-refs">
+                {term.references.map((r) => (
+                  <li key={r.url}>
+                    <span className="la-ref-src">{sourceOf(r.url)}</span>
+                    <a href={r.url} rel="noopener noreferrer">
+                      {r.title}
+                    </a>
+                  </li>
+                ))}
+              </ul>
             </section>
-          )}
 
-          <section id="term-refs" className="la-term-sec la-card" aria-labelledby="term-ref-h">
-            <h2 id="term-ref-h">참고 자료</h2>
-            <ul className="link-list la-refs">
-              {term.references.map((r) => (
-                <li key={r.url}>
-                  <span className="la-ref-src">{sourceOf(r.url)}</span>
-                  <a href={r.url} rel="noopener noreferrer">
-                    {r.title}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </section>
+            {related.length > 0 && <SeeAlso list={related} className="la-see la-term-see related" />}
+          </div>
 
-          {related.length > 0 && <SeeAlso list={related} className="la-see la-term-see related" />}
+          {/* 퀴즈·노트 탭: 내용은 Q4·N에서 들어온다. 지금은 개발·테스트 빌드에서만 자리 표시(운영은 탭 자체가 없다) */}
+          {tabs
+            .filter((t) => t !== "explain" && opened.current.has(t))
+            .map((t) => (
+              <div key={t} className="la-term-panel" {...panel(t)}>
+                {TabPreview && (
+                  <Suspense fallback={null}>
+                    <TabPreview tab={t} />
+                  </Suspense>
+                )}
+              </div>
+            ))}
         </article>
       </div>
     </div>

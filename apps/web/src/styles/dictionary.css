@@ -1241,8 +1241,85 @@ body {
   row-gap: var(--sp-3);
 }
 
-.la-term-head > .la-term-def {
+.la-term-head > .la-term-def,
+.la-term-explain > .la-term-def {
   margin: 0;
+}
+
+/* 용어 쪽 탭(FR-DTL-06, docs/11 3절): 머리 카드(제목 | 도장 + 아랫단 탭 줄)와 첫 패널 카드를 이어 붙여 한 장으로 보인다.
+   탭이 설명 하나뿐이면(운영의 지금) 탭 줄 없이 제목 → 설명이 예전과 같은 간격(sp-3)으로 붙는다 */
+/* .la-term .la-card(카드 공통, 이 파일 뒤쪽)보다 구체적이어야 아래 모서리·여백이 지워진다 */
+.la-term .la-term-head.la-card {
+  padding-bottom: 0;
+  border-bottom: 0;
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.la-term-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-5);
+  margin-top: calc(-1 * var(--sp-5)); /* 쪽의 카드 간격만큼 당겨 머리 카드에 붙인다 */
+}
+
+.la-term-panel[hidden] {
+  display: none;
+}
+
+.la-term .la-term-panel > .la-card:first-child {
+  padding-top: var(--sp-3);
+  border-top: 0;
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+}
+
+/* 탭 줄: 사전 색인 탭처럼 왼쪽 정렬 글자 탭. 아래 가는 괘선 위에 고른 탭만 굵은 먹색 글자 + 분야색 3px 선(모양으로도 구분). 움직임 없음 */
+.la-term-tabs {
+  display: flex;
+  gap: var(--sp-5);
+  border-bottom: 1px solid var(--la-rule);
+}
+
+.la-term-tab {
+  min-height: 44px;
+  margin-bottom: -1px;
+  padding: 0;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: none;
+  color: var(--la-ink-sub);
+  font: inherit;
+  font-size: var(--fs-md);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.la-term-tab:hover {
+  color: var(--la-ink);
+}
+
+.la-term-tab[aria-selected="true"] {
+  border-bottom-color: var(--la-t, var(--la-ink));
+  color: var(--la-ink);
+  font-weight: 800;
+}
+
+/* 개발·테스트 빌드 전용 자리 표시(운영 묶음에 없음) */
+.la-term-tabwip p {
+  margin: var(--sp-2) 0 0;
+  color: var(--la-ink-sub);
+}
+
+.la-term-tabwip-badge {
+  margin-left: var(--sp-2);
+  padding: 2px 8px;
+  border: 1px dashed var(--la-ink-sub);
+  border-radius: 999px;
+  color: var(--la-ink-sub);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  vertical-align: middle;
 }
 
 /* 제목 줄(CH-67): 제목 블록(제목·원어·분야) | 오른쪽 큰 完 도장 + 날짜 + 완독 취소. 도장은 제목과 원어 두 줄 높이(넓은 화면 92px, 약 -6도).
@@ -1896,6 +1973,11 @@ body {
     display: block;
     position: sticky;
     top: var(--sp-5);
+  }
+
+  /* 차례가 없는 탭(퀴즈·노트)에서도 본문은 같은 칸: 옆으로 움직이지 않는다 */
+  .la-term-page {
+    grid-column: 2;
   }
 }
 

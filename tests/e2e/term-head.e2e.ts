@@ -18,7 +18,7 @@ const layout = (page: Page) =>
       return { l: b.left, t: b.top + scrollY, r: b.right, b: b.bottom + scrollY };
     };
     const lines: number[] = [];
-    for (const p of document.querySelectorAll(".la-term-head p.term-desc")) {
+    for (const p of document.querySelectorAll("#term-def p.term-desc")) {
       // 한 줄 정의는 글자가 커서, 고정폭 코드 표기가 든 문단은 글자 폭이 달라(코드가 더 넓다) 글자 수 비교에서 뺀다
       if (p.closest(".is-definition") || p.querySelector("code")) continue;
       const rows = new Map<number, number>();
@@ -44,12 +44,14 @@ const layout = (page: Page) =>
       top: rect(".la-term-top"),
       stamp: rect(".la-term-stamp"),
       seal: rect(".la-term-stamp .la-seal"),
-      body: rect(".la-explain, .la-term-head > .la-term-def"),
+      body: rect(".la-explain, #term-def > .la-term-def"),
+      // 탭 줄(탭이 둘 이상일 때, FR-DTL-06). 있으면 설명은 제목이 아니라 탭 줄 바로 아래에 붙는다
+      tabs: rect(".la-term-tabs"),
       fig: rect(".la-term-fig"),
       // 설명 문단의 가장 넓은 폭: 그림이 있는 용어는 설명 칸이 카드 폭 전체라서 문단 폭으로 줄 길이 상한을 본다
-      paraRight: Math.max(...[...document.querySelectorAll(".la-term-head p.term-desc")].map((p) => p.getBoundingClientRect().right)),
+      paraRight: Math.max(...[...document.querySelectorAll("#term-def p.term-desc")].map((p) => p.getBoundingClientRect().right)),
       sealWidth: parseFloat(getComputedStyle(document.querySelector(".la-term-stamp .la-seal") ?? document.body).width),
-      maxPara: Math.max(...[...document.querySelectorAll(".la-term-head p.term-desc")].map((p) => p.getBoundingClientRect().width)),
+      maxPara: Math.max(...[...document.querySelectorAll("#term-def p.term-desc")].map((p) => p.getBoundingClientRect().width)),
       lines,
       scrollOver: document.documentElement.scrollWidth - document.documentElement.clientWidth,
     };
@@ -82,9 +84,10 @@ for (const term of terms) {
     // 넓은 화면
     const wide = await layout(page);
     const { head, title, body, fig } = wide as { [k in "head" | "title" | "body" | "fig"]: Rect };
-    // 설명은 제목(원어·분야 줄) 바로 아래에 붙고 카드 왼쪽 안쪽 여백부터 시작한다. 플레이어 카드는 머리 카드와 같은 폭
-    expect(body.t - title.b).toBeLessThanOrEqual(24);
-    expect(body.t).toBeGreaterThanOrEqual(title.b - 1);
+    // 설명은 제목(원어·분야 줄) 바로 아래(탭 줄이 있으면 탭 줄 바로 아래)에 붙고 카드 왼쪽 안쪽 여백부터 시작한다. 플레이어 카드는 머리 카드와 같은 폭
+    const above = wide.tabs ?? title;
+    expect(body.t - above.b).toBeLessThanOrEqual(24);
+    expect(body.t).toBeGreaterThanOrEqual(above.b - 1);
     expect(Math.abs(body.l - title.l)).toBeLessThanOrEqual(1);
     expect(Math.abs(fig.l - head.l)).toBeLessThanOrEqual(1);
     expect(Math.abs(fig.r - head.r)).toBeLessThanOrEqual(1);
@@ -113,7 +116,7 @@ for (const term of terms) {
     await page.setViewportSize({ width: 390, height: 844 });
     const narrow = await layout(page);
     const n = narrow as { [k in "head" | "title" | "body" | "fig"]: Rect };
-    expect(n.body.t).toBeGreaterThanOrEqual(n.title.b - 1);
+    expect(n.body.t).toBeGreaterThanOrEqual((narrow.tabs ?? n.title).b - 1);
     expect(Math.abs(n.body.l - n.title.l)).toBeLessThanOrEqual(1);
     expect(n.body.r).toBeLessThanOrEqual(n.head.r + 1);
     expect(narrow.scrollOver).toBeLessThanOrEqual(0);
@@ -191,7 +194,7 @@ for (const term of terms) {
     if (typeof term.description === "string") {
       // 초안 자리 표시 설명(문단 하나)은 설명 틀이 없어 구분선도 없다
       await page.goto(`/terms/${term.id}`);
-      await expect(page.locator(".la-term-head p.term-desc")).toBeVisible();
+      await expect(page.locator("#term-def p.term-desc")).toBeVisible();
       await expect(page.locator(".la-explain")).toHaveCount(0);
       return;
     }
@@ -203,7 +206,7 @@ for (const term of terms) {
         await expect(page.locator(".la-explain")).toBeVisible();
         await expect(page.locator("html")).toHaveAttribute("data-theme", colorScheme);
         const m = await page.evaluate(() => {
-          const card = document.querySelector(".la-term-head")!;
+          const card = document.querySelector("#term-def")!; // 설명 카드(탭 구조에서 머리 카드와 나뉨, 이어 붙어 한 장으로 보인다)
           const cs = getComputedStyle(card);
           const cr = card.getBoundingClientRect();
           const inner = { l: cr.left + parseFloat(cs.paddingLeft), r: cr.right - parseFloat(cs.paddingRight) };

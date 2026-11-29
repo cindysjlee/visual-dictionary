@@ -41,7 +41,8 @@ class SceneBoundary extends Component<{ fallback: ReactNode; children: ReactNode
 /** 본문의 "¶ n단계에서 막힌다"를 눌렀을 때: 그 방어(term.defenses 번호)의 방어 모드로 n단계(1부터)에 간다. n이 바뀔 때마다 한 번 */
 export type PlayerJump = { defense: number; step: number; n: number };
 
-export default function Player({ term, onComplete, jump }: { term: Term; onComplete?: () => void; jump?: PlayerJump }) {
+/** active: 이 플레이어가 화면에 보이는 탭에 있는지(docs/11 3.4). 숨겨지면 재생 중이라도 일시정지해 보이지 않는 사이에 끝나 완독이 찍히지 않게 한다 */
+export default function Player({ term, onComplete, jump, active = true }: { term: Term; onComplete?: () => void; jump?: PlayerJump; active?: boolean }) {
   const reducedMotion = useReducedMotionPref();
   const Scene = SCENES[term.scenario.playerType as keyof typeof SCENES] as (typeof SCENES)[keyof typeof SCENES] | undefined;
   const [use3d] = useState(() => Scene !== undefined && canUseWebGL());
@@ -55,6 +56,9 @@ export default function Player({ term, onComplete, jump }: { term: Term; onCompl
     dispatch({ type: "goTo", step: jump.step - 1 });
     stageRef.current?.focus({ preventScroll: true });
   }, [jump, dispatch]);
+  useEffect(() => {
+    if (!active) dispatch({ type: "pause" });
+  }, [active, dispatch]);
   const view = useMemo(() => stepView(term, state.defense, state.step), [term, state.defense, state.step]);
   const onStepDone = useCallback(() => dispatch({ type: "stepDone" }), [dispatch]);
 

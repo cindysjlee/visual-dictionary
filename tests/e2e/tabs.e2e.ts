@@ -1,0 +1,209 @@
+// 용어 쪽 탭 E2E(@tabs, FR-DTL-06, docs/11 3절): 설명 / 퀴즈 / 노트. 테스트 빌드에서는 내용 없는 탭이 "준비 중" 자리 표시로 보인다(운영 빌드에는 없음: check:bundle).
+// 전환·주소 반영·뒤로 가기·새로고침·방향키(초점만)·Enter/Space 고르기·잘못된 값·차례·재생 유지와 일시정지·숨은 사이 완독 없음·탭이 하나일 때·390px·axe
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test, type Page } from "@playwright/test";
+
+const tag = { tag: "@tabs" };
+const ID = "csrf";
+const tablist = (page: Page) => page.getByRole("tablist", { name: "용어 쪽 보기" });
+const tab = (page: Page, name: string) => tablist(page).getByRole("tab", { name, exact: true });
+const panel = (page: Page, t: "explain" | "quiz" | "note") => page.locator(`#term-panel-${t}`);
+const toc = (page: Page) => page.getByRole("navigation", { name: "이 페이지 목차" });
+const player = (page: Page) => page.getByRole("region", { name: "애니메이션 플레이어" });
+const playButton = (page: Page) => player(page).locator(".play-btn");
+const currentStep = (page: Page) => player(page).locator('.step-seg-btn[aria-current="step"]');
+
+async function open(page: Page, query = "") {
+  await page.goto(`/terms/${ID}${query}`);
+  await expect(tablist(page)).toBeVisible();
+}
+async function expectSelected(page: Page, name: "설명" | "퀴즈" | "노트") {
+  for (const n of ["설명", "퀴즈", "노트"]) {
+    await expect(tab(page, n)).toHaveAttribute("aria-selected", String(n === name));
+    await expect(tab(page, n)).toHaveAttribute("tabindex", n === name ? "0" : "-1"); // roving tabindex: 고른 탭만 Tab으로 들어온다
+  }
+}
+
+test("탭 3개: 기본은 설명이고, 고르면 주소·패널·차례가 바뀐다(설명으로 돌아오면 매개변수 없음)", tag, async ({ page }) => {
+  await open(page);
+  await expectSelected(page, "설명");
+  await expect(panel(page, "explain")).toBeVisible();
+  await expect(panel(page, "explain")).toHaveAttribute("role", "tabpanel");
+  await expect(panel(page, "explain")).toHaveAttribute("aria-labelledby", "term-tab-explain");
+  await expect(tab(page, "설명")).toHaveAttribute("aria-controls", "term-panel-explain");
+  await expect(toc(page)).toBeVisible(); // 1440px: 왼쪽 세로 차례
+  const pageLeft = await page.locator(".la-term-page").evaluate((el) => el.getBoundingClientRect().left);
+
+  await tab(page, "퀴즈").click();
+  await expect(page).toHaveURL(new RegExp(`/terms/${ID}\\?tab=quiz$`));
+  await expectSelected(page, "퀴즈");
+  await expect(panel(page, "quiz")).toBeVisible();
+  await expect(page.getByRole("tabpanel", { name: "퀴즈" })).toBeVisible();
+  await expect(panel(page, "explain")).toBeHidden();
+  await expect(toc(page)).toHaveCount(0); // 차례는 설명 탭에서만
+  await expect(page.getByRole("heading", { level: 1, name: "CSRF" })).toBeVisible(); // 머리는 늘 보인다
+  // 차례가 없어도 본문은 같은 칸(옆으로 움직이지 않는다)
+  expect(await page.locator(".la-term-page").evaluate((el) => el.getBoundingClientRect().left)).toBeCloseTo(pageLeft, 0);
+
+  await tab(page, "노트").click();
+  await expect(page).toHaveURL(new RegExp(`/terms/${ID}\\?tab=note$`));
+  await expect(panel(page, "note")).toBeVisible();
+  await expect(panel(page, "quiz")).toBeHidden();
+
+  await tab(page, "설명").click();
+  await expect(page).toHaveURL(new RegExp(`/terms/${ID}$`));
+  await expectSelected(page, "설명");
+  await expect(toc(page)).toBeVisible();
+});
+
+test("뒤로·앞으로 가기는 탭 기록을 따르고, 처음 화면까지 돌아간다", tag, async ({ page }) => {
+  await page.goto("/terms");
+  await open(page);
+  await tab(page, "퀴즈").click();
+  await expect(page).toHaveURL(/\?tab=quiz$/);
+  await tab(page, "노트").click();
+  await expect(page).toHaveURL(/\?tab=note$/);
+
+  await page.goBack();
+  await expect(page).toHaveURL(/\?tab=quiz$/);
+  await expectSelected(page, "퀴즈");
+  await page.goBack();
+  await expect(page).toHaveURL(new RegExp(`/terms/${ID}$`));
+  await expectSelected(page, "설명");
+  await expect(panel(page, "explain")).toBeVisible();
+  await page.goForward();
+  await expect(page).toHaveURL(/\?tab=quiz$/);
+  await expectSelected(page, "퀴즈");
+  await page.goBack();
+  await page.goBack();
+  await expect(page).toHaveURL(/\/terms$/); // 탭 기록 다음은 원래 앞 화면
+});
+
+test("새로고침해도 고른 탭이 그대로다", tag, async ({ page }) => {
+  await open(page, "?tab=note");
+  await expectSelected(page, "노트");
+  await expect(panel(page, "note")).toBeVisible();
+  await page.reload();
+  await expect(tablist(page)).toBeVisible();
+  await expectSelected(page, "노트");
+  await expect(panel(page, "note")).toBeVisible();
+  await expect(panel(page, "explain")).toBeHidden();
+});
+
+test("알 수 없는 탭 값은 설명으로 보인다", tag, async ({ page }) => {
+  for (const value of ["xyz", "", "QUIZ", "explain", "quiz%20"]) {
+    await open(page, `?tab=${value}`);
+    await expectSelected(page, "설명");
+    await expect(panel(page, "explain")).toBeVisible();
+    await expect(panel(page, "quiz")).toHaveCount(0); // 고른 적 없는 탭의 패널은 그리지 않는다
+  }
+});
+
+test("방향키·Home·End는 초점만 옮기고(주소 그대로), Enter·Space로 고른다", tag, async ({ page }) => {
+  await open(page);
+  await tab(page, "설명").focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(tab(page, "퀴즈")).toBeFocused();
+  await expect(page).toHaveURL(new RegExp(`/terms/${ID}$`)); // 지나가기만 해서는 고르지 않는다
+  await expectSelected(page, "설명");
+  await page.keyboard.press("End");
+  await expect(tab(page, "노트")).toBeFocused();
+  await page.keyboard.press("ArrowRight"); // 끝에서 처음으로 돈다
+  await expect(tab(page, "설명")).toBeFocused();
+  await page.keyboard.press("ArrowLeft"); // 처음에서 끝으로 돈다
+  await expect(tab(page, "노트")).toBeFocused();
+  await page.keyboard.press("Home");
+  await expect(tab(page, "설명")).toBeFocused();
+
+  await page.keyboard.press("End");
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\?tab=note$/);
+  await expectSelected(page, "노트");
+  await expect(tab(page, "노트")).toBeFocused();
+  await page.keyboard.press("ArrowLeft");
+  await expect(tab(page, "퀴즈")).toBeFocused();
+  await page.keyboard.press("Space");
+  await expect(page).toHaveURL(/\?tab=quiz$/);
+  await expectSelected(page, "퀴즈");
+  // 탭 줄에서 Tab을 누르면 패널 쪽으로 넘어간다(다른 탭 버튼에 들르지 않는다)
+  await page.keyboard.press("Tab");
+  expect(await page.evaluate(() => document.activeElement?.getAttribute("role"))).not.toBe("tab");
+});
+
+test("탭을 오가도 플레이어 단계가 남고, 숨기면 재생이 멈춘다", tag, async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await open(page);
+  await expect(playButton(page)).toBeVisible();
+  await player(page).getByRole("button", { name: "다음 단계" }).click();
+  await player(page).getByRole("button", { name: "다음 단계" }).click();
+  await expect(currentStep(page)).toHaveAttribute("aria-label", "3단계로 이동");
+
+  await tab(page, "퀴즈").click();
+  await tab(page, "설명").click();
+  await expect(currentStep(page)).toHaveAttribute("aria-label", "3단계로 이동"); // 처음으로 돌아가지 않는다
+
+  await playButton(page).click();
+  await expect(playButton(page)).toHaveAttribute("aria-label", "일시정지");
+  await tab(page, "퀴즈").click();
+  await tab(page, "설명").click();
+  await expect(playButton(page)).toHaveAttribute("aria-label", "재생"); // 숨는 순간 일시정지했다
+});
+
+test("숨은 사이에는 재생이 끝나지 않아 완독이 찍히지 않고, 돌아와 끝까지 보면 찍힌다", tag, async ({ page }) => {
+  await page.addInitScript(() => Object.assign(globalThis, { __sceneSpeed: 10 }));
+  await page.goto("/");
+  await page.evaluate(() => {
+    localStorage.setItem("fake-auth-users", JSON.stringify({ "tabs@example.com": { password: "abc12345", confirmed: true } }));
+    localStorage.setItem("fake-auth-session", "tabs@example.com");
+  });
+  await open(page);
+  const stored = () => page.evaluate(() => JSON.parse(localStorage.getItem("fake-progress") ?? "{}")["tabs@example.com"]?.csrf ?? null);
+  await player(page).locator(".stage-play").click();
+  await tab(page, "퀴즈").click(); // 재생 중에 다른 탭으로
+  await page.waitForTimeout(4000); // 10배속이면 끝까지 가고도 남는 시간
+  expect(await stored()).toBeNull();
+
+  await tab(page, "설명").click();
+  await expect(page.locator(".la-term-stamp").getByText("애니메이션을 끝까지 보면 찍혀요")).toBeVisible();
+  await playButton(page).click();
+  await expect.poll(stored, { timeout: 60_000 }).toMatchObject({ read: true, source: "completed" });
+});
+
+test("탭이 설명 하나뿐이면(운영 모양) 탭 줄·탭 역할이 없고, ?tab=quiz도 설명이다", tag, async ({ page }) => {
+  await page.addInitScript(() => Object.assign(globalThis, { __noTabPreview: true }));
+  await page.goto(`/terms/${ID}?tab=quiz`);
+  await expect(page.locator("#term-def")).toBeVisible();
+  await expect(page.getByRole("tablist")).toHaveCount(0);
+  await expect(page.locator('[role="tabpanel"]')).toHaveCount(0);
+  await expect(page.locator("[data-tab-preview]")).toHaveCount(0);
+  await expect(toc(page)).toBeVisible();
+  // 머리 카드와 설명 카드가 이어 붙어 제목 바로 아래 설명이 온다(예전과 같은 간격)
+  const gap = await page.evaluate(() => document.querySelector("#term-def .la-explain")!.getBoundingClientRect().top - document.querySelector(".la-term-title")!.getBoundingClientRect().bottom);
+  expect(gap).toBeLessThanOrEqual(24);
+});
+
+test("390px: 탭 세 개가 한 줄에 있고 누르는 높이가 44px 이상, 가로 스크롤이 없다", tag, async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page);
+  const boxes = await tablist(page).getByRole("tab").evaluateAll((els) => els.map((e) => e.getBoundingClientRect()).map((r) => ({ top: Math.round(r.top), h: r.height, right: r.right })));
+  expect(new Set(boxes.map((b) => b.top)).size).toBe(1);
+  for (const b of boxes) {
+    expect(b.h).toBeGreaterThanOrEqual(44);
+    expect(b.right).toBeLessThanOrEqual(390);
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+  await expect(toc(page)).toBeHidden(); // 좁은 화면은 차례를 숨긴다(원래 규칙)
+});
+
+for (const colorScheme of ["light", "dark"] as const) {
+  test(`접근성(${colorScheme}): 설명 탭과 퀴즈 탭에서 axe 위반 없음`, tag, async ({ page }) => {
+    await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
+    for (const query of ["", "?tab=quiz"]) {
+      await open(page, query);
+      await expect(page.locator("html")).toHaveAttribute("data-theme", colorScheme);
+      await expect(page.locator(".play-btn")).toBeAttached(); // 플레이어까지 그려진 뒤 검사(퀴즈 탭에서는 숨은 설명 패널 안이라 역할로는 찾지 않는다)
+      const { violations } = await new AxeBuilder({ page }).analyze();
+      expect(violations.filter((v) => v.impact === "serious" || v.impact === "critical").map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).slice(0, 3).join(" | ")}`)).toEqual([]);
+    }
+  });
+}

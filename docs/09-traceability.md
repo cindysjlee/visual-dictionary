@@ -35,7 +35,7 @@
 | FR-DTL-03 참고 자료 | docs/04 | `TermPage.tsx`, 스키마의 `references` 필수 | 단 `index.test.ts`(스키마), E `explore.e2e.ts`(모든 용어의 제목·주소가 JSON과 같음) | 완료 | |
 | FR-DTL-04 없는 용어 처리 | docs/03 2.4·CLAUDE.md(개발 서버·운영 404 처리) | `TermPage.tsx` → `NotFoundPage.tsx` | E `explore.e2e.ts`(없는 용어·없는 화면 주소: 안내와 목록 버튼), S smoke:prod(응답 코드) | 완료 | |
 | FR-DTL-05 관련 용어 | docs/05 | `TermPage.tsx`(JSON 순서), 콘텐츠 `related` | E `related.e2e.ts` @<id>, 단 `index.test.ts`(자기 참조 거부) | 완료 | |
-| FR-DTL-06 탭 구조 | `11-quiz.md` 3절, docs/05 용어 쪽 탭 | `features/term/TermPage.tsx`, `features/term/TermTabs.tsx`(예정), `players/Player.tsx` `active` | E `tabs.e2e.ts` @tabs(예정) | **설계** | 구현 단계 T |
+| FR-DTL-06 탭 구조 | `11-quiz.md` 3절, docs/05 용어 쪽 탭 | `features/term/TermTabs.tsx` `TermTabList`·`useTermTab()`, `TermPage.tsx`, `TabPreview.tsx`(개발·테스트 전용), `players/Player.tsx` `active` | 단 `TermTabs.test.ts`(보일 탭·주소 해석 6), E `tabs.e2e.ts` @tabs(전환·주소·뒤로·앞으로·새로고침·잘못된 값·방향키·Enter·Space·재생 단계 유지·숨으면 일시정지·숨은 사이 완독 없음·탭 하나일 때·390px·axe 라이트·다크, 11), E `term-head.e2e.ts`(탭 줄 아래 설명), 묶음 검사 `check-bundle.ts`(운영에 자리 표시 없음, 홈에 탭 코드 없음) | 완료 | 운영은 퀴즈·노트 내용이 없어 설명 하나 → 탭 줄 없음(3.2). 퀴즈 탭은 Q4, 노트 탭은 N에서 내용이 생긴다 |
 
 ## 3. 애니메이션(FR-ANI)
 
