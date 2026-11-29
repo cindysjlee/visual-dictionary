@@ -14,7 +14,7 @@ import { StampNote, TitleStamp, useStudy } from "../progress/StudyMark.tsx";
 import { Explanation } from "./Explanation.tsx";
 import { progress } from "../progress/store.ts";
 import type { PlayerJump } from "../../players/Player.tsx"; // 타입만이라 묶음에 들어가지 않는다
-import { availableTabs, panelId, previewTabs, tabId, TermTabList, useTermTab, type TabId } from "./TermTabs.tsx";
+import { PAGE_TURN_MS, availableTabs, panelId, previewTabs, tabId, TermTabList, useTermTab, type TabId } from "./TermTabs.tsx";
 
 // 플레이어(Motion 포함)는 상세 페이지에서만 받는다. 홈 묶음을 가볍게 유지
 const Player = lazy(() => import("../../players/Player.tsx"));
@@ -88,15 +88,23 @@ function TermDetail({ term }: { term: BuiltTerm }) {
   // 퀴즈·노트 패널은 처음 고를 때 그리고, 그 뒤로는 숨기기만 한다(푸는 중·쓰는 중인 내용이 탭을 바꿔도 남게)
   const opened = useRef(new Set<TabId>());
   opened.current.add(tab);
-  // 탭이 바뀌면 책장 넘기는 방향(뒤 탭으로 = next, 앞 탭으로 = prev)을 정한다. 첫 화면은 없음(움직임 없음)
-  const last = useRef(tab);
-  const flip = useRef<"next" | "prev" | undefined>(undefined);
-  if (last.current !== tab) {
-    flip.current = tabs.indexOf(tab) > tabs.indexOf(last.current) ? "next" : "prev";
-    last.current = tab;
-  }
+  // 책장 넘김(CH-79): 뒤 탭으로 가면 옛 쪽이 책등(왼쪽)을 축으로 넘어가며 새 쪽이 드러나고, 앞 탭으로 가면 새 쪽이 넘어와 덮인다.
+  // 넘기는 동안만 옛 쪽을 숨기지 않고 둔다. 동작 줄이기·테스트(__noPageTurn)에서는 건너뛴다
+  const prevTab = useRef(tab);
+  const [turn, setTurn] = useState<{ from: TabId; to: TabId } | null>(null);
+  useLayoutEffect(() => {
+    const from = prevTab.current;
+    if (from === tab) return;
+    prevTab.current = tab;
+    if (!many || (globalThis as { __noPageTurn?: boolean }).__noPageTurn || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    setTurn({ from, to: tab });
+    const id = setTimeout(() => setTurn(null), PAGE_TURN_MS);
+    return () => clearTimeout(id);
+  }, [tab, many]);
+  const turning = turn?.to === tab ? turn : null; // 넘기는 중(가장 마지막 고른 탭 기준)
+  const turnOf = (t: TabId) => (!turning ? undefined : turning.from === t ? (tabs.indexOf(turning.to) > tabs.indexOf(t) ? "out" : "under") : turning.to === t ? (tabs.indexOf(t) < tabs.indexOf(turning.from) ? "in" : "under") : undefined);
   // 퀴즈·노트 패널은 안에 초점 받을 요소가 없을 수 있어 패널 자체가 초점을 받는다(APG tabs). 설명 패널은 각주·플레이어가 있어 그대로
-  const panel = (t: TabId) => (many ? { role: "tabpanel", id: panelId(t), "aria-labelledby": tabId(t), hidden: t !== tab, "data-flip": flip.current, tabIndex: t === "explain" ? undefined : 0 } : {});
+  const panel = (t: TabId) => (many ? { role: "tabpanel", id: panelId(t), "aria-labelledby": tabId(t), hidden: t !== tab && t !== turning?.from, "data-turn": turnOf(t), tabIndex: t === "explain" ? undefined : 0 } : {});
   // 용어 쪽은 늘 맨 위(용어 이름)에서 시작한다(Layout의 ScrollRestoration). 주소에 #term-fig처럼 가리키는 곳이 있을 때만 거기서 시작한다.
   // 내용이 늦게 도착한 첫 방문은 라우터가 그 자리를 아직 모르므로 여기서 한 번 옮긴다. 뒤로 가기(POP)는 라우터가 먼저 떠난 위치를 복원하므로(앞선 형제 효과),
   // 이미 맨 위가 아니면 건드리지 않는다. 주소를 직접 열었을 때도 POP이지만 그때는 맨 위라 해시로 간다. 해시가 가리키는 곳은 설명 탭에 있으므로 설명일 때만
@@ -167,6 +175,7 @@ function TermDetail({ term }: { term: BuiltTerm }) {
             {many && <TermTabList tabs={tabs} current={tab} onSelect={select} />}
           </div>
 
+          <div className="la-term-pages">
           {/* 설명 탭: 지금까지의 쪽 내용 그대로. 다른 탭으로 가도 지우지 않고 숨긴다(플레이어 단계·모드 유지, 숨으면 일시정지) */}
           <div className="la-term-panel" {...panel("explain")}>
             <div id="term-def" className="la-term-explain la-card">
@@ -248,6 +257,7 @@ function TermDetail({ term }: { term: BuiltTerm }) {
                 )}
               </div>
             ))}
+          </div>
         </article>
       </div>
     </div>

@@ -4,6 +4,10 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
 const tag = { tag: "@tabs" };
+// 책장 넘김(0.9초 동안 두 쪽이 겹침)은 "책장 넘김" 테스트에서만 켠다. 나머지는 바로 바뀌어 위치 검사가 안정적이다
+test.beforeEach(async ({ page }, info) => {
+  if (!info.title.includes("책장 넘김")) await page.addInitScript(() => Object.assign(globalThis, { __noPageTurn: true }));
+});
 const translucent = (bg: string) => bg.includes("/") || bg.includes("rgba"); // 알파가 있는 색인지
 const ID = "csrf";
 const tablist = (page: Page) => page.getByRole("tablist", { name: "용어 쪽 보기" });
@@ -194,6 +198,24 @@ test("390px: 탭 세 개가 한 줄에 있고 누르는 높이가 44px 이상, �
   }
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
   await expect(toc(page)).toBeHidden(); // 좁은 화면은 차례를 숨긴다(원래 규칙)
+});
+
+test("책장 넘김: 뒤 탭으로 가면 옛 쪽이 넘어가는 동안 두 쪽이 보이고 끝나면 새 쪽만 남는다. 앞 탭으로 가면 새 쪽이 덮는다", tag, async ({ page }) => {
+  await open(page);
+  await tab(page, "퀴즈").click();
+  await expect(panel(page, "explain")).toHaveAttribute("data-turn", "out"); // 옛 쪽이 넘어간다
+  await expect(panel(page, "quiz")).toHaveAttribute("data-turn", "under");
+  await expect(panel(page, "explain")).toBeVisible();
+  await expect(panel(page, "explain")).toBeHidden({ timeout: 3000 }); // 넘김이 끝나면 새 쪽만
+  await expect(panel(page, "quiz")).not.toHaveAttribute("data-turn", /.+/);
+  await tab(page, "설명").click();
+  await expect(panel(page, "explain")).toHaveAttribute("data-turn", "in"); // 앞 탭으로: 새 쪽이 넘어와 덮는다
+  await expect(panel(page, "quiz")).toHaveAttribute("data-turn", "under");
+  await expect(panel(page, "quiz")).toBeHidden({ timeout: 3000 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await tab(page, "노트").click(); // 동작 줄이기: 넘김 없이 바로 바뀐다
+  await expect(panel(page, "note")).not.toHaveAttribute("data-turn", /.+/);
+  await expect(panel(page, "explain")).toBeHidden();
 });
 
 // 인덱스 플래그 모양: 넓은 화면에서 진한 끝이 머리 카드 바깥으로 나오고, 크기는 같고, 고른 플래그만 불투명(맨 위)·고르지 않은 것은 반투명이다

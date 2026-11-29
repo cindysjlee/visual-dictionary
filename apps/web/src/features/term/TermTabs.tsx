@@ -37,6 +37,9 @@ export function useTermTab(tabs: readonly TabId[]) {
   return { tab, select };
 }
 
+/** 책장 넘김 시간(ms). dictionary.css의 .la-term-panel[data-turn] animation 시간과 같아야 한다 */
+export const PAGE_TURN_MS = 900;
+
 export const tabId = (t: TabId) => `term-tab-${t}`;
 export const panelId = (t: TabId) => `term-panel-${t}`;
 

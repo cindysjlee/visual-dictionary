@@ -1261,11 +1261,67 @@ body {
   display: flex;
   flex-direction: column;
   gap: var(--sp-5);
-  margin-top: calc(-1 * var(--sp-5)); /* 쪽의 카드 간격만큼 당겨 머리 카드에 붙인다 */
 }
 
 .la-term-panel[hidden] {
   display: none;
+}
+
+/* 탭이 있을 때는 구분선과 본문 사이에 여백을 더 둔다(탭이 하나뿐이면 예전 간격 그대로) */
+.la-term .la-term-panel[role="tabpanel"] > .la-card:first-child {
+  padding-top: var(--sp-5);
+}
+
+/* 쪽 묶음: 패널들이 같은 칸에 겹친다(보이는 건 보통 하나). 쪽의 카드 간격만큼 당겨 머리 카드에 붙인다 */
+.la-term-pages {
+  display: grid;
+  margin-top: calc(-1 * var(--sp-5));
+}
+
+.la-term-pages > .la-term-panel {
+  grid-area: 1 / 1;
+  min-width: 0;
+  margin-top: 0;
+}
+
+/* 책장 넘김(탭을 고를 때, 동작 줄이기에서는 없음): 쪽이 책등(왼쪽)을 축으로 넘어간다. 뒤 탭으로 가면 옛 쪽(out)이 넘어가며 새 쪽이 드러나고,
+   앞 탭으로 가면 새 쪽(in)이 넘어와 덮는다. 아래 깔린 쪽(under)은 그림자에서 서서히 밝아진다. 시간은 TermTabs.tsx PAGE_TURN_MS(900ms)와 같다 */
+@media (prefers-reduced-motion: no-preference) {
+  .la-term-panel[data-turn] {
+    transform-origin: left center;
+    backface-visibility: hidden;
+  }
+  .la-term-panel[data-turn="out"] {
+    z-index: 2;
+    animation: la-turn-out 0.9s cubic-bezier(0.5, 0.05, 0.3, 1) forwards;
+  }
+  .la-term-panel[data-turn="in"] {
+    z-index: 2;
+    animation: la-turn-in 0.9s cubic-bezier(0.5, 0.05, 0.3, 1) both;
+  }
+  .la-term-panel[data-turn="under"] {
+    animation: la-turn-under 0.9s ease-out both;
+  }
+}
+
+@keyframes la-turn-out {
+  to {
+    transform: perspective(2400px) rotateY(-100deg);
+    filter: brightness(0.86);
+  }
+}
+
+@keyframes la-turn-in {
+  from {
+    transform: perspective(2400px) rotateY(-100deg);
+    filter: brightness(0.86);
+  }
+}
+
+@keyframes la-turn-under {
+  from {
+    filter: brightness(0.9);
+  }
 }
 
 /* 탭이 있을 때는 구분선과 본문 사이에 여백을 더 둔다(탭이 하나뿐이면 예전 간격 그대로) */
