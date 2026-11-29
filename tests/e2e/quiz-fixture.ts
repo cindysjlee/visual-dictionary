@@ -19,9 +19,10 @@ export const RIGHT = { "csrf-trust-cookie": "cookie", "csrf-token-why": "unreada
 
 type IndexItem = { id: string; quiz?: { count: number; version: string } };
 /** index.json 응답의 용어 항목을 고쳐 돌려준다(테스트가 끝나는 중에 들어온 요청은 조용히 버린다) */
-async function patchIndex(page: Page, edit: (t: IndexItem) => void) {
+async function patchIndex(page: Page, edit: (t: IndexItem) => void, delayMs = 0) {
   await page.route("**/content/index.json", async (route) => {
     try {
+      if (delayMs) await new Promise((r) => setTimeout(r, delayMs)); // 느린 네트워크 흉내
       const res = await route.fetch();
       const list = (await res.json()) as IndexItem[];
       list.forEach(edit);
@@ -39,11 +40,15 @@ export const removeQuiz = (page: Page) =>
 
 export type QuizRoutes = { failQuiz: boolean };
 /** csrf에 quiz가 있는 것처럼 index.json과 /content/quizzes/csrf.json을 바꾼다. 반환 객체의 failQuiz를 켜면 문제 파일 요청이 500 */
-export async function installQuiz(page: Page, quiz: BuiltQuiz = QUIZ): Promise<QuizRoutes> {
+export async function installQuiz(page: Page, quiz: BuiltQuiz = QUIZ, indexDelayMs = 0): Promise<QuizRoutes> {
   const state: QuizRoutes = { failQuiz: false };
-  await patchIndex(page, (t) => {
-    if (t.id === quiz.termId) t.quiz = { count: quiz.questions.length, version: quiz.version };
-  });
+  await patchIndex(
+    page,
+    (t) => {
+      if (t.id === quiz.termId) t.quiz = { count: quiz.questions.length, version: quiz.version };
+    },
+    indexDelayMs,
+  );
   await page.route(`**/content/quizzes/${quiz.termId}.json*`, (route) =>
     state.failQuiz ? route.fulfill({ status: 500, contentType: "application/json", body: "{}" }) : route.fulfill({ contentType: "application/json", json: quiz }),
   );

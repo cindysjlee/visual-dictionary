@@ -282,3 +282,69 @@ for (const colorScheme of ["light", "dark"] as const) {
     }
   });
 }
+
+// 주소로 퀴즈 탭을 불렀을 때(?tab=quiz, 퀴즈 탭에서 새로고침) 설명이 잠깐 보였다가 바뀌는 깜빡임이 없다(CH-84).
+// 퀴즈 탭은 index.json을 받은 뒤에 생기므로, 받는 동안은 설명을 그리지 않고 자리만 보인다. 받지 못해도 설명으로 돌아온다
+const watchExplain = (page: Page) =>
+  page.addInitScript(() => {
+    // 설명 패널(#term-def)이 한 번이라도 눈에 보이면 기록한다(매 프레임 확인)
+    const w = globalThis as unknown as { __explainSeen?: boolean };
+    const tick = () => {
+      const el = document.getElementById("term-def");
+      if (el && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== "hidden") w.__explainSeen = true;
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  });
+const explainSeen = (page: Page) => page.evaluate(() => (globalThis as unknown as { __explainSeen?: boolean }).__explainSeen === true);
+
+test("?tab=quiz로 열면 index.json이 느려도 설명이 한 번도 보이지 않고, 자리 표시 뒤에 바로 퀴즈가 나온다", tag, async ({ page }) => {
+  await installQuiz(page, undefined, 1500); // 설정 전에 beforeEach의 빠른 응답 라우트가 있으니 뒤에 건 느린 라우트가 먼저 처리된다
+  await watchExplain(page);
+  await page.goto(`/terms/${ID}?tab=quiz`);
+  await expect(page.locator("[data-waiting]")).toBeVisible(); // 기다리는 동안 자리 표시
+  await expect(page.getByRole("tablist")).toHaveCount(0); // 탭 줄도 아직 없다(나중에 생겨 밀리지 않게)
+  await expect(panel(page, "quiz")).toBeVisible({ timeout: 10_000 });
+  await expect(tab(page, "퀴즈")).toHaveAttribute("aria-selected", "true");
+  await expect(page.locator("[data-waiting]")).toHaveCount(0);
+  expect(await explainSeen(page)).toBe(false);
+  await expect(panel(page, "quiz")).not.toHaveAttribute("data-turn", /.+/); // 책장 넘김도 없다(첫 화면이 이 탭이다)
+});
+
+test("퀴즈 탭에서 새로고침해도 설명이 보이지 않는다", tag, async ({ page }) => {
+  await installQuiz(page, undefined, 800);
+  await open(page, "?tab=quiz");
+  await watchExplain(page);
+  await page.reload();
+  await expect(panel(page, "quiz")).toBeVisible({ timeout: 10_000 });
+  expect(await explainSeen(page)).toBe(false);
+});
+
+test("?tab=quiz인데 index.json을 받지 못하면 바로 설명으로 돌아온다(영원히 비지 않는다)", tag, async ({ page }) => {
+  await page.route("**/content/index.json", (route) => route.abort());
+  await page.goto(`/terms/${ID}?tab=quiz`);
+  await expect(page.locator("#term-def")).toBeVisible();
+  await expect(page.locator("[data-waiting]")).toHaveCount(0);
+  await expect(page.getByRole("tab", { name: "퀴즈" })).toHaveCount(0);
+});
+
+test("index.json이 너무 느리면(4초 넘게) 기다리다 설명으로 돌아온다", tag, async ({ page }) => {
+  await page.route("**/content/index.json", async (route) => {
+    await new Promise((r) => setTimeout(r, 9000)); // 응답이 한참 뒤에 온다
+    await route.continue().catch(() => undefined);
+  });
+  await page.goto(`/terms/${ID}?tab=quiz`);
+  await expect(page.locator("[data-waiting]")).toBeVisible();
+  await expect(page.locator("#term-def")).toBeVisible({ timeout: 7000 }); // 4초 뒤 설명이 보인다
+  await expect(page.locator("[data-waiting]")).toHaveCount(0);
+});
+
+test("일반 주소와 ?tab=note는 기다리지 않는다(자리 표시가 없다)", tag, async ({ page }) => {
+  await installQuiz(page, undefined, 1500);
+  await page.goto(`/terms/${ID}`);
+  await expect(page.locator("#term-def")).toBeVisible();
+  await expect(page.locator("[data-waiting]")).toHaveCount(0);
+  await page.goto(`/terms/${ID}?tab=note`);
+  await expect(panel(page, "note")).toBeVisible(); // 노트 탭은 index.json과 무관하게 있다(개발·테스트 빌드)
+  await expect(page.locator("[data-waiting]")).toHaveCount(0);
+});

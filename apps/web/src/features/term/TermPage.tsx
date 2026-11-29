@@ -14,7 +14,7 @@ import { StampNote, TitleStamp, useStudy } from "../progress/StudyMark.tsx";
 import { Explanation } from "./Explanation.tsx";
 import { progress } from "../progress/store.ts";
 import type { PlayerJump } from "../../players/Player.tsx"; // 타입만이라 묶음에 들어가지 않는다
-import { PAGE_TURN_MS, availableTabs, panelId, previewTabs, tabId, TermTabList, useTermTab, type TabId } from "./TermTabs.tsx";
+import { PAGE_TURN_MS, TAB_WAIT_MS, availableTabs, panelId, previewTabs, tabId, TermTabList, useTermTab, type TabId } from "./TermTabs.tsx";
 
 // 플레이어(Motion 포함)는 상세 페이지에서만 받는다. 홈 묶음을 가볍게 유지
 const Player = lazy(() => import("../../players/Player.tsx"));
@@ -86,8 +86,17 @@ function TermDetail({ term }: { term: BuiltTerm }) {
   // 탭(FR-DTL-06, docs/11 3절): 퀴즈 탭은 index.json의 quiz(내보낼 문제가 있음)로 정한다. 운영은 공개 문제가 있는 용어만, 노트는 아직 없어 설명 하나면 탭 줄 없음
   const hasQuiz = index.state === "ok" && !!index.data.find((t) => t.id === term.id)?.quiz;
   const tabs = useMemo(() => availableTabs({ hasQuiz, preview: previewTabs() }), [hasQuiz]);
-  const { tab, select } = useTermTab(tabs);
+  const { tab, select, requested } = useTermTab(tabs);
   const many = tabs.length > 1;
+  // 주소가 아직 없는 탭(퀴즈)을 불렀고 index.json을 기다리는 중이면 설명을 그리지 않고 자리만 보인다(설명이 잠깐 보였다 바뀌는 깜빡임 방지).
+  // 받지 못해도(실패·느림) 영원히 비워 두지 않는다: 실패하면 바로, 느리면 TAB_WAIT_MS 뒤에 설명으로 돌아온다
+  const [gaveUp, setGaveUp] = useState(false);
+  const waiting = requested !== null && !tabs.includes(requested) && index.state === "loading" && !gaveUp;
+  useEffect(() => {
+    if (!waiting) return;
+    const id = setTimeout(() => setGaveUp(true), TAB_WAIT_MS);
+    return () => clearTimeout(id);
+  }, [waiting]);
   // 퀴즈·노트 패널은 처음 고를 때 그리고, 그 뒤로는 숨기기만 한다(푸는 중·쓰는 중인 내용이 탭을 바꿔도 남게)
   const opened = useRef(new Set<TabId>());
   opened.current.add(tab);
@@ -95,7 +104,14 @@ function TermDetail({ term }: { term: BuiltTerm }) {
   // 넘기는 동안만 옛 쪽을 숨기지 않고 둔다. 동작 줄이기·테스트(__noPageTurn)에서는 건너뛴다
   const prevTab = useRef(tab);
   const [turn, setTurn] = useState<{ from: TabId; to: TabId } | null>(null);
+  const settled = useRef(false); // 기다림이 끝난 첫 화면은 기준만 잡는다(주소가 부른 탭으로 처음 정해지는 것이지 책장을 넘기는 게 아니다)
   useLayoutEffect(() => {
+    if (waiting) return;
+    if (!settled.current) {
+      settled.current = true;
+      prevTab.current = tab;
+      return;
+    }
     const from = prevTab.current;
     if (from === tab) return;
     prevTab.current = tab;
@@ -103,11 +119,11 @@ function TermDetail({ term }: { term: BuiltTerm }) {
     setTurn({ from, to: tab });
     const id = setTimeout(() => setTurn(null), PAGE_TURN_MS);
     return () => clearTimeout(id);
-  }, [tab, many]);
+  }, [tab, many, waiting]);
   const turning = turn?.to === tab ? turn : null; // 넘기는 중(가장 마지막 고른 탭 기준)
   const turnOf = (t: TabId) => (!turning ? undefined : turning.from === t ? (tabs.indexOf(turning.to) > tabs.indexOf(t) ? "out" : "under") : turning.to === t ? (tabs.indexOf(t) < tabs.indexOf(turning.from) ? "in" : "under") : undefined);
   // 퀴즈·노트 패널은 안에 초점 받을 요소가 없을 수 있어 패널 자체가 초점을 받는다(APG tabs). 설명 패널은 각주·플레이어가 있어 그대로
-  const panel = (t: TabId) => (many ? { role: "tabpanel", id: panelId(t), "aria-labelledby": tabId(t), hidden: t !== tab && t !== turning?.from, "data-turn": turnOf(t), tabIndex: t === "explain" ? undefined : 0 } : {});
+  const panel = (t: TabId) => (many ? { role: "tabpanel", id: panelId(t), "aria-labelledby": tabId(t), hidden: (t !== tab && t !== turning?.from) || (waiting && t === "explain"), "data-turn": turnOf(t), tabIndex: t === "explain" ? undefined : 0 } : {});
   // 용어 쪽은 늘 맨 위(용어 이름)에서 시작한다(Layout의 ScrollRestoration). 주소에 #term-fig처럼 가리키는 곳이 있을 때만 거기서 시작한다.
   // 내용이 늦게 도착한 첫 방문은 라우터가 그 자리를 아직 모르므로 여기서 한 번 옮긴다. 뒤로 가기(POP)는 라우터가 먼저 떠난 위치를 복원하므로(앞선 형제 효과),
   // 이미 맨 위가 아니면 건드리지 않는다. 주소를 직접 열었을 때도 POP이지만 그때는 맨 위라 해시로 간다. 해시가 가리키는 곳은 설명 탭에 있으므로 설명일 때만
@@ -154,7 +170,7 @@ function TermDetail({ term }: { term: BuiltTerm }) {
 
       <div className="la-term-layout">
         {/* 왼쪽 세로 차례는 설명 탭에서만(다른 탭에서는 칸만 비워 본문이 옆으로 움직이지 않는다, CSS grid-column) */}
-        {tab === "explain" && <Toc items={toc} />}
+        {tab === "explain" && !waiting && <Toc items={toc} />}
         <article className="la-term-page" aria-labelledby="term-hw">
           {/* 머리 카드: 제목 블록 | 오른쪽 큰 도장(제목과 원어 두 줄 높이) + 아랫단 탭 줄(탭이 둘 이상일 때). 아래 첫 패널 카드와 이어 붙어 한 장으로 보인다.
               Tab 순서(문서 순서): 완독 취소 → 탭 → 본문(각주) → 플레이어 → 도장 알림의 취소 */}
@@ -175,12 +191,19 @@ function TermDetail({ term }: { term: BuiltTerm }) {
               </div>
               <TitleStamp study={study} />
             </div>
-            {many && <TermTabList tabs={tabs} current={tab} onSelect={select} />}
+            {many && !waiting && <TermTabList tabs={tabs} current={tab} onSelect={select} />}
           </div>
 
           <div className="la-term-pages">
           {/* 설명 탭: 지금까지의 쪽 내용 그대로. 다른 탭으로 가도 지우지 않고 숨긴다(플레이어 단계·모드 유지, 숨으면 일시정지) */}
-          <div className="la-term-panel" {...panel("explain")}>
+          {waiting && (
+            <div className="la-term-panel" data-waiting="">
+              <section className="la-card" aria-busy="true">
+                <p className="la-quiz-loading">불러오는 중…</p>
+              </section>
+            </div>
+          )}
+          <div className="la-term-panel" {...panel("explain")} {...(waiting ? { hidden: true } : {})}>
             <div id="term-def" className="la-term-explain la-card">
               {typeof term.description === "string" ? (
                 // 초안 자리 표시("(설명 준비 중)", draft만): 문단 하나
@@ -194,7 +217,7 @@ function TermDetail({ term }: { term: BuiltTerm }) {
 
             <figure id="term-fig" className="la-term-fig la-card" aria-labelledby="term-fig-cap">
               <Suspense fallback={<PlayerSkeleton />}>
-                <Player term={term} jump={jump} onComplete={study.onComplete} active={tab === "explain"} />
+                <Player term={term} jump={jump} onComplete={study.onComplete} active={tab === "explain" && !waiting} />
               </Suspense>
               <StampNote study={study} />
               <figcaption id="term-fig-cap">

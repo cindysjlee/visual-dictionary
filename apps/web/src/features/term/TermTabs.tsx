@@ -34,8 +34,14 @@ export function useTermTab(tabs: readonly TabId[]) {
     // 같은 화면 안의 바꿈이라 맨 위로 보내지 않는다(라우터 ScrollRestoration). 기록에는 하나 쌓인다(push)
     setParams(p, { preventScrollReset: true });
   };
-  return { tab, select };
+  /** 주소가 요청한 탭(보이는 탭이 아니어도): quiz·note가 아니면 null. 퀴즈 탭은 index.json을 받은 뒤에 생기므로 그때까지 기다릴지 정하는 데 쓴다 */
+  const asked = params.get("tab");
+  const requested: TabId | null = asked === "quiz" || asked === "note" ? asked : null;
+  return { tab, select, requested };
 }
+
+/** 주소가 퀴즈 탭을 불렀는데 index.json이 안 와서 설명을 먼저 그리면 깜빡이므로, 이만큼(ms)까지만 자리를 비우고 기다린다. 넘으면 설명으로 돌아온다 */
+export const TAB_WAIT_MS = 4000;
 
 /** 책장 넘김 시간(ms). dictionary.css의 .la-term-panel[data-turn] animation 시간과 같아야 한다 */
 export const PAGE_TURN_MS = 900;
