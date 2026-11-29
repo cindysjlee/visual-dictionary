@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 import { glossarySchema, pathsSchema, termSchema, type GlossaryEntry, type LearningPath, type Term } from "@app/content-schema";
 import { SENTENCE_WARN, explanationNoteWords, explanationParagraphs, sentencesOf } from "@app/content-schema/explain";
 import { checkFigureSvg } from "@app/content-schema/figure";
+import { QUIZ_PUBLISHED_MAX, QUIZ_PUBLISHED_MIN, quizFileSchema, quizWarnings, type QuizFile } from "@app/content-schema/quiz";
 
 export const TERMS_DIR = fileURLToPath(new URL("../content/terms/", import.meta.url));
 /** 한 번이라도 공개(published)한 용어 id. 학습 기록의 키라 바꾸거나 지우지 않는다(FR-CNT-05). 용어를 내리려면 status를 retired로 */
@@ -14,6 +15,11 @@ const readPublishedIds = () => JSON.parse(readFileSync(PUBLISHED_IDS, "utf8")) a
 export const GLOSSARY_FILE = fileURLToPath(new URL("../content/glossary.json", import.meta.url));
 /** 용어 옆 그림 SVG(docs/04 "그림"): content/figures/<id>.svg. 직접 그린 것만 */
 export const FIGURES_DIR = fileURLToPath(new URL("../content/figures/", import.meta.url));
+
+/** 퀴즈 문제 파일(docs/11 2절): content/quizzes/<termId>.json, 공개한 문제 ID 장부, 겹치는 방어 묶음 */
+export const QUIZZES_DIR = fileURLToPath(new URL("../content/quizzes/", import.meta.url));
+export const QUIZ_IDS_FILE = fileURLToPath(new URL("../content/quiz-ids.json", import.meta.url));
+export const QUIZ_OVERLAPS_FILE = fileURLToPath(new URL("../content/quiz-overlaps.json", import.meta.url));
 
 /** 추천 학습 경로(docs/04): 처음 배우는 사람을 위한 읽는 순서 */
 export const PATHS_FILE = fileURLToPath(new URL("../content/paths.json", import.meta.url));
@@ -175,9 +181,159 @@ export function loadTerms(
   return { terms, errors, warnings };
 }
 
+
+const readJson = (file: string): { value?: unknown; error?: string } => {
+  try {
+    return { value: JSON.parse(readFileSync(file, "utf8").replace(/^﻿/, "")) };
+  } catch (e) {
+    return { error: `${basename(file)}: 읽을 수 없습니다 - ${(e as Error).message}` };
+  }
+};
+
+/** "description.how.3"·"scenario.steps.2"·"defenses.CSRF 토큰"이 그 용어에 실제로 있는 자리인지(없으면 이유를 돌려준다) */
+function basisProblem(term: Term, basis: string): string | undefined {
+  const [head, ...rest] = basis.split(".");
+  const tail = rest.join(".");
+  if (head === "defenses") return term.defenses.some((d) => d.name === tail) ? undefined : `방어 "${tail}"가 ${term.id}에 없습니다`;
+  if (head === "scenario" && rest[0] === "steps") {
+    const n = Number(rest[1]);
+    return Number.isInteger(n) && n >= 1 && n <= term.scenario.steps.length ? undefined : `장면 단계 ${rest[1]}가 없습니다`;
+  }
+  if (head === "description" && typeof term.description !== "string") {
+    const part = rest[0] as "definition" | "analogy" | "how" | "why";
+    const n = Number(rest[1]);
+    const body = term.description[part];
+    const size = typeof body === "string" ? 1 : Array.isArray(body) ? body.length : 0;
+    return Number.isInteger(n) && n >= 1 && n <= size ? undefined : `설명 ${rest[0]} ${rest[1]}번 문단이 없습니다`;
+  }
+  return "basis는 description.<부분>.<문단 번호>, scenario.steps.<n>, defenses.<방어 이름> 중 하나여야 합니다";
+}
+
+/**
+ * 퀴즈 파일 검증(docs/11 2.4). 파일 하나 안의 규칙은 스키마가, 용어·장부·방어 겹침처럼 파일 사이 규칙은 여기서 본다.
+ * 오류는 빌드를 실패시키고 경고는 출력만 한다. 임시 폴더 단위 테스트는 ledger·overlaps를 넘길 때만 그 검사를 한다
+ */
+export function loadQuizzes(
+  terms: Term[],
+  dir = QUIZZES_DIR,
+  ledgerFile: string | undefined = dir === QUIZZES_DIR ? QUIZ_IDS_FILE : undefined,
+  overlapsFile: string | undefined = dir === QUIZZES_DIR ? QUIZ_OVERLAPS_FILE : undefined,
+) {
+  const quizzes: QuizFile[] = [];
+  const errors: string[] = [];
+  const warnings: string[] = [];
+  const byId = new Map(terms.map((t) => [t.id, t]));
+  const allQuestionIds = new Map<string, string>();
+
+  let overlaps: Record<string, string[]> = {};
+  if (overlapsFile) {
+    const r = readJson(overlapsFile);
+    if (r.error) errors.push(r.error);
+    else if (typeof r.value !== "object" || r.value === null || Array.isArray(r.value) || !Object.values(r.value).every((v) => Array.isArray(v) && v.every((x) => typeof x === "string"))) {
+      errors.push('quiz-overlaps.json: { 묶음 이름: ["<용어 id>:<방어 이름>", …] } 꼴이어야 합니다');
+    } else {
+      overlaps = r.value as Record<string, string[]>;
+      for (const [group, members] of Object.entries(overlaps)) {
+        for (const m of members) {
+          const [tid, ...n] = m.split(":");
+          const t = byId.get(tid!);
+          if (t && !t.defenses.some((d) => d.name === n.join(":"))) errors.push(`quiz-overlaps.json: ${group} - "${m}"의 방어 이름이 ${tid}에 없습니다`);
+        }
+      }
+    }
+  }
+  const groupsOf = (ref: string) => Object.entries(overlaps).filter(([, m]) => m.includes(ref)).map(([g]) => g);
+
+  if (existsSync(dir)) {
+    for (const file of readdirSync(dir).filter((f) => f.endsWith(".json")).sort()) {
+      const r = readJson(join(dir, file));
+      if (r.error) {
+        errors.push(r.error);
+        continue;
+      }
+      const result = quizFileSchema.safeParse(r.value);
+      if (!result.success) {
+        for (const issue of result.error.issues) errors.push(`${file}: ${formatPath(issue.path)} - ${issue.message}`);
+        continue;
+      }
+      const quiz = result.data;
+      const termId = basename(file, ".json");
+      const term = byId.get(termId);
+      if (quiz.termId !== termId) errors.push(`${file}: termId - 파일명과 termId("${quiz.termId}")가 다릅니다`);
+      if (!term) {
+        errors.push(`${file}: 용어 파일 content/terms/${termId}.json이 없습니다`);
+        continue;
+      }
+      for (const w of quizWarnings(quiz)) warnings.push(`${file}: ${w}`);
+      const published = quiz.questions.filter((q) => q.status === "published");
+      if (published.length === 1 || published.length > QUIZ_PUBLISHED_MAX) errors.push(`${file}: questions - 공개(published) 문제는 ${QUIZ_PUBLISHED_MIN}~${QUIZ_PUBLISHED_MAX}개여야 합니다(지금 ${published.length}개, 0개는 괜찮음)`);
+      quiz.questions.forEach((q, i) => {
+        const where = `${file}: questions[${i}]`;
+        const first = allQuestionIds.get(q.id);
+        if (first) errors.push(`${where}.id - 문제 ID "${q.id}"가 ${first}에도 있습니다`);
+        allQuestionIds.set(q.id, file);
+        if (q.status === "published" && term.status !== "published") errors.push(`${where}.status - 공개된(published) 용어가 아닌 ${termId}에 공개 문제를 붙일 수 없습니다`);
+        const bad = basisProblem(term, q.basis);
+        if (bad) errors.push(`${where}.basis - ${bad}`);
+        for (const ref of q.refs ?? []) {
+          if (ref === termId) errors.push(`${where}.refs - 자기 자신(${ref})을 가리킬 수 없습니다`);
+          else if (byId.get(ref)?.status !== "published") errors.push(`${where}.refs - 공개된(published) 용어가 아닙니다: ${ref}`);
+        }
+        if (q.kind === "defense") {
+          const own = term.defenses.map((d) => `${termId}:${d.name}`);
+          const ownGroups = new Set(own.flatMap(groupsOf));
+          q.choices.forEach((c, j) => {
+            const ref = c.defense!;
+            const [tid, ...n] = ref.split(":");
+            if (!byId.get(tid!)?.defenses.some((d) => d.name === n.join(":"))) {
+              errors.push(`${where}.choices[${j}].defense - 실제 방어가 아닙니다: "${ref}"`);
+              return;
+            }
+            if (c.id === q.answer) {
+              if (!own.includes(ref)) errors.push(`${where}.choices[${j}].defense - 정답 보기의 방어는 이 용어(${termId})의 방어여야 합니다`);
+            } else if (own.includes(ref)) {
+              errors.push(`${where}.choices[${j}].defense - 오답 보기에 이 용어의 방어("${ref}")를 넣을 수 없습니다(정답이 둘로 읽힙니다)`);
+            } else if (groupsOf(ref).some((g) => ownGroups.has(g))) {
+              errors.push(`${where}.choices[${j}].defense - "${ref}"는 이 용어의 방어와 겹치는 묶음(quiz-overlaps.json)에 있습니다`);
+            }
+          });
+        } else {
+          for (const c of q.choices.filter((c) => c.id !== q.answer)) {
+            const hit = term.defenses.find((d) => c.text.includes(d.name));
+            if (hit) warnings.push(`${where}.choices - 오답 "${c.id}"가 이 용어의 방어 이름("${hit.name}")을 포함합니다(맞는 말이 되지 않는지 검수)`);
+          }
+        }
+      });
+      quizzes.push(quiz);
+    }
+  }
+
+  if (ledgerFile) {
+    const r = readJson(ledgerFile);
+    const shape = typeof r.value === "object" && r.value !== null && !Array.isArray(r.value) && Object.values(r.value).every((v) => v === "active" || v === "removed");
+    if (r.error) errors.push(r.error);
+    else if (!shape) errors.push('quiz-ids.json: { "<문제 id>": "active" | "removed" } 꼴이어야 합니다');
+    else {
+      const ledger = r.value as Record<string, "active" | "removed">;
+      const status = new Map(quizzes.flatMap((q) => q.questions.map((x) => [x.id, x.status] as const)));
+      for (const [id, st] of status) {
+        if (st === "published" && ledger[id] !== "active") errors.push(`quiz-ids.json: 공개(published) 문제 "${id}"를 "active"로 올리세요(한 번 넣으면 지우지 않음)`);
+        if (ledger[id] === "removed") errors.push(`quiz-ids.json: "${id}"는 없앤(removed) 문제 ID라 다시 쓸 수 없습니다`);
+      }
+      for (const [id, st] of Object.entries(ledger)) if (st === "active" && !status.has(id)) errors.push(`quiz-ids.json: "${id}"는 active인데 문제 파일에 없습니다(없애려면 "removed"로)`);
+    }
+  }
+  return { quizzes, errors, warnings };
+}
+
 /** 검증 결과를 출력하고, 오류가 있으면 프로세스를 끝낸다 */
 export function validateOrExit(dir?: string): Term[] {
   const { terms, errors, warnings } = loadTerms(dir);
+  if (dir === undefined) {
+    const q = loadQuizzes(terms);
+    errors.push(...q.errors);
+    warnings.push(...q.warnings);
+  }
   for (const w of warnings) console.warn(`경고  ${w}`);
   if (errors.length > 0) {
     for (const e of errors) console.error(`오류  ${e}`);

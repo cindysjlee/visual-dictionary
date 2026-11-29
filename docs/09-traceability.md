@@ -76,7 +76,7 @@
 | FR-PRG-06 이어서 보기 | docs/03 2.5, docs/05 책갈피 | `activity.ts`, `progress/recent.ts`, `progress/bookmarks.ts` `bookmarkIds()`, `HomePage.tsx`, `MePage.tsx`, `DictionaryPage.tsx` | 단 `api.test.ts`·`recent.test.ts`·`bookmarks.test.ts`(완독 → 없음, 취소 → 없음, 다시 열기 → 책갈피), E `progress.e2e.ts` @activity(책갈피 규칙: 색인·내 단어장), S smoke:progress | 완료 | 책갈피 규칙 CH-54 |
 | FR-PRG-07 비회원 기록 이전 | 없음 | 없음 | 없음 | **미구현(범위 제외)** | 이번 과제 범위에서 구현하지 않는 선택 기능. 이유는 9절 |
 | FR-PRG-08 퀴즈 | `11-quiz.md` | 없음 | 없음 | **설계** | FR-QZ-01~11로 구체화(2026-11-29, CH-76) |
-| FR-QZ-01 문제 형식 | `11-quiz.md` 2.2·2.4 | `content/quizzes/*.json`, `quizFileSchema`(예정) | 단(검증기), E @quiz(용어마다 문제 2~3)(예정) | **설계** | 구현 전 |
+| FR-QZ-01 문제 형식 | `11-quiz.md` 2.2·2.4 | `content/quizzes/*.json`, `packages/content-schema/src/quiz.ts` `quizFileSchema` | 단 `scripts/quiz.test.ts`(규칙별 거부 예 24), E @quiz(용어마다 문제 2~3)(예정) | 데이터 형식 완료 | Q1 완료. 화면은 Q4 |
 | FR-QZ-02 위치·대상 | `11-quiz.md` 2.9·7.1 | `TermPage.tsx`, `features/quiz/QuizSection.tsx`, `build-index.ts`(예정) | 단(빌드: 공개만), S smoke:prod(공개 용어만 파일)(예정) | **설계** | 구현 전 |
 | FR-QZ-03 로그인 풀이 | `11-quiz.md` 7.2 | `QuizSection.tsx`, `grade.ts`(예정) | 단 `grade.test.ts`, E @quiz(예정) | **설계** | 구현 전 |
 | FR-QZ-04 비로그인 맛보기 | `11-quiz.md` 7.1·8 | `QuizSection.tsx`(예정) | E @quiz(가린 문제가 접근성 트리에 없음), axe(예정) | **설계** | 구현 전 |
@@ -86,7 +86,7 @@
 | FR-QZ-08 내 단어장 점수 | `11-quiz.md` 7.3 | `MePage.tsx`(예정) | E @quiz(예정) | **설계** | 구현 전 |
 | FR-QZ-09 완독과 분리 | `11-quiz.md` 0·3.2 | `dynamo.ts` `list()` 분리(예정) | 단(퀴즈 항목이 학습 기록에 안 섞임), E @quiz(예정) | **설계** | 구현 전 |
 | FR-QZ-10 문제 변경 대응 | `11-quiz.md` 2.3 | `compare.ts`, `build-index.ts`(version)(예정) | 단 `compare.test.ts`, E @quiz(응답 가로채기)(예정) | **설계** | 구현 전 |
-| FR-QZ-11 문제 검수 | `11-quiz.md` 2.4~2.7 | `validate-content.ts`, `quiz-ids.json`, `quiz-overlaps.json`, `scripts/quiz-review.ts`(예정) | 단(규칙별 거부 예), 사(사람 검수)(예정) | **설계** | 구현 전 |
+| FR-QZ-11 문제 검수 | `11-quiz.md` 2.4~2.7 | `validate-content.ts` `loadQuizzes()`, `quiz-ids.json`, `quiz-overlaps.json`, `scripts/quiz-review.ts`(예정, Q2) | 단 `scripts/quiz.test.ts`(규칙별 거부 예), 사(사람 검수)(예정) | 검증기 완료 | 검수 시트·사람 검수는 Q2 |
 | FR-NT-01 노트 쓰기 | `11-quiz.md` 4.1·10.3 | `features/notes/`, `services/api/src/note.ts`(예정) | 단·E @notes·S smoke:progress(예정) | **설계** | 서버는 Q3, 화면은 N |
 | FR-NT-02 일반 텍스트 표시 | `11-quiz.md` 4.4 | `features/notes/`(예정) | 단·E @notes·S smoke:progress(예정) | **설계** | 서버는 Q3, 화면은 N |
 | FR-NT-03 자동 저장 | `11-quiz.md` 4.1 | `features/notes/`(예정) | 단·E @notes·S smoke:progress(예정) | **설계** | 서버는 Q3, 화면은 N |

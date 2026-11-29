@@ -8,7 +8,8 @@
     "./scene": "./src/scene.ts",
     "./marks": "./src/marks.ts",
     "./explain": "./src/explain.ts",
-    "./figure": "./src/figure.ts"
+    "./figure": "./src/figure.ts",
+    "./quiz": "./src/quiz.ts"
   },
   "dependencies": {
     "zod": "4.6.7"

@@ -387,4 +387,5 @@ export type IndexEntry = Pick<Term, "id" | "name" | "englishName" | "aliases" | 
   supportCount: number; // 차단 단계 없는 보조 방어 수
   dangerFrom: number | null; // 처음 위험해지는 단계 번호(1부터), 없으면 null
   blockedAt: number[]; // 방어가 막는 단계 번호들(중복 없이 오름차순)
+  quiz?: { count: number; version: string }; // 공개 문제가 있는 용어만(퀴즈 탭을 보일지·내 단어장의 "문제 바뀜" 판단, docs/11 2.10)
 };

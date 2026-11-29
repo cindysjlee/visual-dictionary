@@ -1,0 +1,16 @@
+{
+  "samesite": [
+    "csrf:SameSite 쿠키",
+    "clickjacking:SameSite 쿠키 (보조)"
+  ],
+  "https": [
+    "arp-spoofing:암호화 통신 (HTTPS)",
+    "dns-spoofing:HTTPS (서버 인증서 확인)",
+    "session-hijacking:HTTPS + Secure 쿠키",
+    "ssl-stripping:HSTS"
+  ],
+  "cookie-flags": [
+    "xss:HttpOnly 쿠키",
+    "session-hijacking:HTTPS + Secure 쿠키"
+  ]
+}
