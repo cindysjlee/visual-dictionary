@@ -9,6 +9,8 @@ const tag = { tag: "@tabs" };
 test.beforeEach(async ({ page }, info) => {
   if (!info.title.includes("책장 넘김")) await page.addInitScript(() => Object.assign(globalThis, { __noPageTurn: true }));
   // csrf에 퀴즈 문제가 있는 것처럼(퀴즈 탭이 보이게). 탭이 설명 하나뿐인 운영 모양 테스트만 빼고
+  // 운영 모양 테스트는 실제 index.json 그대로(라우트 없음), 하나뿐이면 테스트는 퀴즈를 지운 index.json, 나머지는 csrf에 퀴즈 3문제가 있는 index.json
+  if (info.title.includes("운영 모양")) return;
   await (info.title.includes("하나뿐이면") ? removeQuiz(page) : installQuiz(page));
 });
 const translucent = (bg: string) => bg.includes("/") || bg.includes("rgba"); // 알파가 있는 색인지
@@ -347,4 +349,31 @@ test("일반 주소와 ?tab=note는 기다리지 않는다(자리 표시가 없�
   await page.goto(`/terms/${ID}?tab=note`);
   await expect(panel(page, "note")).toBeVisible(); // 노트 탭은 index.json과 무관하게 있다(개발·테스트 빌드)
   await expect(page.locator("[data-waiting]")).toHaveCount(0);
+});
+
+// 운영 빌드의 탭 규칙(docs/11 3.2): 자리 표시를 끄면(운영 빌드와 같은 조건: previewTabs() false) 퀴즈 탭은 실제 index.json에 공개 문제가 있는 용어에만 보이고,
+// 노트 탭은 NOTES_ENABLED가 꺼져 있어 어디에도 없으며, 문제가 없는 용어에는 탭 줄 자체가 없다
+test("운영 모양: 공개 문제가 있는 용어에만 퀴즈 탭, 노트 탭은 어디에도 없고, 문제 없는 용어는 탭 줄이 없다", tag, async ({ page, request }) => {
+  await page.addInitScript(() => Object.assign(globalThis, { __noTabPreview: true }));
+  const index = (await (await request.get("/content/index.json")).json()) as { id: string; quiz?: { count: number } }[];
+  const withQuiz = index.filter((t) => t.quiz).map((t) => t.id);
+  const without = index.filter((t) => !t.quiz).map((t) => t.id);
+  expect(withQuiz.length).toBeGreaterThan(0); // 공개 전환한 용어(csrf·xss·tcp-handshake·deadlock·call-stack)
+  expect(without.length).toBeGreaterThan(0);
+  for (const id of withQuiz) {
+    await page.goto(`/terms/${id}`);
+    await expect(page.getByRole("tab")).toHaveText(["설명", "퀴즈"]); // 노트 탭 없음
+    await expect(page.getByRole("tab", { name: "노트" })).toHaveCount(0);
+    await page.goto(`/terms/${id}?tab=note`); // 없는 탭을 주소로 불러도 설명
+    await expect(page.locator("#term-def")).toBeVisible();
+    await expect(page.getByRole("tab", { name: "설명" })).toHaveAttribute("aria-selected", "true");
+    await expect(page.locator("[data-tab-preview]")).toHaveCount(0);
+  }
+  for (const id of without.slice(0, 4)) {
+    await page.goto(`/terms/${id}?tab=quiz`);
+    await expect(page.locator("#term-def")).toBeVisible();
+    await expect(page.getByRole("tablist")).toHaveCount(0); // 설명 하나뿐이면 탭 줄이 없다
+    await expect(page.locator('[role="tabpanel"]')).toHaveCount(0);
+    await expect(page.locator("[data-tab-preview]")).toHaveCount(0);
+  }
 });

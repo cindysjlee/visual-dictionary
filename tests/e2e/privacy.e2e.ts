@@ -1,6 +1,7 @@
 // 개인정보처리방침의 퀴즈 기록·노트 안내(Q5, docs/11 5.8): 그 기능이 실제로 있을 때만 "저장한다"고 안내한다.
 // 퀴즈 안내는 index.json에 공개 문제가 있는 용어가 있을 때, 노트 안내는 NOTES_ENABLED가 켜질 때(지금은 꺼짐)만 보인다. 기존 개인정보 확인은 google.e2e.ts(푸터 링크·연락처)
 import { expect, test, type Page } from "@playwright/test";
+import { PRIVACY_BASE_DATE, PRIVACY_QUIZ_NOTE_DATE } from "../../apps/web/src/features/privacyDates.ts"; // 날짜는 그 파일에서만 바꾼다
 import { installQuiz, removeQuiz } from "./quiz-fixture.ts";
 
 const tag = { tag: ["@privacy", "@quiz"] };
@@ -14,8 +15,8 @@ test("공개 문제가 없으면 퀴즈 기록 안내가 없고 시행일·변�
   await expect(privacy(page).getByRole("heading", { name: "개인정보처리방침", exact: true })).toBeVisible();
   await expect(privacy(page).getByText("퀴즈 기록")).toHaveCount(0);
   await expect(privacy(page).getByText("노트")).toHaveCount(0);
-  await expect(privacy(page).getByText("2026년 11월 21일부터 시행합니다.")).toBeVisible();
-  await expect(privacy(page).getByText("2026년 11월 29일")).toHaveCount(0);
+  await expect(privacy(page).getByText(`${PRIVACY_BASE_DATE}부터 시행합니다.`)).toBeVisible();
+  await expect(privacy(page).getByText(PRIVACY_QUIZ_NOTE_DATE)).toHaveCount(0);
 });
 
 test("공개 문제가 있으면 퀴즈 기록의 항목·목적·보유 기간·덮어쓰기·탈퇴 삭제·본인만 보임이 안내된다(노트는 아직 없음)", tag, async ({ page }) => {
@@ -30,8 +31,8 @@ test("공개 문제가 있으면 퀴즈 기록의 항목·목적·보유 기간�
   await expect(p.getByText(/학습 기록·최근 본 용어·퀴즈 기록 모두 삭제 작업을 바로 시작하여 지체 없이 삭제/)).toBeVisible(); // 제4조 탈퇴 삭제
   await expect(p.getByText("남은 기록(학습 기록·최근 본 용어·퀴즈 기록)을 찾아 삭제합니다.")).toBeVisible(); // 직접 삭제된 계정의 고아 정리
   await expect(p.getByText(/로그인한 본인에게만 보이며 다른 이용자나 서비스 화면에 공개되지 않습니다/)).toBeVisible(); // 제8조
-  await expect(p.getByText("2026년 11월 29일: 퀴즈 기록 처리 항목 추가")).toBeVisible();
-  await expect(p.getByText("2026년 11월 29일부터 시행합니다.")).toBeVisible();
+  await expect(p.getByText(`${PRIVACY_QUIZ_NOTE_DATE}: 퀴즈 기록 처리 항목 추가`)).toBeVisible();
+  await expect(p.getByText(`${PRIVACY_QUIZ_NOTE_DATE}부터 시행합니다.`)).toBeVisible();
   await expect(p.getByText("노트")).toHaveCount(0); // NOTES_ENABLED가 꺼져 있어 노트 안내는 없다
 });
 
