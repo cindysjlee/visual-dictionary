@@ -62,7 +62,7 @@
 | FR-AUTH-06 회원 탈퇴 | docs/03 2.5 | `MePage.tsx`, `services/api/src/account.ts`·`cleanup.ts`·`orphans.ts` | 단 `api.test.ts`, E `progress.e2e.ts`, S smoke:progress(탈퇴·정리 후 0건), C check:aws | 완료 | |
 | FR-AUTH-07 Google 로그인 | docs/03 2.4 | `cognito.ts`, `CallbackPage.tsx`, `AuthForm.tsx`, `auth-stack.ts` | E `google.e2e.ts` @google(가짜 구글), 인 `auth-stack.test.ts`, C check:aws, 사 구글 체크리스트(docs/03) | 완료 | 실제 구글 로그인은 자동화 불가(사람 확인) |
 | FR-AUTH-08 탈퇴 재확인 | docs/03 2.5 | `account.ts` `reauthFresh()`, `cognito.ts` `verifyPassword`·`reauthWithGoogle` | 단 `api.test.ts`, E `google.e2e.ts`, S smoke:progress(5분 넘은 토큰 → 403) | 완료 | |
-| FR-AUTH-09 개인정보처리방침 | docs/03 2.4 | `features/PrivacyPage.tsx`, `Layout.tsx` 푸터 | E `google.e2e.ts`(링크·문의처), E `a11y.e2e.ts`(/privacy) | 완료 | 내용과 실제 시스템의 일치는 사람 확인 |
+| FR-AUTH-09 개인정보처리방침 | docs/03 2.4 | `features/PrivacyPage.tsx`, `Layout.tsx` 푸터 | E `google.e2e.ts`(링크·문의처), E `privacy.e2e.ts`(퀴즈 기록 안내: 공개 문제가 있을 때만, index.json 실패 시 숨김, 시행일·변경 이력), E `a11y.e2e.ts`(/privacy) | 완료 | 내용과 실제 시스템의 일치는 사람 확인 | 
 
 ## 5. 학습 진행(FR-PRG)
 

@@ -382,7 +382,7 @@ flowchart TB
 
 8단계 첫 확인(2026-11-20, 프로젝트 계정)은 1~6 모두 통과했다. 실제 구글 경로 중 자동으로 확인하는 것은 배포 후 로그인 도메인의 `identity_provider=Google` 요청이 `accounts.google.com`으로 302 되고 `redirect_uri`가 `/oauth2/idpresponse`인지, `prompt=select_account`가 넘어가는지까지다(check:aws는 앱 클라이언트의 OAuth 설정·로그인 수단을 확인). 화면 흐름은 가짜 구글 인증(`features/auth/fake.ts`) 위의 E2E `@google`로 확인한다.
 
-**개인정보처리방침.** `/privacy`(FR-AUTH-09)에 처리하는 정보·목적·보관 기간·제3자 제공 없음·처리 위탁(AWS, Google)·문의처(`visualdict.help@gmail.com`)를 둔다. 푸터, 로그인·가입 화면에서 링크하고 Google 동의 화면의 개인정보처리방침 주소로도 쓴다. 저장 항목이나 보관 기간을 바꾸면 이 페이지도 함께 고친다.
+**개인정보처리방침.** `/privacy`(FR-AUTH-09)에 처리하는 정보·목적·보관 기간·제3자 제공 없음·처리 위탁(AWS, Google)·문의처(`visualdict.help@gmail.com`)를 둔다. 푸터, 로그인·가입 화면에서 링크하고 Google 동의 화면의 개인정보처리방침 주소로도 쓴다. 저장 항목이나 보관 기간을 바꾸면 이 페이지도 함께 고친다. 퀴즈 기록·노트 안내(CH-83)는 그 기능이 실제로 있을 때만 보인다(퀴즈: `index.json`의 공개 문제, 노트: `NOTES_ENABLED`). 기능이 없는데 "저장한다"고 안내하지 않는다.
 
 ### 2.5 학습 기록 API와 회원 탈퇴 (6단계)
 
