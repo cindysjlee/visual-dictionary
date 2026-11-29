@@ -1,0 +1,74 @@
+{
+  "termId": "clickjacking",
+  "questions": [
+    {
+      "id": "clickjacking-csrf-token-passes",
+      "rev": 1,
+      "status": "draft",
+      "kind": "mechanism",
+      "basis": "description.why.1",
+      "stem": "클릭재킹으로 눌린 송금 요청에 쿠키와 CSRF 토큰이 모두 들어 있는 까닭은?",
+      "choices": [
+        {
+          "id": "real-page",
+          "text": "사용자가 진짜 은행 화면의 버튼을 직접 눌렀기 때문이다"
+        },
+        {
+          "id": "read-token",
+          "text": "함정 사이트가 은행 화면에서 토큰 값을 읽어 가져갔기 때문이다",
+          "why": "다른 사이트의 화면 내용은 읽을 수 없다. 함정 사이트는 토큰을 모른 채 진짜 은행 화면을 투명하게 겹쳐 두었을 뿐이다."
+        },
+        {
+          "id": "skip-check",
+          "text": "은행 서버가 이 요청에서는 토큰 검사를 건너뛰었기 때문이다",
+          "why": "은행은 토큰을 정상적으로 검사한다. 진짜 은행 화면에서 눌린 요청이라 토큰이 제대로 들어 있어 통과한 것이다."
+        },
+        {
+          "id": "stolen",
+          "text": "공격자가 사용자의 세션 쿠키와 토큰을 훔쳐 대신 보냈기 때문이다",
+          "why": "공격자는 쿠키나 토큰을 훔치지 않는다. 사용자의 브라우저가 진짜 은행 화면에서 정상적인 요청을 보낸다."
+        }
+      ],
+      "answer": "real-page",
+      "explanation": "클릭재킹에서 사용자가 누르는 것은 iframe 안에 불러온 진짜 은행 화면의 버튼이다. 그래서 쿠키와 CSRF 토큰이 정상으로 함께 보내져 은행의 검사를 통과하고, CSRF 토큰만으로는 막을 수 없다.",
+      "refs": [
+        "csrf"
+      ]
+    },
+    {
+      "id": "clickjacking-frame-pick",
+      "rev": 1,
+      "status": "draft",
+      "kind": "defense",
+      "basis": "defenses.frame-ancestors / X-Frame-Options",
+      "stem": "은행 응답에 붙여, 브라우저가 은행 화면을 다른 사이트의 iframe 안에 그리지 않게 하는 방어는?",
+      "choices": [
+        {
+          "id": "frame-ancestors",
+          "text": "frame-ancestors 헤더",
+          "defense": "clickjacking:frame-ancestors / X-Frame-Options"
+        },
+        {
+          "id": "csrf-token",
+          "text": "폼마다 넣어 검사하는 CSRF 토큰",
+          "why": "CSRF 토큰은 다른 사이트가 위조한 요청을 막는다. 클릭재킹의 요청은 진짜 은행 화면에서 눌려 토큰이 함께 들어 있으므로 막지 못한다.",
+          "defense": "csrf:CSRF 토큰"
+        },
+        {
+          "id": "encoding",
+          "text": "글자로 바꿔 넣는 출력 인코딩",
+          "why": "출력 인코딩은 사용자가 쓴 값을 페이지에 글자로만 넣어 XSS를 막는 방어다. 은행 화면이 iframe에 그려지는 것과 관계없다.",
+          "defense": "xss:출력 인코딩"
+        },
+        {
+          "id": "owner-check",
+          "text": "요청자와 데이터 소유자 비교",
+          "why": "주인 확인은 요청한 사용자가 그 데이터의 주인인지 비교해 IDOR를 막는 방어다. 사용자가 직접 누른 클릭재킹 요청은 막지 못한다.",
+          "defense": "idor:주인 확인"
+        }
+      ],
+      "answer": "frame-ancestors",
+      "explanation": "은행이 응답에 CSP `frame-ancestors 'none'`(또는 `X-Frame-Options: DENY`)을 붙이면, 브라우저는 은행 화면을 다른 사이트의 iframe 안에 그리지 않는다. 겹쳐 둘 송금 버튼이 없으니 사용자가 무엇을 눌러도 송금되지 않는다."
+    }
+  ]
+}

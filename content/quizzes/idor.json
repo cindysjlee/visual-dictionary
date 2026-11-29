@@ -1,0 +1,105 @@
+{
+  "termId": "idor",
+  "questions": [
+    {
+      "id": "idor-why-served",
+      "rev": 1,
+      "status": "draft",
+      "kind": "concept",
+      "basis": "description.how.3",
+      "stem": "IDOR에서 주문 번호만 남의 것으로 바꾼 요청이 처리되는 까닭은?",
+      "choices": [
+        {
+          "id": "no-owner-check",
+          "text": "서버가 로그인 여부만 보고 주문의 주인은 확인하지 않아서"
+        },
+        {
+          "id": "stolen-cookie",
+          "text": "공격자가 피해자의 세션 쿠키를 훔쳐 피해자로 로그인한 상태여서",
+          "why": "IDOR의 공격자는 자기 계정으로 로그인한 평범한 회원이다. 쿠키를 훔쳐 남인 척하는 것은 세션 하이재킹이다."
+        },
+        {
+          "id": "visible-number",
+          "text": "주문 번호가 암호화되지 않아서 공격자가 번호를 읽을 수 있어서",
+          "why": "번호가 보이는 것이 원인이 아니다. 번호를 짐작해 바꿔도 서버가 주인을 확인하면 거부한다."
+        },
+        {
+          "id": "direct-db",
+          "text": "공격자가 쇼핑몰의 DB에 직접 접속해서 남의 주문을 꺼내 가서",
+          "why": "공격자는 평소처럼 서버에 요청을 보낸다. DB에 직접 접속하는 것이 아니라, 서버가 번호만 보고 주문을 꺼내 준다."
+        }
+      ],
+      "answer": "no-owner-check",
+      "explanation": "서버가 로그인 여부만 확인하고 주문의 주인은 확인하지 않으면, 로그인한 공격자가 번호를 남의 것으로 바꿔도 정상 요청으로 처리된다. 서버는 번호만 보고 주문을 꺼내 그대로 돌려준다.",
+      "refs": [
+        "session-hijacking"
+      ]
+    },
+    {
+      "id": "idor-owner-check-pick",
+      "rev": 1,
+      "status": "draft",
+      "kind": "defense",
+      "basis": "defenses.주인 확인",
+      "stem": "로그인한 사용자가 주문 번호만 남의 것으로 바꾼 요청을 서버가 막으려 한다. 어떤 방어가 이 요청을 막나요?",
+      "choices": [
+        {
+          "id": "owner-check",
+          "text": "주인 확인",
+          "defense": "idor:주인 확인"
+        },
+        {
+          "id": "csrf-token",
+          "text": "CSRF 토큰 검사",
+          "why": "CSRF 토큰은 다른 사이트가 위조한 요청을 막는 방어다. 이 요청은 로그인한 사용자가 직접 보낸 것이라 토큰이 있어도 통과한다.",
+          "defense": "csrf:CSRF 토큰"
+        },
+        {
+          "id": "encoding",
+          "text": "출력 인코딩 적용",
+          "why": "출력 인코딩은 값을 HTML 페이지에 넣을 때 글자로 바꿔 XSS를 막는 방어다. 요청한 사람이 주문의 주인인지는 확인하지 않는다.",
+          "defense": "xss:출력 인코딩"
+        },
+        {
+          "id": "parameterized",
+          "text": "파라미터화 쿼리",
+          "why": "파라미터화 쿼리는 입력이 SQL 문장에 섞이는 것을 막는 방어다. 남의 주문 번호도 정상 값이라 요청은 그대로 통과한다.",
+          "defense": "sql-injection:파라미터화 쿼리"
+        }
+      ],
+      "answer": "owner-check",
+      "explanation": "서버가 객체를 꺼낼 때마다 토큰의 사용자와 그 객체의 주인을 비교하고, 다르면 거부해야 한다. 요청에 든 사용자 ID는 믿지 않고, 조회를 \"이 사용자의 주문 중에서\"로 좁히면 더 안전하다."
+    },
+    {
+      "id": "idor-uuid-limit",
+      "rev": 1,
+      "status": "draft",
+      "kind": "mechanism",
+      "basis": "defenses.추측하기 어려운 ID",
+      "stem": "UUID 같은 추측하기 어려운 ID만으로는 IDOR가 해결되지 않는 까닭은?",
+      "choices": [
+        {
+          "id": "leak",
+          "text": "ID가 로그나 공유 링크로 새면 그대로 쓸 수 있고 주인 확인은 여전히 없어서"
+        },
+        {
+          "id": "sequential",
+          "text": "UUID도 차례로 늘어나는 번호라서 다음 번호를 쉽게 짐작할 수 있어서",
+          "why": "UUID는 차례로 늘어나는 번호가 아니라 긴 무작위 ID라 짐작하기 어렵다. 한계는 ID가 새어 나가도 막을 장치가 없다는 점이다."
+        },
+        {
+          "id": "calculate",
+          "text": "공격자가 UUID가 만들어지는 규칙을 알아내 다른 ID를 모두 계산할 수 있어서",
+          "why": "UUID는 긴 무작위 값이라 계산해서 맞히기 어렵다. 한계는 ID를 알게 된 사람의 요청을 주인 확인 없이 처리한다는 점이다."
+        },
+        {
+          "id": "login-skip",
+          "text": "IDOR는 로그인한 사용자가 쓰는 공격이라 UUID로는 로그인을 막지 못해서",
+          "why": "UUID는 로그인과 관계없는 ID 형식이다. 한계는 로그인한 사용자가 ID를 알게 되면 서버가 그 주인을 확인하지 않는다는 점이다."
+        }
+      ],
+      "answer": "leak",
+      "explanation": "UUID처럼 긴 무작위 ID는 남의 번호를 짐작하기 어렵게 할 뿐이다. ID가 로그나 공유 링크로 새어 나가면 그대로 쓰일 수 있고 서버는 여전히 주인을 확인하지 않으므로, 본질은 주인 확인이고 UUID는 보조다."
+    }
+  ]
+}

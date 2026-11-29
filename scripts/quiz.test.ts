@@ -101,7 +101,9 @@ describe("실제 content/quizzes", () => {
     expect(built.csrf!.questions.map((q) => q.id)).toEqual(["csrf-trust-cookie", "csrf-token-why"]);
     expect(built.csrf!.questions.every((q) => q.status === "published")).toBe(true);
     expect(builtQuiz(r.quizzes.find((q) => q.termId === "csrf")!, true)!.questions).toHaveLength(3); // 개발 빌드에는 draft도
-    for (const id of ["sql-injection", "ssrf"]) expect(r.quizzes.find((q) => q.termId === id)).toBeUndefined();
+    // draft만 있는 용어(확대 묶음)는 파일은 있되 공개 빌드에는 없고, 개발 빌드에는 나간다. 문제 파일이 아직 없는 용어는 파일도 없다
+    for (const id of ["sql-injection", "ssrf"]) expect(builtQuiz(r.quizzes.find((q) => q.termId === id)!, true)!.questions.length).toBeGreaterThan(0);
+    expect(r.quizzes.find((q) => q.termId === "context-switch")).toBeUndefined();
   });
 });
 

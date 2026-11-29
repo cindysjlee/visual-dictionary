@@ -1,0 +1,74 @@
+{
+  "termId": "session-hijacking",
+  "questions": [
+    {
+      "id": "session-hijacking-cookie-trust",
+      "rev": 1,
+      "status": "draft",
+      "kind": "concept",
+      "basis": "description.how.3",
+      "stem": "훔친 세션 쿠키 값을 붙여 요청하면 서버가 원래 사용자의 요청으로 믿는 까닭은?",
+      "choices": [
+        {
+          "id": "cookie-only",
+          "text": "로그인 뒤에는 서버가 쿠키 값만 보고 사용자를 알아봐서"
+        },
+        {
+          "id": "password-inside",
+          "text": "세션 쿠키 안에 사용자의 비밀번호가 그대로 들어 있어서",
+          "why": "세션 쿠키는 로그인 뒤 서버가 발급한 값이다. 비밀번호가 들어 있는 것이 아니라 서버가 이 값으로 사용자를 알아본다."
+        },
+        {
+          "id": "same-wifi",
+          "text": "공격자가 같은 와이파이에 있어서 서버가 같은 기기로 알아봐서",
+          "why": "서버는 와이파이로 사용자를 알아보지 않는다. 공격자가 자기 브라우저로 접속해도 쿠키 값만 맞으면 통과한다."
+        },
+        {
+          "id": "auto-attach",
+          "text": "브라우저가 공격자의 요청에도 쇼핑몰 쿠키를 자동으로 붙여 줘서",
+          "why": "쿠키가 자동으로 붙는 것은 CSRF의 원리다. 세션 하이재킹의 공격자는 훔친 쿠키 값을 자기 브라우저에 직접 넣어 요청한다."
+        }
+      ],
+      "answer": "cookie-only",
+      "explanation": "서버는 로그인할 때만 신분을 확인하고, 그 뒤에는 쿠키 값만 보고 사용자를 알아본다. 그래서 훔친 값을 붙여 보낸 요청도 원래 사용자의 요청과 구별되지 않고, 비밀번호는 필요 없다.",
+      "refs": [
+        "csrf"
+      ]
+    },
+    {
+      "id": "session-hijacking-https-pick",
+      "rev": 1,
+      "status": "draft",
+      "kind": "defense",
+      "basis": "defenses.HTTPS + Secure 쿠키",
+      "stem": "공용 와이파이에서 세션 쿠키를 엿보지 못하게 사이트 전체를 암호화하고, 쿠키는 암호화된 요청에만 붙게 하는 방어는?",
+      "choices": [
+        {
+          "id": "https-secure",
+          "text": "HTTPS + Secure 쿠키",
+          "defense": "session-hijacking:HTTPS + Secure 쿠키"
+        },
+        {
+          "id": "csrf-token",
+          "text": "폼마다 넣는 CSRF 토큰 검사",
+          "why": "CSRF 토큰은 다른 사이트가 위조한 요청을 막는 방어다. 통신을 엿봐서 쿠키 값을 복사하는 일은 막지 못한다.",
+          "defense": "csrf:CSRF 토큰"
+        },
+        {
+          "id": "samesite",
+          "text": "SameSite 쿠키 설정",
+          "why": "SameSite 쿠키는 다른 사이트에서 보내는 요청에 쿠키를 붙일지 정한다. 통신을 엿보는 공격자는 쿠키 값을 그대로 복사하므로 막지 못한다.",
+          "defense": "csrf:SameSite 쿠키"
+        },
+        {
+          "id": "owner-check",
+          "text": "요청자와 소유자 비교",
+          "why": "주인 확인은 요청한 사용자가 그 데이터의 주인인지 비교해 IDOR를 막는 방어다. 쿠키 값을 훔친 공격자는 주인으로 보인다.",
+          "defense": "idor:주인 확인"
+        }
+      ],
+      "answer": "https-secure",
+      "explanation": "사이트 전체를 HTTPS로 암호화하면 중간에서 엿봐도 내용이 암호문으로만 보인다. 쿠키에 `Secure`를 지정하면 브라우저가 HTTPS 요청에만 그 쿠키를 붙여, 실수로 `http://` 주소로 접속해도 쿠키가 평문으로 나가지 않는다."
+    }
+  ]
+}
