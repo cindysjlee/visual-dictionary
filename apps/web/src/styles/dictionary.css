@@ -2938,3 +2938,13 @@ body {
   }
 }
 
+/* 내 단어장의 퀴즈 점수(작게): 完 도장·책갈피와 나란히, 서로 영향 없음 */
+.la-quiz-mark {
+  margin-left: var(--sp-2);
+  padding: 1px 8px;
+  border: 1px solid var(--la-rule);
+  border-radius: 6px;
+  color: var(--la-ink-sub);
+  font-size: var(--fs-xs);
+  white-space: nowrap;
+}
