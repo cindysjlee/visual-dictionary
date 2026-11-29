@@ -4,6 +4,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
 const tag = { tag: "@tabs" };
+const translucent = (bg: string) => bg.includes("/") || bg.includes("rgba"); // 알파가 있는 색인지
 const ID = "csrf";
 const tablist = (page: Page) => page.getByRole("tablist", { name: "용어 쪽 보기" });
 const tab = (page: Page, name: string) => tablist(page).getByRole("tab", { name, exact: true });
@@ -195,8 +196,8 @@ test("390px: 탭 세 개가 한 줄에 있고 누르는 높이가 44px 이상, �
   await expect(toc(page)).toBeHidden(); // 좁은 화면은 차례를 숨긴다(원래 규칙)
 });
 
-// 인덱스 플래그 모양: 넓은 화면에서 진한 끝이 머리 카드 바깥으로 나오고, 고른 플래그가 더 바깥으로·굵게·길게 나온다. 색 말고도 구분된다
-test("1440px 플래그: 끝이 카드 바깥으로 나오고 고른 것이 더 나오며(굵기·길이도 다름), 가로 스크롤·44px 미만 없음", tag, async ({ page }) => {
+// 인덱스 플래그 모양: 넓은 화면에서 진한 끝이 머리 카드 바깥으로 나오고, 크기는 같고, 고른 플래그만 불투명(맨 위)·고르지 않은 것은 반투명이다
+test("1440px 플래그: 끝이 카드 바깥으로 충분히 나오고, 크기는 같으며 고른 것만 불투명, 가로 스크롤·44px 미만 없음", tag, async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await open(page);
   const read = () =>
@@ -205,22 +206,25 @@ test("1440px 플래그: 끝이 카드 바깥으로 나오고 고른 것이 더 �
       return [...document.querySelectorAll<HTMLElement>(".la-term-tab")].map((e) => {
         const r = e.getBoundingClientRect();
         const tip = parseFloat(getComputedStyle(e, "::after").width);
-        return { sel: e.getAttribute("aria-selected") === "true", tip, weight: +getComputedStyle(e).fontWeight, h: r.height, w: r.width, film: r.right <= headR + 2, outRight: r.right + tip, headR, tops: Math.round(r.top) };
+        return { sel: e.getAttribute("aria-selected") === "true", tip, weight: +getComputedStyle(e).fontWeight, h: r.height, w: r.width, bg: getComputedStyle(e).backgroundColor, outRight: r.right + tip, headR, tops: Math.round(r.top) };
       });
     });
   await page.emulateMedia({ reducedMotion: "reduce" }); // 움직임을 끄면 바로 최종 크기
   const flags = await read();
+  expect(translucent(flags.find((f) => f.sel)!.bg)).toBe(false); // 고른 것: 불투명
   expect(new Set(flags.map((f) => f.tops)).size).toBe(3); // 세로로 쌓인다
   const [on, ...off] = [flags.find((f) => f.sel)!, ...flags.filter((f) => !f.sel)];
   for (const f of flags) {
     expect(f.h).toBeGreaterThanOrEqual(44);
-    expect(f.outRight).toBeGreaterThan(f.headR + 8); // 끝이 카드 바깥으로 나온다
+    expect(f.outRight).toBeGreaterThan(f.headR + 24); // 끝이 카드 바깥으로 충분히 나온다
     expect(f.outRight).toBeLessThanOrEqual(1440 - 8); // 화면 오른쪽에서 잘리지 않는다
   }
   for (const o of off) {
-    expect(on.tip).toBeGreaterThan(o.tip); // 고른 것이 더 바깥
+    expect(on.tip).toBe(o.tip); // 눌러도 크기는 그대로
+    expect(on.w).toBe(o.w);
+    expect(on.h).toBe(o.h);
     expect(on.weight).toBeGreaterThan(o.weight); // 더 굵은 글자
-    expect(on.w).toBeGreaterThan(o.w); // 더 길다
+    expect(translucent(o.bg)).toBe(true); // 안 고른 것: 반투명 필름
   }
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
 });

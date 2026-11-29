@@ -1275,7 +1275,7 @@ body {
 }
 
 /* 탭 줄 = 인덱스 플래그(책에 붙이는 필름 책갈피). 머리 카드 오른쪽 가장자리에 세로로 쌓이고, 색이 진한 끝(::after)은 카드 바깥으로 나오며
-   안쪽에는 반투명 필름(글자 자리)이 겹친다. 고른 플래그: 끝이 더 길고(24px/12px)·필름이 진하고·글자가 굵고·조금 길다(색 말고도 구분).
+   안쪽에는 반투명 필름(글자 자리)이 겹친다. 고르지 않은 플래그는 페이지에 가려진 듯 반투명, 고른 플래그는 그 페이지를 보는 중이라 맨 위로 올라와 불투명(크기는 같다).
    색은 토큰 --la-flag-*(설명 노랑 = 형광펜, 퀴즈 분홍 = 공격색, 노트 파랑 = 방어색 계열). 좁은 화면(900px 이하)은 카드 아래 가장자리에 가로로 붙는다 */
 .la-term-head-flags {
   position: relative;
@@ -1293,7 +1293,7 @@ body {
 }
 
 .la-term-tab {
-  --out: 12px;
+  --out: 30px;
   --film: var(--la-flag-film-off);
   --w: 48px;
   position: relative;
@@ -1331,6 +1331,7 @@ body {
   border-radius: 0 8px 8px 0;
   background: var(--flag);
   box-shadow: 1px 2px 4px -1px rgba(0, 0, 0, 0.28);
+  opacity: 0.7; /* 페이지에 가려진 느낌 */
 }
 
 .la-term-tab:hover {
@@ -1339,11 +1340,15 @@ body {
 }
 
 .la-term-tab[aria-selected="true"] {
-  --out: 24px;
-  --film: var(--la-flag-film-on);
-  --w: 56px;
-  color: var(--la-ink);
+  --film: 100%; /* 불투명: 맨 위로 올라온 플래그 */
+  z-index: 2;
+  color: var(--la-on-mark);
   font-weight: 800;
+  box-shadow: -2px 2px 6px -2px rgba(0, 0, 0, 0.3);
+}
+
+.la-term-tab[aria-selected="true"]::after {
+  opacity: 1;
 }
 
 .la-term-tab:focus-visible {
@@ -1363,7 +1368,7 @@ body {
 @media (prefers-reduced-motion: no-preference) {
   .la-term-tab,
   .la-term-tab::after {
-    transition: width 0.16s ease, background-color 0.16s ease;
+    transition: background-color 0.16s ease, opacity 0.16s ease;
   }
 }
 
@@ -1377,15 +1382,11 @@ body {
     margin-top: var(--sp-3);
   }
   .la-term-tab {
-    --out: 4px;
+    --out: 6px;
     flex: 1;
     width: auto;
     max-width: 120px;
     border-radius: 10px 10px 0 0;
-  }
-  .la-term-tab[aria-selected="true"] {
-    --out: 8px;
-    --w: auto;
   }
   .la-term-tab::after {
     top: auto;
