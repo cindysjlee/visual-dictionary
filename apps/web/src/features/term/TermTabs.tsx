@@ -40,8 +40,8 @@ export function useTermTab(tabs: readonly TabId[]) {
 export const tabId = (t: TabId) => `term-tab-${t}`;
 export const panelId = (t: TabId) => `term-panel-${t}`;
 
-/** className: 분야색 변수(--la-t)를 주는 la-tab-<분야> 클래스. 고른 탭의 아래 선 색이 된다 */
-export function TermTabList({ tabs, current, onSelect, className = "" }: { tabs: readonly TabId[]; current: TabId; onSelect: (t: TabId) => void; className?: string }) {
+/** 인덱스 플래그 모양의 탭 줄(스타일은 dictionary.css .la-term-tabs) */
+export function TermTabList({ tabs, current, onSelect }: { tabs: readonly TabId[]; current: TabId; onSelect: (t: TabId) => void }) {
   const listRef = useRef<HTMLDivElement>(null);
   const focusTab = (i: number) => listRef.current?.querySelectorAll<HTMLButtonElement>('[role="tab"]')[(i + tabs.length) % tabs.length]?.focus();
   // 방향키·Home·End는 초점만 옮긴다(수동 활성화). 고르기는 Enter·Space(버튼의 기본 동작)와 클릭
@@ -62,7 +62,7 @@ export function TermTabList({ tabs, current, onSelect, className = "" }: { tabs:
     });
   };
   return (
-    <div ref={listRef} className={`la-term-tabs ${className}`} role="tablist" aria-label="용어 쪽 보기" onKeyDown={onKeyDown}>
+    <div ref={listRef} className="la-term-tabs" role="tablist" aria-label="용어 쪽 보기" onKeyDown={onKeyDown}>
       {tabs.map((t) => (
         <button
           key={t}

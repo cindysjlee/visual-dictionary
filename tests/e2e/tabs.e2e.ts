@@ -195,6 +195,49 @@ test("390px: 탭 세 개가 한 줄에 있고 누르는 높이가 44px 이상, �
   await expect(toc(page)).toBeHidden(); // 좁은 화면은 차례를 숨긴다(원래 규칙)
 });
 
+// 인덱스 플래그 모양: 넓은 화면에서 진한 끝이 머리 카드 바깥으로 나오고, 고른 플래그가 더 바깥으로·굵게·길게 나온다. 색 말고도 구분된다
+test("1440px 플래그: 끝이 카드 바깥으로 나오고 고른 것이 더 나오며(굵기·길이도 다름), 가로 스크롤·44px 미만 없음", tag, async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await open(page);
+  const read = () =>
+    page.evaluate(() => {
+      const headR = document.querySelector(".la-term-head")!.getBoundingClientRect().right;
+      return [...document.querySelectorAll<HTMLElement>(".la-term-tab")].map((e) => {
+        const r = e.getBoundingClientRect();
+        const tip = parseFloat(getComputedStyle(e, "::after").width);
+        return { sel: e.getAttribute("aria-selected") === "true", tip, weight: +getComputedStyle(e).fontWeight, h: r.height, w: r.width, film: r.right <= headR + 2, outRight: r.right + tip, headR, tops: Math.round(r.top) };
+      });
+    });
+  await page.emulateMedia({ reducedMotion: "reduce" }); // 움직임을 끄면 바로 최종 크기
+  const flags = await read();
+  expect(new Set(flags.map((f) => f.tops)).size).toBe(3); // 세로로 쌓인다
+  const [on, ...off] = [flags.find((f) => f.sel)!, ...flags.filter((f) => !f.sel)];
+  for (const f of flags) {
+    expect(f.h).toBeGreaterThanOrEqual(44);
+    expect(f.outRight).toBeGreaterThan(f.headR + 8); // 끝이 카드 바깥으로 나온다
+    expect(f.outRight).toBeLessThanOrEqual(1440 - 8); // 화면 오른쪽에서 잘리지 않는다
+  }
+  for (const o of off) {
+    expect(on.tip).toBeGreaterThan(o.tip); // 고른 것이 더 바깥
+    expect(on.weight).toBeGreaterThan(o.weight); // 더 굵은 글자
+    expect(on.w).toBeGreaterThan(o.w); // 더 길다
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+});
+
+test("900px 이하 플래그: 바깥으로 나오지 않고 머리 카드 안쪽 아래 가장자리에 붙는다", tag, async ({ page }) => {
+  for (const width of [900, 390]) {
+    await page.setViewportSize({ width, height: 844 });
+    await open(page);
+    const m = await page.evaluate(() => {
+      const h = document.querySelector(".la-term-head")!.getBoundingClientRect();
+      return [...document.querySelectorAll(".la-term-tab")].map((e) => e.getBoundingClientRect()).map((r) => ({ inL: r.left >= h.left, inR: r.right <= h.right + 1, inB: r.bottom <= h.bottom + 1 }));
+    });
+    for (const b of m) expect(b).toEqual({ inL: true, inR: true, inB: true });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+  }
+});
+
 for (const colorScheme of ["light", "dark"] as const) {
   test(`접근성(${colorScheme}): 설명 탭과 퀴즈 탭에서 axe 위반 없음`, tag, async ({ page }) => {
     await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });

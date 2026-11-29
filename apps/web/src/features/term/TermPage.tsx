@@ -140,7 +140,7 @@ function TermDetail({ term }: { term: BuiltTerm }) {
         <article className="la-term-page" aria-labelledby="term-hw">
           {/* 머리 카드: 제목 블록 | 오른쪽 큰 도장(제목과 원어 두 줄 높이) + 아랫단 탭 줄(탭이 둘 이상일 때). 아래 첫 패널 카드와 이어 붙어 한 장으로 보인다.
               Tab 순서(문서 순서): 완독 취소 → 탭 → 본문(각주) → 플레이어 → 도장 알림의 취소 */}
-          <div className="la-term-head la-card">
+          <div className={`la-term-head la-card${many ? " la-term-head-flags" : ""}`}>
             <div className="la-term-top">
               <div className="la-term-title">
                 <h1 id="term-hw" className="la-headword term-title">
@@ -157,7 +157,7 @@ function TermDetail({ term }: { term: BuiltTerm }) {
               </div>
               <TitleStamp study={study} />
             </div>
-            {many && <TermTabList tabs={tabs} current={tab} onSelect={select} className={`la-tab-${term.category}`} />}
+            {many && <TermTabList tabs={tabs} current={tab} onSelect={select} />}
           </div>
 
           {/* 설명 탭: 지금까지의 쪽 내용 그대로. 다른 탭으로 가도 지우지 않고 숨긴다(플레이어 단계·모드 유지, 숨으면 일시정지) */}

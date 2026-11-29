@@ -1274,35 +1274,135 @@ body {
   border-top-right-radius: 0;
 }
 
-/* 탭 줄: 사전 색인 탭처럼 왼쪽 정렬 글자 탭. 아래 가는 괘선 위에 고른 탭만 굵은 먹색 글자 + 분야색 3px 선(모양으로도 구분). 움직임 없음 */
+/* 탭 줄 = 인덱스 플래그(책에 붙이는 필름 책갈피). 머리 카드 오른쪽 가장자리에 세로로 쌓이고, 색이 진한 끝(::after)은 카드 바깥으로 나오며
+   안쪽에는 반투명 필름(글자 자리)이 겹친다. 고른 플래그: 끝이 더 길고(24px/12px)·필름이 진하고·글자가 굵고·조금 길다(색 말고도 구분).
+   색은 토큰 --la-flag-*(설명 노랑 = 형광펜, 퀴즈 분홍 = 공격색, 노트 파랑 = 방어색 계열). 좁은 화면(900px 이하)은 카드 아래 가장자리에 가로로 붙는다 */
+.la-term-head-flags {
+  position: relative;
+}
+
 .la-term-tabs {
+  position: absolute;
+  top: var(--sp-4);
+  right: -1px;
+  z-index: 1;
   display: flex;
-  gap: var(--sp-5);
-  border-bottom: 1px solid var(--la-rule);
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
 }
 
 .la-term-tab {
+  --out: 12px;
+  --film: var(--la-flag-film-off);
+  --w: 48px;
+  position: relative;
+  width: var(--w);
   min-height: 44px;
-  margin-bottom: -1px;
-  padding: 0;
+  padding: 0 var(--sp-1);
   border: 0;
-  border-bottom: 3px solid transparent;
-  background: none;
+  border-radius: 10px 0 0 10px;
+  background: color-mix(in srgb, var(--flag) var(--film), transparent);
   color: var(--la-ink-sub);
   font: inherit;
-  font-size: var(--fs-md);
+  font-size: var(--fs-sm);
   font-weight: 600;
   cursor: pointer;
 }
 
+.la-term-tab[data-tab="explain"] {
+  --flag: var(--la-flag-explain);
+}
+.la-term-tab[data-tab="quiz"] {
+  --flag: var(--la-flag-quiz);
+}
+.la-term-tab[data-tab="note"] {
+  --flag: var(--la-flag-note);
+}
+
+/* 필름 바깥으로 나온 진한 끝 */
+.la-term-tab::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 100%;
+  width: var(--out);
+  border-radius: 0 8px 8px 0;
+  background: var(--flag);
+  box-shadow: 1px 2px 4px -1px rgba(0, 0, 0, 0.28);
+}
+
 .la-term-tab:hover {
+  --film: var(--la-flag-film-on);
   color: var(--la-ink);
 }
 
 .la-term-tab[aria-selected="true"] {
-  border-bottom-color: var(--la-t, var(--la-ink));
+  --out: 24px;
+  --film: var(--la-flag-film-on);
+  --w: 56px;
   color: var(--la-ink);
   font-weight: 800;
+}
+
+.la-term-tab:focus-visible {
+  outline: 2px solid var(--la-ink);
+  outline-offset: 2px;
+}
+
+/* 플래그가 오른쪽을 차지하는 만큼 제목 줄(완독 도장)을 왼쪽으로 비킨다. 세 장 높이만큼 카드가 낮지 않게 한다 */
+.la-term-head-flags .la-term-top {
+  padding-right: 64px;
+}
+
+.la-term .la-term-head.la-term-head-flags {
+  min-height: 176px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .la-term-tab,
+  .la-term-tab::after {
+    transition: width 0.16s ease, background-color 0.16s ease;
+  }
+}
+
+@media (max-width: 900px) {
+  /* 바깥으로 나올 자리가 없다: 카드 아래 가장자리에 가로로 붙고, 진한 끝은 아래 띠(고른 것은 더 두껍다) */
+  .la-term-tabs {
+    position: static;
+    flex-direction: row;
+    align-items: stretch;
+    gap: var(--sp-2);
+    margin-top: var(--sp-3);
+  }
+  .la-term-tab {
+    --out: 4px;
+    flex: 1;
+    width: auto;
+    max-width: 120px;
+    border-radius: 10px 10px 0 0;
+  }
+  .la-term-tab[aria-selected="true"] {
+    --out: 8px;
+    --w: auto;
+  }
+  .la-term-tab::after {
+    top: auto;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: auto;
+    height: var(--out);
+    border-radius: 0;
+    box-shadow: none;
+  }
+  .la-term-head-flags .la-term-top {
+    padding-right: 0;
+  }
+  .la-term .la-term-head.la-term-head-flags {
+    min-height: 0;
+  }
 }
 
 /* 개발·테스트 빌드 전용 자리 표시(운영 묶음에 없음) */
