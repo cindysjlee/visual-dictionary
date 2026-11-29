@@ -1257,6 +1257,7 @@ body {
 }
 
 .la-term-panel {
+  position: relative; /* 머리 카드(position: relative)보다 나중에 그려져, 머리 카드의 아래 그림자가 첫 카드 위로 번지지 않는다 */
   display: flex;
   flex-direction: column;
   gap: var(--sp-5);
@@ -1269,7 +1270,7 @@ body {
 
 .la-term .la-term-panel > .la-card:first-child {
   padding-top: var(--sp-3);
-  border-top: 0;
+  border-top: 1px solid var(--la-card-line); /* 그림자 대신 가는 선으로 머리와 본문을 가른다 */
   border-top-left-radius: 0;
   border-top-right-radius: 0;
 }
