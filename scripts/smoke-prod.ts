@@ -38,8 +38,36 @@ for (const id of published) {
   const body = type.includes("application/json") ? ((await res.json()) as { id?: string }) : undefined;
   check(res.status === 200 && body?.id === id, `/content/terms/${id}.json → ${res.status} ${type}${body && body.id !== id ? ` (id ${body.id})` : ""}`);
 }
-const deployedIds = ((await (await fetch(`${base}/content/index.json`)).json()) as { id: string }[]).map((e) => e.id).sort();
+const deployedIndex = (await (await fetch(`${base}/content/index.json`)).json()) as { id: string; quiz?: { count: number; version: string } }[];
+const deployedIds = deployedIndex.map((e) => e.id).sort();
 check(deployedIds.join() === published.join(), `index.json 용어 = published ${published.length}개 (배포: ${deployedIds.join(", ")})`);
+
+// 퀴즈: 공개(published) 문제가 있는 용어만 index에 quiz가 있고 /content/quizzes/<id>.json이 나간다. 문제 없는 용어는 진짜 404, draft 문제는 새지 않는다. 용어 목록은 하드코딩하지 않고 content/quizzes와 배포된 index에서 읽는다
+const QUIZZES_DIR = new URL("../content/quizzes/", import.meta.url);
+const expectedQuiz = new Map(
+  readdirSync(QUIZZES_DIR)
+    .filter((f) => f.endsWith(".json"))
+    .map((f) => JSON.parse(readFileSync(new URL(f, QUIZZES_DIR), "utf8")) as { termId: string; questions: { id: string; status: string }[] })
+    .map((q) => [q.termId, q.questions.filter((x) => x.status === "published").map((x) => x.id).sort()] as const)
+    .filter(([, ids]) => ids.length > 0),
+);
+const withQuiz = deployedIndex.filter((e) => e.quiz).map((e) => e.id).sort();
+check(withQuiz.join() === [...expectedQuiz.keys()].sort().join(), `index.json의 quiz = 공개 문제가 있는 용어 ${expectedQuiz.size}개 (배포: ${withQuiz.length}개)`);
+for (const e of deployedIndex) {
+  const res = await fetch(`${base}/content/quizzes/${e.id}.json`);
+  const want = expectedQuiz.get(e.id);
+  if (!want) {
+    check(res.status === 404, `공개 문제 없는 용어 /content/quizzes/${e.id}.json → ${res.status} (404여야 함)`);
+    continue;
+  }
+  const type = res.headers.get("content-type") ?? "";
+  const body = type.includes("application/json") ? ((await res.json()) as { termId?: string; version?: string; questions?: { id: string; status: string }[] }) : undefined;
+  const ids = (body?.questions ?? []).map((q) => q.id).sort();
+  check(
+    res.status === 200 && body?.termId === e.id && body.version === e.quiz?.version && ids.join() === want.join() && body.questions!.every((q) => q.status === "published"),
+    `/content/quizzes/${e.id}.json → ${res.status} 문제 ${ids.length}개(기대 ${want.length}개)${body?.version === e.quiz?.version ? "" : " (version이 index와 다름)"}`,
+  );
+}
 
 const missing = await fetch(`${base}/no-such-page/x`);
 const missingBody = await missing.text();
