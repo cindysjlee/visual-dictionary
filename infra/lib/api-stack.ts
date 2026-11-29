@@ -3,7 +3,7 @@ import { fileURLToPath } from "node:url";
 import { CfnOutput, Duration, RemovalPolicy, Stack, TimeZone, type StackProps } from "aws-cdk-lib";
 import { Schedule, ScheduleExpression, ScheduleGroup, ScheduleTargetInput } from "aws-cdk-lib/aws-scheduler";
 import { LambdaInvoke } from "aws-cdk-lib/aws-scheduler-targets";
-import { CfnStage, HttpApi, HttpMethod, HttpStage } from "aws-cdk-lib/aws-apigatewayv2";
+import { HttpApi, HttpMethod, HttpStage } from "aws-cdk-lib/aws-apigatewayv2";
 import { HttpJwtAuthorizer } from "aws-cdk-lib/aws-apigatewayv2-authorizers";
 import { HttpLambdaIntegration } from "aws-cdk-lib/aws-apigatewayv2-integrations";
 import { Alarm, ComparisonOperator, TreatMissingData } from "aws-cdk-lib/aws-cloudwatch";
@@ -19,9 +19,6 @@ import type { Construct } from "constructs";
 
 /** 스테이지 기본 요청 제한: 한 사람이 상세 페이지를 넘기며 내는 요청은 초당 몇 건이다. 과제 규모에서 넉넉하고, 반복 호출로 비용이 커지는 것을 막는다(docs/03) */
 export const API_THROTTLE = { rateLimit: 10, burstLimit: 20 };
-/** 퀴즈·노트 경로(docs/11 5.7): 경로별 요청 제한. 스테이지 기본과 같은 초당 10·버스트 20이다(처음 설계의 5/10에서 올림: 값은 모든 사용자가 나눠 쓰므로 시연 때 모자라지 않게) */
-export const QUIZ_NOTE_THROTTLE = { rateLimit: 10, burstLimit: 20 };
-export const QUIZ_NOTE_ROUTES = ["PUT /api/quiz/{termId}", "GET /api/notes/{termId}", "PUT /api/notes/{termId}"] as const;
 /** 정리 Lambda 시간 제한. 큐의 가시성 시간은 이것의 6배(AWS 권장) */
 const CLEANUP_TIMEOUT = Duration.seconds(30);
 
@@ -144,12 +141,8 @@ export class ApiStack extends Stack {
       jwtAudience: [props.client.userPoolClientId],
     });
     this.api = new HttpApi(this, "Api", { createDefaultStage: false });
-    const stage = new HttpStage(this, "DefaultStage", { httpApi: this.api, autoDeploy: true, throttle: API_THROTTLE });
-    // 새 라우트 3개의 경로별 제한(CfnStage RouteSettings는 L2에 없어 속성으로 넣는다). 스테이지 제자리 수정이고 교체가 아니다
-    (stage.node.defaultChild as CfnStage).addPropertyOverride(
-      "RouteSettings",
-      Object.fromEntries(QUIZ_NOTE_ROUTES.map((key) => [key, { ThrottlingRateLimit: QUIZ_NOTE_THROTTLE.rateLimit, ThrottlingBurstLimit: QUIZ_NOTE_THROTTLE.burstLimit }])),
-    );
+    // 요청 제한은 스테이지 기본(초당 10·버스트 20) 하나뿐이다. 경로별 RouteSettings는 두지 않는다: 스테이지가 라우트보다 먼저 갱신되면 "그 키의 라우트가 없다"(404)로 실패하고 롤백도 실패했다(2026-11-30, CH-90)
+    new HttpStage(this, "DefaultStage", { httpApi: this.api, autoDeploy: true, throttle: API_THROTTLE });
     const progressIntegration = new HttpLambdaIntegration("ProgressIntegration", progress);
     this.api.addRoutes({ path: "/api/progress", methods: [HttpMethod.GET], integration: progressIntegration, authorizer });
     this.api.addRoutes({ path: "/api/progress/{termId}", methods: [HttpMethod.PUT], integration: progressIntegration, authorizer });

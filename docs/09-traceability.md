@@ -93,7 +93,7 @@
 | FR-NT-04 두 창 동시 편집 | `11-quiz.md` 4.2·5.4 | `note.ts`, `dynamo.ts`(조건부 쓰기)(예정) | 단·E @notes·S smoke:progress(예정) | **설계** | 서버는 Q3, 화면은 N |
 | FR-NT-05 실패 처리 | `11-quiz.md` 4.3 | `features/notes/`(예정) | 단·E @notes·S smoke:progress(예정) | **설계** | 서버는 Q3, 화면은 N |
 | FR-NT-06 노트 있음 표시 | `11-quiz.md` 4.1·5.3 | `dynamo.ts` `list()`, `progress/store.ts`(예정) | 단·E @notes·S smoke:progress(예정) | **설계** | 서버는 Q3, 화면은 N |
-| FR-NT-07 입력 제한·접근 제어 | `11-quiz.md` 5.5~5.7·6.1 | `note.ts`, `handlers.ts` `respond()`, `api-stack.ts`(경로별 요청 제한)(예정) | 단·E @notes·S smoke:progress(예정) | **설계** | 서버는 Q3, 화면은 N |
+| FR-NT-07 입력 제한·접근 제어 | `11-quiz.md` 5.5~5.7·6.1 | `note.ts`, `handlers.ts` `respond()`, `api-stack.ts`(스테이지 기본 요청 제한만)(예정) | 단·E @notes·S smoke:progress(예정) | **설계** | 서버는 Q3, 화면은 N |
 | FR-NT-08 탈퇴 시 삭제 | `11-quiz.md` 5.8 | `cleanup.ts`(변경 없음, `note:` 항목도 지움)(예정) | 단·E @notes·S smoke:progress(예정) | **설계** | 서버는 Q3, 화면은 N |
 
 ## 6. 콘텐츠(FR-CNT)

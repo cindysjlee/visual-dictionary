@@ -62,12 +62,9 @@ check(
     same(jwt.Audience, [auth.UserPoolClientId]),
   "JWT 인가: 발급자 = 사용자 풀, 대상 = 웹 클라이언트",
 );
-const stage = aws<{ DefaultRouteSettings?: { ThrottlingRateLimit?: number; ThrottlingBurstLimit?: number }; RouteSettings?: Record<string, { ThrottlingRateLimit?: number; ThrottlingBurstLimit?: number }> }>("apigatewayv2", "get-stage", "--api-id", apiId, "--stage-name", "$default");
-// 퀴즈·노트 경로 3개의 경로별 제한(docs/11 5.7): 스테이지 기본과 같은 초당 10·버스트 20
-for (const key of ["PUT /api/quiz/{termId}", "GET /api/notes/{termId}", "PUT /api/notes/{termId}"]) {
-  const s = stage.RouteSettings?.[key];
-  check(s?.ThrottlingRateLimit === 10 && s?.ThrottlingBurstLimit === 20, `경로별 요청 제한 ${key}: 초당 ${s?.ThrottlingRateLimit}, 버스트 ${s?.ThrottlingBurstLimit} (기대 10/20)`);
-}
+const stage = aws<{ DefaultRouteSettings?: { ThrottlingRateLimit?: number; ThrottlingBurstLimit?: number }; RouteSettings?: Record<string, unknown> }>("apigatewayv2", "get-stage", "--api-id", apiId, "--stage-name", "$default");
+// 경로별 설정(RouteSettings)은 두지 않는다(docs/11 5.7, CH-90): 스테이지 기본 하나만
+check(Object.keys(stage.RouteSettings ?? {}).length === 0, `경로별 요청 제한 설정 없음: ${Object.keys(stage.RouteSettings ?? {}).join(", ") || "없음"}`);
 check(
   stage.DefaultRouteSettings?.ThrottlingRateLimit === 10 && stage.DefaultRouteSettings?.ThrottlingBurstLimit === 20,
   `요청 제한: 초당 ${stage.DefaultRouteSettings?.ThrottlingRateLimit}, 버스트 ${stage.DefaultRouteSettings?.ThrottlingBurstLimit} (기대 10/20)`,

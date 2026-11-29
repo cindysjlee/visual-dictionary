@@ -2,7 +2,10 @@ import { App } from "aws-cdk-lib";
 import { Match, Template } from "aws-cdk-lib/assertions";
 import { describe, expect, it } from "vitest";
 import { nonAscii } from "./non-ascii.ts";
-import { API_THROTTLE, ApiStack, QUIZ_NOTE_ROUTES, QUIZ_NOTE_THROTTLE } from "../lib/api-stack.ts";
+import { API_THROTTLE, ApiStack } from "../lib/api-stack.ts";
+
+/** 퀴즈·노트 라우트(Q3) */
+const QUIZ_NOTE_ROUTES = ["PUT /api/quiz/{termId}", "GET /api/notes/{termId}", "PUT /api/notes/{termId}"] as const;
 import { AuthStack } from "../lib/auth-stack.ts";
 
 // 번들링(esbuild)은 건너뛴다: 설정 값만 본다
@@ -67,9 +70,7 @@ describe("ApiStack", () => {
     });
   });
 
-  it("퀴즈·노트 경로(Q3): 라우트 3개와 그 호출 권한 3개만 늘고, 같은 ProgressFn·같은 통합을 쓰며, 경로별 제한은 초당 10·버스트 20", () => {
-    expect(QUIZ_NOTE_ROUTES).toEqual(["PUT /api/quiz/{termId}", "GET /api/notes/{termId}", "PUT /api/notes/{termId}"]);
-    expect(QUIZ_NOTE_THROTTLE).toEqual({ rateLimit: 10, burstLimit: 20 });
+  it("퀴즈·노트 경로(Q3): 라우트 3개와 그 호출 권한 3개만 늘고, 같은 ProgressFn·같은 통합을 쓴다", () => {
     t.resourceCountIs("AWS::ApiGatewayV2::Route", 8); // 기존 5 + 새 3
     t.resourceCountIs("AWS::ApiGatewayV2::Integration", 3); // 진행·최근 본 용어·계정: 새 통합은 없다(진행 통합 재사용)
     const perms = Object.values(t.findResources("AWS::Lambda::Permission")).filter((p) => p.Properties.Principal === "apigateway.amazonaws.com");
@@ -78,9 +79,19 @@ describe("ApiStack", () => {
     const routes = Object.values(t.findResources("AWS::ApiGatewayV2::Route"));
     const target = (key: string) => JSON.stringify(routes.find((r) => r.Properties.RouteKey === key)!.Properties.Target);
     for (const key of QUIZ_NOTE_ROUTES) expect(target(key)).toBe(target("GET /api/progress"));
-    t.hasResourceProperties("AWS::ApiGatewayV2::Stage", {
-      RouteSettings: Object.fromEntries(QUIZ_NOTE_ROUTES.map((key) => [key, { ThrottlingRateLimit: 10, ThrottlingBurstLimit: 20 }])),
-    });
+  });
+
+  // 2026-11-30 배포 실패(CH-90)의 재발 방지: 스테이지에 경로별 RouteSettings를 넣었더니, 스테이지가 새 라우트보다 먼저 갱신되어 "그 키의 라우트가 없다"(404)로 실패하고 롤백도 실패했다.
+  // 변경 세트와 템플릿 단위 테스트는 이 순서 문제를 잡지 못했으므로, 스테이지가 새 라우트와 얽히지 않음을 템플릿에서 직접 고정한다
+  it("스테이지는 기본 요청 제한뿐: RouteSettings가 없고, 새 라우트가 스테이지 변경을 만들지 않는다(스테이지에 라우트 키·의존 없음)", () => {
+    const [stage] = Object.values(t.findResources("AWS::ApiGatewayV2::Stage"));
+    expect(Object.keys(stage!.Properties).sort()).toEqual(["ApiId", "AutoDeploy", "DefaultRouteSettings", "StageName"]); // RouteSettings 없음
+    expect(stage!.Properties.DefaultRouteSettings).toEqual({ ThrottlingBurstLimit: 20, ThrottlingRateLimit: 10 });
+    expect(stage!.DependsOn).toBeUndefined();
+    const text = JSON.stringify(stage);
+    for (const key of QUIZ_NOTE_ROUTES) expect(text).not.toContain(key.split(" ")[1]!); // 새 라우트의 경로가 스테이지 정의에 나오지 않는다
+    // 라우트도 스테이지를 참조하지 않는다
+    for (const r of Object.values(t.findResources("AWS::ApiGatewayV2::Route"))) expect(JSON.stringify(r)).not.toContain("DefaultStage");
   });
 
   it("테이블·함수·환경 변수·권한은 그대로: ProgressFn은 테이블 2개 이름과 공개 용어 목록뿐, 함수 5개, 큐 2개", () => {

@@ -20,7 +20,7 @@
 | 저장 테이블 | **기존 `LearningRecord` 재사용**: 퀴즈 `quiz:<termId>`, 노트 `note:<termId>` | 탈퇴 정리·고아 정리·탈퇴 표시 확인이 이미 이 테이블에 걸려 있다. 새 테이블이면 정리 함수·고아 정리 함수에 권한과 코드를 더해야 한다 |
 | 저장 함수 | **기존 `ProgressFn` 재사용**(라우트만 추가) | 기존 권한(Query·ConditionCheckItem·PutItem)으로 충분. IAM 역할 정책이 바뀌지 않는다 |
 | API | 새 라우트 3개: `PUT /api/quiz/{termId}`, `GET`·`PUT /api/notes/{termId}`. 퀴즈 기록과 "노트 있음" 표시는 기존 `GET /api/progress`에 싣고, 노트 본문은 싣지 않는다 | 요청 수를 늘리지 않되, 큰 데이터(노트 본문)는 열 때만 받는다 |
-| 새 AWS 리소스 | 라우트 3개, 그 호출 권한 3개, 스테이지의 경로별 요청 제한 설정 | 테이블·함수·큐·환경 변수·IAM 역할 정책은 그대로 |
+| 새 AWS 리소스 | 라우트 3개, 그 호출 권한 3개 | 테이블·함수·큐·환경 변수·IAM 역할 정책은 그대로 |
 | 배포 | 퀴즈·노트 서버 경로를 **API 배포 한 번**에 묶어 로컬에서 승인받아 먼저 배포하고 push | 사용자 결정. 보안 관문을 한 번만 거친다 |
 | 화면 코드 | 탭·퀴즈·노트는 용어 쪽 묶음(지연 로딩)에만 | 홈 묶음 120KB 기준(지금 117.0KB) |
 | 완독과의 관계 | 퀴즈·노트 모두 완독·진행률과 분리 | FR-QZ-09 |
@@ -332,7 +332,7 @@ CSRF 토큰 검사는 언제, 어디서 위조된 요청을 막나요?
 | API 통합 | 기존 `ProgressIntegration` | 같은 함수 |
 | 라우트 | 새로 3개(모두 JWT) | 퀴즈 저장, 노트 읽기·저장 |
 | Lambda 호출 권한 | 새로 3개(라우트마다 CDK가 만드는 `AWS::Lambda::Permission`) | 라우트를 더하면 생긴다 |
-| 요청 제한 | 스테이지의 경로별 설정 추가(5.7) | 노트 저장이 다른 경로를 굶기지 않게 |
+| 요청 제한 | 바꾸지 않는다: 경로별 설정 없이 스테이지 기본(초당 10·버스트 20)만(5.7). 노트 자동 저장은 429 재시도·백오프로 보호 |
 | 환경 변수·IAM 역할 정책·큐·정리 함수·고아 정리·경보 | 그대로 | 위 키 규칙으로 자동 포함 |
 | 새 테이블·새 함수 | 만들지 않는다 | 필요 없음. 노트 본문이 `GET /api/progress`의 Query에 함께 읽히는 비용(사용자당 최대 약 120KB)은 응답에 싣지 않으면 요금·지연 모두 작다(8절). 사용자가 크게 늘어 문제가 되면 노트만 다른 파티션 키로 옮긴다(그때 정리·고아 정리를 함께 고침) |
 
@@ -422,21 +422,13 @@ CSRF 토큰 검사는 언제, 어디서 위조된 요청을 막나요?
 
 `GET /api/notes/{termId}`는 같은 파티션에 Query 두 개를 동시에 보낸다: `termId = "#deleted"`(탈퇴 표시)와 `termId = "note:<termId>"`. 기존 `Query` 권한으로 충분하다.
 
-### 5.7 요청 제한(경로별)
+### 5.7 요청 제한
 
-- 스테이지 전체는 지금처럼 초당 10·버스트 20(모든 사용자가 나눠 씀, 사용자·IP별 제한은 없음: 기존 한계 2).
-- 새 경로 3개는 **경로별로도 초당 10·버스트 20**(스테이지 `RouteSettings`, 구현: `QUIZ_NOTE_THROTTLE`). 처음 설계는 5/10이었으나, 값은 모든 사용자가 나눠 쓰므로 시연 때 모자라지 않게 올렸다(사용자 결정).
-
-| 경로 | 초당 | 버스트 |
-| --- | --- | --- |
-| `PUT /api/quiz/{termId}` | 10 | 20 |
-| `GET /api/notes/{termId}` | 10 | 20 |
-| `PUT /api/notes/{termId}` | 10 | 20 |
-
-- **솔직한 한계:** 경로별 값이 스테이지 기본과 같아서, 노트 저장이 몰릴 때 다른 경로의 몫을 따로 남겨 두는 효과는 없다(스테이지 전체 초당 10을 누구나 나눠 쓴다). 그래서 이 설정은 "경로마다 같은 한도를 명시"하는 것이고 실제 보호는 스테이지 한도가 한다. 한 경로가 다른 경로를 굶기지 않게 하려면 경로별 값을 스테이지보다 낮추거나 사용자별 제한(WAF)이 필요하다.
-- 넘치면 429(본문 없음). 화면은 퀴즈 저장 실패 안내와 [다시 저장]을 보인다(노트는 N 단계에서 5초 뒤 한 번 다시 보내고 안 되면 [다시 저장]).
-- 과제 시연(수십 명이 동시에 쓰기)에서도 대부분 버티지만 동시 편집이 많으면 429가 날 수 있다. 사용자별 제한이 필요해지면 WAF 요청 수 규칙(월 약 $6 + 요청 100만 건당 $0.60)을 다시 본다.
-- CDK의 `HttpStage`가 경로별 제한을 직접 받지 않아 `CfnStage`에 `RouteSettings` 속성을 덮어쓴다(`addPropertyOverride`). 스테이지 제자리 수정이다.
+- 요청 제한은 **스테이지 기본 하나**(초당 10·버스트 20, 모든 사용자가 나눠 씀, 사용자·IP별 제한은 없음: 기존 한계 2)뿐이다. 새 경로 3개(`PUT /api/quiz/{termId}`, `GET`·`PUT /api/notes/{termId}`)도 이 값을 그대로 쓰고 **경로별 설정(`RouteSettings`)은 두지 않는다.**
+- 처음 설계는 경로별 5/10이었고, 한때 경로별 10/20으로 올렸으나 둘 다 접었다. 경로별 값이 스테이지 기본과 같으면 다른 경로의 몫을 따로 남기는 효과가 없었고, **배포가 실패했다**(아래).
+- **경로별 설정을 뺀 이유(2026-11-30 배포 실패, CH-90):** 스테이지의 `RouteSettings`를 CDK 속성 덮어쓰기로 넣었더니, CloudFormation이 스테이지 갱신을 새 라우트 생성보다 먼저 시작했다(스테이지와 라우트 사이에 의존이 없음). 스테이지가 `Unable to find Route by key PUT /api/quiz/{termId} within the provided RouteSettings`(404)로 실패했고, 롤백에서도 같은 종류의 404가 나 스택이 `UPDATE_ROLLBACK_FAILED`가 되었다. 변경 세트(Action·Replacement 표)와 템플릿 단위 테스트는 이 순서 문제를 잡지 못한다. 그래서 경로별 설정을 빼고, 스테이지가 새 라우트와 얽히지 않음을 인프라 테스트로 고정했다.
+- **보호 방법:** 노트 자동 저장(입력을 멈춘 뒤 1.5초에 한 번)은 서버 제한보다 훨씬 적게 요청하고, 429가 나면 화면이 **재시도·백오프**(5초 뒤 한 번, 이어서 간격을 늘림)로 다시 보내며 그래도 안 되면 [다시 저장]을 보인다(내용은 잃지 않음, 4.3). 퀴즈는 제출 한 번에 한 건이다.
+- 넘치면 429(본문 없음). 과제 시연(수십 명이 동시에 쓰기)에서도 대부분 버티지만 동시 편집이 많으면 429가 날 수 있다. 사용자별 제한이 필요해지면 WAF 요청 수 규칙(월 약 $6 + 요청 100만 건당 $0.60)을 다시 본다.
 
 ### 5.8 탈퇴·고아 정리·개인정보
 
@@ -460,7 +452,7 @@ CSRF 토큰 검사는 언제, 어디서 위조된 요청을 막나요?
 | 정보 노출(I): 로그 | 노트 본문·답이 로그에 남음 | 로그는 경로·상태·오류 이름만. 검증 오류 메시지에도 본문을 넣지 않는다. 노트 본문은 응답 중 `GET /api/notes/{termId}`와 409에만 | 없음 |
 | 정보 노출(I): 형식 추측 | 응답을 다른 형식으로 해석 | `content-type: application/json` + `x-content-type-options: nosniff` | 없음 |
 | 부인(R) | 저장을 부인 | 학습용이라 감사 기록을 두지 않는다(개인정보 최소화) | 받아들임 |
-| 서비스 거부(D) | 큰 본문·반복 저장으로 저장소·비용·다른 경로를 압박 | 본문 크기(1KB·12KB), 노트 2,000자, 사용자당 항목 수 = 공개 용어 수, 경로별 요청 제한(초당 10·버스트 20, 5.7), 화면은 입력을 멈춘 뒤에만 저장 | 요청 제한이 사용자별이 아니고 경로별 값이 스테이지와 같아 경로 사이 몫 분리는 없음(기존 한계 2) |
+| 서비스 거부(D) | 큰 본문·반복 저장으로 저장소·비용·다른 경로를 압박 | 본문 크기(1KB·12KB), 노트 2,000자, 사용자당 항목 수 = 공개 용어 수, 스테이지 기본 요청 제한(초당 10·버스트 20, 5.7), 화면은 입력을 멈춘 뒤에만 저장하고 429는 백오프 재시도 | 요청 제한이 사용자별이 아니고 경로 사이 몫 분리도 없음(기존 한계 2) |
 | 권한 상승(E) | 새 기능 때문에 함수 권한이 넓어짐 | IAM 역할 정책 변경 없음(GetItem·DeleteItem을 쓰지 않게 설계, 인프라 테스트로 고정), 탈퇴 표시가 탈퇴 뒤 저장을 막음 | 없음 |
 
 ### 6.2 알고 있는 한계에 더하는 것
@@ -482,7 +474,7 @@ CSRF 토큰 검사는 언제, 어디서 위조된 요청을 막나요?
 | 응답 | `content-type: application/json`, `cache-control: no-store`, **`x-content-type-options: nosniff`**(`respond()`가 모든 응답에, 테스트로 확인) |
 | 최소 권한 | IAM 역할 정책 변경 없음: ProgressFn은 Query·ConditionCheckItem·PutItem만. GetItem·DeleteItem을 쓰지 않는다(노트 읽기는 같은 파티션 Query 두 개, 비우기는 빈 노트 저장). 인프라 테스트로 고정 |
 | XSS | 서버는 노트를 글자 그대로 저장하고 JSON으로만 돌려준다(`nosniff`로 HTML 해석 방지). `<script>`·`onerror`·`javascript:`도 그대로 저장됨을 테스트. 화면은 N 단계에서 일반 텍스트로만 그린다(4.4) |
-| 요청 제한 | 경로별 초당 10·버스트 20. 스테이지 값과 같아 다른 경로 몫을 따로 남기는 효과는 없다(5.7). 사용자별 제한은 없다(기존 한계 2) |
+| 요청 제한 | 스테이지 기본 초당 10·버스트 20 하나(경로별 설정 없음, 5.7). 경로 사이 몫 분리는 없다. 사용자별 제한은 없다(기존 한계 2) |
 | 의존성 | 새 패키지 없음 |
 
 **고치지 않은 것(받아들이는 위험)**
@@ -501,7 +493,7 @@ CSRF 토큰 검사는 언제, 어디서 위조된 요청을 막나요?
 | --- | --- | --- |
 | `VisualDictionaryApi` | `AWS::ApiGatewayV2::Route` 3개(`PUT /api/quiz/{termId}`, `GET /api/notes/{termId}`, `PUT /api/notes/{termId}`) | 추가 |
 | `VisualDictionaryApi` | `AWS::Lambda::Permission` 3개(API Gateway → `ProgressFn`, 라우트마다 하나) | 추가 |
-| `VisualDictionaryApi` | `AWS::ApiGatewayV2::Stage`(`RouteSettings`만 추가) | 제자리 수정 |
+| `VisualDictionaryApi` | `AWS::ApiGatewayV2::Stage` | **바뀌지 않는다**(경로별 설정을 뺐다, 5.7) |
 | `VisualDictionaryApi` | Lambda 함수 5개(`ProgressFn`·`ActivityFn`·`AccountFn`·`CleanupFn`·`OrphanSweepFn`)의 코드 묶음 | 제자리 수정(5개가 같은 `handlers.ts` 묶음을 쓰므로 하나가 바뀌면 모두 바뀜. 번들링을 건너뛴 합성 비교에는 나타나지 않고 변경 세트에서 확인됨) |
 | `VisualDictionaryWeb` | 화면 묶음, `/content/quizzes/*.json`, `index.json` | 파일 배포 |
 
@@ -515,7 +507,7 @@ CSRF 토큰 검사는 언제, 어디서 위조된 요청을 막나요?
   3. `AWS::Lambda::Permission` `ApiPUTapinotestermIdProgressIntegrationPermission…` — 같은 형식, 원본 ARN 경로 `/api/notes/{termId}`
   IAM 역할 정책(`AWS::IAM::Policy`)은 변하지 않으므로 이 세 개 외의 권한 확장이 있으면 이상 신호다.
 - **변경 관문은 통과한다(실제 변경 세트 `quiz-notes`로 확인, 2026-11-30):** 변경 23개 = **Add 6**(Route 3 + Permission 3), **Modify 16**(CDKMetadata 제외), **Remove 0**, **Replacement True 0**. Modify 16의 내역:
-  - Replacement False 11: Lambda 함수 5개(코드), Integration 3개·Scheduler Schedule·Scheduler 역할의 IAM::Policy(모두 함수 `Arn` 참조 때문에 생긴 간접 변경), Stage(`RouteSettings`).
+  - (2026-11-30 첫 시도의 변경 세트 `quiz-notes`는 Stage에 `RouteSettings`가 있어 이 항목이 Modify였고 배포가 실패했다. 아래 숫자는 그 값이고, 다시 만든 `quiz-notes-2`의 값은 7.4에 적는다.) Replacement False 11: Lambda 함수 5개(코드), Integration 3개·Scheduler Schedule·Scheduler 역할의 IAM::Policy(모두 함수 `Arn` 참조 때문에 생긴 간접 변경), Stage(`RouteSettings`).
   - Replacement **Conditional 5**: 기존 `Lambda::Permission` 5개(account 1·activity 2·progress 2)가 `FunctionName`으로 함수 `Arn`을 참조하는 경우다. 함수 5개가 모두 Modify·False라 ARN이 그대로이므로 실제로 교체되지 않고, `ci-gate-rules.ts`의 `lambdaPermissionFollowsArn` 예외(원인이 다른 리소스의 `Arn` 참조이고 그 리소스가 같은 세트에서 Modify·False)를 모두 만족해 **관문 예외로 통과**한다. 실제 변경 세트를 `isRisky`에 넣어 위험 변경 0개임을 확인했다.
   - (CDKMetadata Modify·Conditional 1: 관문이 무시하는 가상 리소스)
   - Scheduler Schedule·IAM::Policy의 변경 상세는 둘 다 `ChangeSource: ResourceAttribute`(원인 `OrphanSweepFn.Arn`, `RequiresRecreation: Never`)이고 `Direct`(속성 직접 변경)는 없다. 보안 diff에도 이 정책은 나오지 않는다(권한 문장 변경 아님).
@@ -532,7 +524,7 @@ CSRF 토큰 검사는 언제, 어디서 위조된 요청을 막나요?
 5. API 배포 직후, 사용자에게 먼저 묻고 승인되면 `npm run smoke:progress`(퀴즈·노트 경로 포함 8개 라우트, 사용자 A·B 격리, 토큰 없음 401, 본문 userId 400, 413, 노트 409, 탈퇴 뒤 0건)와 `npm run check:aws`(라우트 8개·JWT·경로별 제한 10/20)를 돌린다. smoke는 CI 역할에 Cognito 관리자 권한이 없어 로컬에서만 돈다.
 6. 사용자가 "push"라고 하면 곧바로 push한다. CI의 보안 관문은 API 스택에 남은 차이가 없어 통과하고, 웹 스택(화면·문제 파일)을 배포한다. CI 뒤 `smoke:prod`(공개 문제가 있는 용어의 `/content/quizzes/<id>.json` 200)를 확인한다.
 
-- `check:aws`의 라우트 기대값(5 → 8)·경로별 요청 제한과 `smoke:progress`의 `ROUTE_CALLS`(새 라우트 3개)·퀴즈·노트 검사는 이 변경과 같은 커밋 묶음에 이미 들어 있다(실행은 하지 않았다). smoke는 배포된 라우트가 목록에 없으면 실패한다.
+- `check:aws`의 라우트 기대값(5 → 8)·경로별 설정이 없음과 `smoke:progress`의 `ROUTE_CALLS`(새 라우트 3개)·퀴즈·노트 검사는 이 변경과 같은 커밋 묶음에 이미 들어 있다(실행은 하지 않았다). smoke는 배포된 라우트가 목록에 없으면 실패한다.
 - T(탭)·Q4(화면)는 화면만이라 API 배포와 따로 일반 push로 나가도 된다(운영에는 공개 문제가 없는 동안 탭 줄이 보이지 않는다).
 
 ## 8. 비용(서울 ap-northeast-2, 표준 요금, 무료 범위 빼고)
@@ -562,7 +554,7 @@ CSRF 토큰 검사는 언제, 어디서 위조된 요청을 막나요?
 | **늘어나는 합계** | **월 약 $0.01** | **월 약 $1.4**(퀴즈 약 $1.0 + 노트 약 $0.4) |
 
 - 퀴즈·노트는 로그인 사용자만 쓸 수 있어 MAU가 늘 수 있다. Cognito Essentials MAU당 $0.015라 월 1만 명이면 $150(로그인 기능 전체의 요금, 사용자 결정으로 감수).
-- 새 테이블·새 함수·경보를 만들지 않아 고정비는 늘지 않는다. 경로별 요청 제한 설정은 요금이 없다.
+- 새 테이블·새 함수·경보를 만들지 않아 고정비는 늘지 않는다. 요청 제한 설정은 바꾸지 않는다.
 
 ## 9. 성능
 
@@ -628,13 +620,13 @@ CSRF 토큰 검사는 언제, 어디서 위조된 요청을 막나요?
 | 단위(빌드) | `build-index` | 공개 문제만·공개 용어만 내보냄, `version` 계산 |
 | 단위(화면) | 탭 상태(`?tab` 해석·보이는 탭), `grade.ts`·`compare.ts`·보기 섞기(같은 풀이 안에서 고정, ID로 저장) | |
 | 단위(API) | `quiz.ts`·`note.ts`·`progress.ts`·`dynamo.ts` | 검증(413·400·404), 본문 `userId`·`score` 400, 토큰 sub로만 저장, 탈퇴 표시면 403, 퀴즈 덮어쓰기, 노트 `baseRev` 409, 노트 제어 문자·서로게이트·2,000자 초과 400, `list()`가 학습 기록·퀴즈·노트를 나누고 노트 본문을 돌려주지 않음, 정리가 `quiz:`·`note:` 항목도 지움, 로그에 본문 없음, 응답 `nosniff` |
-| 인프라 | `infra/test/api-stack.test.ts` | 라우트 8개 모두 JWT, 경로별 요청 제한, `ProgressFn` 역할 정책 그대로(Query·ConditionCheckItem·PutItem만) |
+| 인프라 | `infra/test/api-stack.test.ts` | 라우트 8개 모두 JWT, 스테이지에 `RouteSettings` 없음·새 라우트와 얽히지 않음(CH-90), `ProgressFn` 역할 정책 그대로(Query·ConditionCheckItem·PutItem만) |
 | E2E `@tabs` | `tests/e2e/tabs.e2e.ts`(T) | 탭 전환, 주소 반영, 뒤로 가기·앞으로, 새로고침 유지, 방향키·Home·End(초점만)·Enter 고르기, 잘못된 `?tab` 값, 설명 탭에서만 차례, 탭을 오가도 재생 단계 유지·숨기면 일시정지, axe 라이트·다크, 390px, 탭이 하나뿐이면 탭 줄 없음 |
 | E2E `@quiz` | `tests/e2e/quiz.e2e.ts`(Q4) | 공개 문제가 있는 용어마다(자동): 문제 수, 비로그인은 문 1만 풀리고 정답·해설이 보이며 나머지는 접근성 트리에 없음. 기능별: 로그인 풀기·제출·저장 본문(보기 ID), 다시 방문, 다시 풀기(누른 순간 저장 요청 없음), 저장 실패·다시 저장, 문제 바뀜, 불러오기 실패, 키보드만으로, 390px, axe, 내 단어장 점수, 완독 무관, 공개 문제가 없는 용어에는 퀴즈 탭 없음 |
 | E2E `@notes` | `tests/e2e/notes.e2e.ts`(N) | 쓰기·입력을 멈추면 저장(입력마다 요청 없음)·새로고침 유지, 비로그인 안내만, **보안**: `<script>alert(1)</script>`·`<img src=x onerror=alert(1)>`·`javascript:` 입력이 글자 그대로 보이고 대화상자·스크립트 실행이 없음, 2,000자 초과 시 저장 안 함, 두 창 충돌 안내, 저장 실패·불러오기 실패(입력 잠금), 노트 있음 점 |
 | smoke:prod | 운영 | 공개 문제가 있는 용어의 `/content/quizzes/<id>.json` 200, 없는 용어는 404. 운영 묶음에 탭 자리 표시 문구 없음 |
 | smoke:progress | 운영 API(사용자 A·B) | `ROUTE_CALLS`에 새 라우트 3개. 토큰 없음 401(세 경로), A 저장 → A만 읽힘·B의 GET에 없음, 본문 `userId` 400, 없는 용어 404, 크기 초과 413, 노트 2,000자 초과 400, 노트 충돌 409, 응답 `nosniff`, 탈퇴 뒤 예전 토큰 PUT 403, 탈퇴·고아 정리 뒤 퀴즈·노트 0건 |
-| check:aws | 운영 설정 | 라우트 8개·모두 JWT, 경로별 요청 제한 값, `ProgressFn` 권한 그대로 |
+| check:aws | 운영 설정 | 라우트 8개·모두 JWT, 경로별 요청 제한 설정 없음(`RouteSettings` 비어 있음), `ProgressFn` 권한 그대로 |
 
 **E2E 시간과 CI shard 영향(추정).** 탭 약 12개(각 약 5초), 퀴즈 약 30개(용어마다 + 기능별), 노트 약 12개로 직렬 약 6분이 는다. CI는 workers 2·5개 shard라 shard마다 약 60~90초 늘어 지금(shard 5.5~10분)에서 7~11.5분이 된다. shard 하나 25분 제한까지 여유가 크므로 shard 수는 바꾸지 않는다. 기존 용어별 axe(`a11y.e2e.ts`)는 테스트 빌드에서 탭 줄이 보이는 화면을 자동으로 함께 검사한다.
 
@@ -663,7 +655,7 @@ CSRF 토큰 검사는 언제, 어디서 위조된 요청을 막나요?
 | **T 탭 구조** | `TermPage`를 머리 카드 + 탭 줄 + 패널로 나누기, `?tab` 해석·push 기록, 탭 보이기 규칙(3.2: 운영은 설명 하나라 탭 줄 없음), 설명 패널 숨기기·재생 일시정지(`Player`의 `active`), 설명 탭에서만 차례, 스크롤 규칙, 개발·테스트 빌드의 자리 표시 탭, `check:bundle` 검사, 기존 E2E 중 구조 때문에 깨지는 것만 고치기, `@tabs` E2E, `ecc:accessibility` | verify·`test:e2e`·`test:e2e:drafts` 종료 코드 0, 홈 묶음 120KB 이하, 라이트·다크·1440·390 화면 확인, 운영 빌드에 탭 줄·자리 표시 없음 |
 | Q1 퀴즈 데이터 형식 | `quizFileSchema`, 검증기 규칙(2.4·2.5, 장면 단계 번호 금지 포함), `quiz-ids.json`·`quiz-overlaps.json`, 빌드 산출물·`index.json`의 `quiz`, CSRF 견본(2.9)을 `draft`로 | verify 통과, 규칙마다 거부 예 단위 테스트, draft 문제가 배포 빌드에 없음 |
 | Q2 문제 작성·검수 | 검수 시트 스크립트, 공개 용어마다 2문제 초안(AI, draft), 사용자 검수 → 검수가 끝난 용어부터 published | 검수 기록(docs/07 "사용자 검수"), 검증 오류 0, 공개 문제가 있는 용어는 2문제 이상 |
-| Q3 서버(퀴즈 + 노트 경로) | `quiz.ts`·`note.ts`(검증·저장·충돌), `dynamo.ts`(`list()` 분리·퀴즈·노트 저장·노트 읽기 Query), `progressHandler` 분기, `respond()`에 `nosniff`, `api-stack.ts` 라우트 3개·경로별 요청 제한, 인프라 테스트, `check-aws.ts`·`smoke-progress.ts` 갱신, `ecc:security-review` | 단위·인프라 테스트 통과, 보안 점검 결과 보고, verify 통과 |
+| Q3 서버(퀴즈 + 노트 경로) | `quiz.ts`·`note.ts`(검증·저장·충돌), `dynamo.ts`(`list()` 분리·퀴즈·노트 저장·노트 읽기 Query), `progressHandler` 분기, `respond()`에 `nosniff`, `api-stack.ts` 라우트 3개(경로별 요청 제한은 CH-90에서 뺌), 인프라 테스트, `check-aws.ts`·`smoke-progress.ts` 갱신, `ecc:security-review` | 단위·인프라 테스트 통과, 보안 점검 결과 보고, verify 통과 |
 | Q4 퀴즈 화면 | 기록 저장소·API(실제·가짜)에 퀴즈·노트 있음, `features/quiz/`(섞기·채점·비교·상태 13가지), 맛보기 가림, 퀴즈 탭 보이기를 `index.json`의 `quiz`로 연결(자리 표시 대신), `ecc:accessibility` | E2E `@quiz` 통과(초안 포함 실행 포함), 화면 확인, 홈 묶음 120KB 이하 |
 | Q5 내 단어장·개인정보 | `/me` 점수(10.4), `/privacy`에 퀴즈 기록·노트 | E2E(내 단어장 점수·문제 바뀜) 통과 |
 | Q6 배포 | 7.3: 로컬 보안 diff·변경 세트 → 사용자 승인 → API(퀴즈·노트 경로) 먼저 → push → CI → (물은 뒤) smoke:progress | CI 성공, smoke:prod·check:aws·smoke:progress(퀴즈·노트 경로 포함) 통과 |
