@@ -510,9 +510,9 @@ CSRF 토큰 검사는 언제, 어디서 위조된 요청을 막나요?
 ### 7.2 CI 관문 판단
 
 - **보안 관문이 멈출 것으로 보이는 항목**(`cdk diff --security-only`에 나올 것):
-  1. `AWS::Lambda::Permission` `ApiPUTapiquiztermIdProgressIntegrationPermission…` — 주체 `apigateway.amazonaws.com`, 작업 `lambda:InvokeFunction`, 대상 `ProgressFn`, 원본 ARN은 `PUT /api/quiz/{termId}` 라우트만
-  2. `AWS::Lambda::Permission` `ApiGETapinotestermIdProgressIntegrationPermission…` — 같은 형식, `GET /api/notes/{termId}`만
-  3. `AWS::Lambda::Permission` `ApiPUTapinotestermIdProgressIntegrationPermission…` — 같은 형식, `PUT /api/notes/{termId}`만
+  1. `AWS::Lambda::Permission` `ApiPUTapiquiztermIdProgressIntegrationPermission…` — 주체 `apigateway.amazonaws.com`, 작업 `lambda:InvokeFunction`, 대상 `ProgressFn`, 원본 ARN은 `arn:aws:execute-api:<리전>:<계정>:<API>/*/*/api/quiz/{termId}`(스테이지·메서드는 와일드카드, 경로는 이 경로만)
+  2. `AWS::Lambda::Permission` `ApiGETapinotestermIdProgressIntegrationPermission…` — 같은 형식, 원본 ARN 경로 `/api/notes/{termId}`(메서드가 와일드카드라 `GET`·`PUT` 권한의 ARN 모양은 같다)
+  3. `AWS::Lambda::Permission` `ApiPUTapinotestermIdProgressIntegrationPermission…` — 같은 형식, 원본 ARN 경로 `/api/notes/{termId}`
   IAM 역할 정책(`AWS::IAM::Policy`)은 변하지 않으므로 이 세 개 외의 권한 확장이 있으면 이상 신호다.
 - **변경 관문은 통과할 것으로 본다:** 추가 6개(라우트 3 + 권한 3)와 제자리 수정 2개(스테이지·`ProgressFn` 코드)뿐이고 삭제·교체가 없다. 단 이름·논리 ID가 바뀌는 리소스가 없다는 것은 변경 세트의 `Replacement` 열로 다시 확인한다.
 - 퀴즈 경로와 노트 경로를 **같은 API 배포 한 번**에 묶어 승인도 한 번만 받는다(사용자 결정). 노트 화면(N)을 나중에 하거나 빼도 노트 서버 경로는 이 배포에 들어간다(쓰이지 않아도 smoke로 확인).
