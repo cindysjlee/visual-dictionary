@@ -1,0 +1,74 @@
+{
+  "termId": "syn-flood",
+  "questions": [
+    {
+      "id": "syn-flood-why-rejected",
+      "rev": 1,
+      "status": "draft",
+      "kind": "mechanism",
+      "basis": "description.how.3",
+      "stem": "SYN 플러드 공격 중에 정상 사용자의 연결 요청이 거절되는 이유는?",
+      "choices": [
+        {
+          "id": "queue-full",
+          "text": "마무리되지 않은 연결이 대기열 칸을 채워 자리가 없어서"
+        },
+        {
+          "id": "server-down",
+          "text": "공격 때문에 서버가 꺼져서 어떤 연결도 받을 수 없어서",
+          "why": "서버가 꺼지는 것이 아니다. 새 연결을 열 수 없게 될 뿐이고, 이미 열린 연결은 계속 쓸 수 있다."
+        },
+        {
+          "id": "line-full",
+          "text": "공격 신호가 통신 회선의 속도를 다 써 버려서",
+          "why": "SYN 하나하나는 가벼운 요청이다. 문제는 회선이 아니라 연결을 적어 두는 대기열 칸이 차는 것이다."
+        },
+        {
+          "id": "password-changed",
+          "text": "공격자가 사용자의 계정 비밀번호를 바꿔 놓아서",
+          "why": "SYN 플러드는 계정이나 비밀번호와 관계없다. 연결을 여는 단계에서 대기열을 채워 접속 자체를 막는다."
+        }
+      ],
+      "answer": "queue-full",
+      "explanation": "공격자는 SYN만 대량으로 보내고 ACK는 보내지 않는다. 서버는 마무리되지 않은 연결을 시간 초과까지 대기열에 적어 두므로 칸이 모두 차고, 정상 사용자의 SYN은 들어갈 자리가 없어 거절된다.",
+      "refs": [
+        "tcp-handshake"
+      ]
+    },
+    {
+      "id": "syn-flood-cookie-pick",
+      "rev": 1,
+      "status": "draft",
+      "kind": "defense",
+      "basis": "defenses.SYN 쿠키",
+      "stem": "대기열이 넘칠 때 연결 정보를 SYN-ACK의 순서 번호에 담아 보내 서버가 대기열 칸을 쓰지 않게 하는 방어는?",
+      "choices": [
+        {
+          "id": "syn-cookie",
+          "text": "SYN 쿠키",
+          "defense": "syn-flood:SYN 쿠키"
+        },
+        {
+          "id": "dai",
+          "text": "동적 ARP 검사",
+          "why": "동적 ARP 검사(DAI)는 스위치가 ARP 응답을 검사해 ARP 스푸핑을 막는 방어다. SYN 플러드와 관계없다.",
+          "defense": "arp-spoofing:DAI (동적 ARP 검사)"
+        },
+        {
+          "id": "dnssec",
+          "text": "DNSSEC",
+          "why": "DNSSEC은 DNS 응답의 서명을 검증해 위조 응답을 막는 방어다. SYN 플러드와 관계없다.",
+          "defense": "dns-spoofing:DNSSEC"
+        },
+        {
+          "id": "csrf-token",
+          "text": "CSRF 토큰",
+          "why": "CSRF 토큰은 위조된 요청을 막는 방어다. 연결 대기열이 넘치는 문제와 관계없다.",
+          "defense": "csrf:CSRF 토큰"
+        }
+      ],
+      "answer": "syn-cookie",
+      "explanation": "SYN 쿠키는 대기열이 넘칠 때 새 SYN에 칸을 쓰지 않고, 연결에 필요한 정보를 SYN-ACK의 시작 순서 번호에 담아 보낸다. 정상 사용자가 ACK를 보내면 그 확인 번호가 서버가 만들 수 있는 값인지 확인하고 그때 연결을 만든다. 위조된 주소는 ACK를 보내지 않아 서버에 남는 것이 없다."
+    }
+  ]
+}

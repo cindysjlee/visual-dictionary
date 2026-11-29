@@ -82,11 +82,15 @@ describe("실제 content/quizzes", () => {
     const all = r.quizzes.flatMap((q) => q.questions);
     const published = all.filter((q) => q.status === "published").map((q) => q.id).sort();
     expect(published).toEqual(["call-stack-own-locals", "call-stack-who-runs", "csrf-token-why", "csrf-trust-cookie", "deadlock-four-conditions", "deadlock-ordering-why", "tcp-handshake-ack-means", "tcp-handshake-three-times", "xss-encoding-pick", "xss-why-runs"]);
-    expect(all.filter((q) => q.status === "draft").map((q) => q.id)).toEqual(["csrf-token-where"]); // 문 3은 검수 전이라 draft 그대로
+    // draft는 장부에 없는 문제뿐이다(공개 때만 장부에 적는다). csrf 문 3과 확대 묶음의 문제들이 검수 전 draft
+    const drafts = all.filter((q) => q.status === "draft").map((q) => q.id);
+    expect(drafts).toContain("csrf-token-where");
+    expect(new Set([...published, ...drafts]).size).toBe(all.length); // 모든 문제는 published 아니면 draft이고 겹치지 않는다
     expect(all.every((q) => q.rev === 1)).toBe(true);
     // 장부는 공개한 문제만(한 번 넣으면 지우지 않음)
     const ledger = JSON.parse(readFileSync(new URL("../content/quiz-ids.json", import.meta.url), "utf8")) as Record<string, string>;
     expect(Object.keys(ledger).sort()).toEqual(published);
+    for (const id of drafts) expect(ledger[id]).toBeUndefined(); // draft는 장부에 없다
     expect(Object.values(ledger).every((v) => v === "active")).toBe(true);
   });
 

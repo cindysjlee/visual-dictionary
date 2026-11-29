@@ -1,0 +1,67 @@
+{
+  "termId": "ssl-stripping",
+  "questions": [
+    {
+      "id": "ssl-stripping-two-legs",
+      "rev": 1,
+      "status": "draft",
+      "kind": "concept",
+      "basis": "description.how.4",
+      "stem": "SSL 스트리핑이 성공했을 때 사용자·공격자·서버 사이의 연결은 어떤 상태인가요?",
+      "choices": [
+        {
+          "id": "http-https",
+          "text": "사용자와 공격자 사이는 HTTP, 공격자와 서버 사이는 HTTPS"
+        },
+        {
+          "id": "both-https",
+          "text": "사용자와 공격자, 공격자와 서버 사이가 모두 HTTPS",
+          "why": "둘 다 HTTPS라면 중간자는 내용을 읽을 수 없다. 사용자 쪽을 HTTP로 벗겨야 비밀번호가 평문으로 닿는다."
+        },
+        {
+          "id": "both-http",
+          "text": "사용자와 공격자, 공격자와 서버 사이가 모두 HTTP",
+          "why": "공격자는 서버와는 HTTPS로 대화한다. 그래서 서버 쪽에서는 정상 로그인으로 보여 알아차리기 어렵다."
+        },
+        {
+          "id": "https-http",
+          "text": "사용자와 공격자 사이는 HTTPS, 공격자와 서버 사이는 HTTP",
+          "why": "방향이 거꾸로다. 사용자 쪽이 HTTP이고 서버 쪽이 HTTPS다. 그래서 사용자가 입력한 비밀번호가 암호화되지 않은 채 공격자에게 닿는다."
+        }
+      ],
+      "answer": "http-https",
+      "explanation": "공격자는 서버와는 정상적으로 HTTPS로 대화하고, 사용자에게는 페이지의 https 링크를 http로 바꿔(벗겨) 넘긴다. 그래서 사용자와 공격자 사이는 HTTP가 되어 사용자가 입력한 비밀번호가 암호화되지 않은 채 공격자에게 닿는다."
+    },
+    {
+      "id": "ssl-stripping-hsts-how",
+      "rev": 1,
+      "status": "draft",
+      "kind": "mechanism",
+      "basis": "defenses.HSTS",
+      "stem": "HSTS 헤더가 SSL 스트리핑을 막는 방식은 무엇인가요?",
+      "choices": [
+        {
+          "id": "self-upgrade",
+          "text": "브라우저가 http 요청 전에 스스로 https로 바꾼다"
+        },
+        {
+          "id": "block-attacker",
+          "text": "서버가 공격자의 IP 주소를 찾아내 그 접속을 차단해 버린다",
+          "why": "HSTS는 서버가 공격자를 찾아내는 방어가 아니다. 헤더를 받은 브라우저가 http 요청 자체를 만들지 않게 한다."
+        },
+        {
+          "id": "encrypt-http",
+          "text": "브라우저가 HTTP 요청의 내용을 따로 암호화해서 서버로 보낸다",
+          "why": "HTTP 요청을 암호화하는 것이 아니라 요청 주소를 https로 바꾸는 것이다. 그래서 중간자가 끼어들 HTTP 요청이 생기지 않는다."
+        },
+        {
+          "id": "first-visit",
+          "text": "사이트에 처음 접속하는 순간에도 헤더 없이 막아 준다",
+          "why": "헤더는 HTTPS로 한 번 접속해야 받으므로 첫 방문은 막지 못한다. 첫 방문까지 막으려면 preload 목록을 쓴다."
+        }
+      ],
+      "answer": "self-upgrade",
+      "explanation": "서버가 HTTPS 응답에 `Strict-Transport-Security` 헤더를 붙이면, 브라우저는 정해진 기간 동안 그 사이트의 http 주소를 요청하기 전에 스스로 https로 바꾼다. 그래서 중간자가 끼어들 HTTP 요청이 생기지 않는다."
+    }
+  ]
+}
