@@ -35,7 +35,7 @@
 | FR-DTL-03 참고 자료 | docs/04 | `TermPage.tsx`, 스키마의 `references` 필수 | 단 `index.test.ts`(스키마), E `explore.e2e.ts`(모든 용어의 제목·주소가 JSON과 같음) | 완료 | |
 | FR-DTL-04 없는 용어 처리 | docs/03 2.4·CLAUDE.md(개발 서버·운영 404 처리) | `TermPage.tsx` → `NotFoundPage.tsx` | E `explore.e2e.ts`(없는 용어·없는 화면 주소: 안내와 목록 버튼), S smoke:prod(응답 코드) | 완료 | |
 | FR-DTL-05 관련 용어 | docs/05 | `TermPage.tsx`(JSON 순서), 콘텐츠 `related` | E `related.e2e.ts` @<id>, 단 `index.test.ts`(자기 참조 거부) | 완료 | |
-| FR-DTL-06 탭 구조 | `11-quiz.md` 3절, docs/05 용어 쪽 탭 | `features/term/TermTabs.tsx` `TermTabList`·`useTermTab()`, `TermPage.tsx`, `TabPreview.tsx`(개발·테스트 전용), `players/Player.tsx` `active` | 단 `TermTabs.test.ts`(보일 탭·주소 해석 6), E `tabs.e2e.ts` @tabs(전환·주소·뒤로·앞으로·새로고침·잘못된 값·방향키·Enter·Space·재생 단계 유지·숨으면 일시정지·숨은 사이 완독 없음·탭 하나일 때·390px·axe 라이트·다크, 11), E `term-head.e2e.ts`(탭 줄 아래 설명), 묶음 검사 `check-bundle.ts`(운영에 자리 표시 없음, 홈에 탭 코드 없음) | 완료 | 운영은 퀴즈·노트 내용이 없어 설명 하나 → 탭 줄 없음(3.2). 퀴즈 탭은 Q4, 노트 탭은 N에서 내용이 생긴다 |
+| FR-DTL-06 탭 구조 | `11-quiz.md` 3절, docs/05 용어 쪽 탭 | `features/term/TermTabs.tsx` `TermTabList`·`useTermTab()`, `TermPage.tsx`, `players/Player.tsx` `active` | 단 `TermTabs.test.ts`(보일 탭·주소 해석 6), E `tabs.e2e.ts` @tabs(전환·주소·뒤로·앞으로·새로고침·잘못된 값·방향키·Enter·Space·재생 단계 유지·숨으면 일시정지·숨은 사이 완독 없음·탭 하나일 때·390px·axe 라이트·다크, 11), E `term-head.e2e.ts`(탭 줄 아래 설명), 묶음 검사 `check-bundle.ts`(홈에 탭·퀴즈·노트 코드 없음, 운영에 노트 끄기 테스트 코드 없음) | 완료 | 운영은 퀴즈·노트 내용이 없어 설명 하나 → 탭 줄 없음(3.2). 퀴즈 탭은 Q4, 노트 탭은 N에서 내용이 생긴다 |
 
 ## 3. 애니메이션(FR-ANI)
 
@@ -87,12 +87,12 @@
 | FR-QZ-09 완독과 분리 | `11-quiz.md` 0·3.2 | `dynamo.ts` `list()` 분리(예정) | 단(퀴즈 항목이 학습 기록에 안 섞임), E @quiz(예정) | **설계** | 구현 전 |
 | FR-QZ-10 문제 변경 대응 | `11-quiz.md` 2.3 | `compare.ts`, `build-index.ts`(version)(예정) | 단 `compare.test.ts`, E @quiz(응답 가로채기)(예정) | **설계** | 구현 전 |
 | FR-QZ-11 문제 검수 | `11-quiz.md` 2.4~2.7 | `validate-content.ts` `loadQuizzes()`, `quiz-ids.json`, `quiz-overlaps.json`, `scripts/quiz-review.ts`(예정, Q2) | 단 `scripts/quiz.test.ts`(규칙별 거부 예), 사(사람 검수)(예정) | 검증기 완료, 첫 묶음 초안(5개 용어 11문제 draft) | 사람 검수·공개는 대기, 검수 시트 스크립트는 아직 |
-| FR-NT-01 노트 쓰기 | `11-quiz.md` 4.1·10.3 | `features/notes/`, `services/api/src/note.ts`(예정) | 단·E @notes·S smoke:progress(예정) | **설계** | 서버는 Q3, 화면은 N |
-| FR-NT-02 일반 텍스트 표시 | `11-quiz.md` 4.4 | `features/notes/`(예정) | 단·E @notes·S smoke:progress(예정) | **설계** | 서버는 Q3, 화면은 N |
-| FR-NT-03 자동 저장 | `11-quiz.md` 4.1 | `features/notes/`(예정) | 단·E @notes·S smoke:progress(예정) | **설계** | 서버는 Q3, 화면은 N |
-| FR-NT-04 두 창 동시 편집 | `11-quiz.md` 4.2·5.4 | `note.ts`, `dynamo.ts`(조건부 쓰기)(예정) | 단·E @notes·S smoke:progress(예정) | **설계** | 서버는 Q3, 화면은 N |
-| FR-NT-05 실패 처리 | `11-quiz.md` 4.3 | `features/notes/`(예정) | 단·E @notes·S smoke:progress(예정) | **설계** | 서버는 Q3, 화면은 N |
-| FR-NT-06 노트 있음 표시 | `11-quiz.md` 4.1·5.3 | `dynamo.ts` `list()`, `progress/store.ts`(예정) | 단·E @notes·S smoke:progress(예정) | **설계** | 서버는 Q3, 화면은 N |
+| FR-NT-01 노트 쓰기 | `11-quiz.md` 4.1·10.3 | `features/notes/{NotePanel.tsx,session.ts}`, `progress/{http,fake}.ts`, `services/api/src/note.ts` | 단 `session.test.ts`·`rules.test.ts`·`http.test.ts`·`fake.test.ts`, E `notes.e2e.ts` @notes(쓰기·저장됨·새로고침 유지·비로그인 안내·390px·axe), S smoke:progress(서버) | 화면 구현·검증 완료(push 대기) | 서버는 Q3(배포됨), 화면은 N(CH-95)
+| FR-NT-02 일반 텍스트 표시 | `11-quiz.md` 4.4 | `NotePanel.tsx`(textarea·React 텍스트만) | 단 `NotePanel.test.tsx`(`<script>` 등이 글자 그대로, 소스에 innerHTML·콘솔·저장소·주소 없음), E @notes 일반 텍스트(대화상자·실행 없음) | 화면 구현·검증 완료(push 대기) | 서버는 Q3(배포됨), 화면은 N(CH-95)
+| FR-NT-03 자동 저장 | `11-quiz.md` 4.1 | `session.ts`(1.5초 뒤 저장·flush·한 번에 하나·마지막 값만), `NotePanel.tsx` | 단 `session.test.ts`(타이밍), E @notes(입력마다 저장 안 함·blur·탭 바꿈·키보드) | 화면 구현·검증 완료(push 대기) | 서버는 Q3(배포됨), 화면은 N(CH-95)
+| FR-NT-04 두 창 동시 편집 | `11-quiz.md` 4.2·5.4 | `session.ts` `takeServer`·`overwrite`, `note.ts`·`dynamo.ts`(조건부 쓰기) | 단 `session.test.ts`(내 글 보존·바꾸기·덮어쓰기·null 충돌), `http/fake.test.ts`(409), E @notes 충돌 2(키보드 포함), S smoke:progress(서버) | 화면 구현·검증 완료(push 대기) | 서버는 Q3(배포됨), 화면은 N(CH-95)
+| FR-NT-05 실패 처리 | `11-quiz.md` 4.3 | `session.ts`(백오프 5·10·20초), `NotePanel.tsx`(실패·로그인 만료·불러오기 실패·떠나기 확인) | 단 `session.test.ts`(429·네트워크·500·401·403), E @notes(저장 실패·429·401·불러오기 실패 잠김·떠나기 확인) | 화면 구현·검증 완료(push 대기) | 서버는 Q3(배포됨), 화면은 N(CH-95)
+| FR-NT-06 노트 있음 표시 | `11-quiz.md` 4.1·5.3 | `progress/store.ts` `noteSaved`·`hasNote`, `TermTabs.tsx`(탭 점), `MePage.tsx`(노트 링크), `dynamo.ts` `list()` | 단 `fake.test.ts`(표시만·빈 노트 제외), E @notes(점·내 단어장 링크) | 화면 구현·검증 완료(push 대기) | 서버는 Q3(배포됨), 화면은 N(CH-95)
 | FR-NT-07 입력 제한·접근 제어 | `11-quiz.md` 5.5~5.7·6.1 | `note.ts`, `handlers.ts` `respond()`, `api-stack.ts`(스테이지 기본 요청 제한만)(예정) | 단·E @notes·S smoke:progress(예정) | **설계** | 서버는 Q3, 화면은 N |
 | FR-NT-08 탈퇴 시 삭제 | `11-quiz.md` 5.8 | `cleanup.ts`(변경 없음, `note:` 항목도 지움)(예정) | 단·E @notes·S smoke:progress(예정) | **설계** | 서버는 Q3, 화면은 N |
 

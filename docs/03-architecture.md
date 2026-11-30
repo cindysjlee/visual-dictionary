@@ -123,7 +123,7 @@ S3, S4가 S6을 사용하는 부분은 로그인한 경우에만 동작하는 �
 | 설명 틀 화면(부분 이름표·한 줄 정의·각주 단어·각주 목록) | `features/term/Explanation.tsx` `Explanation`, `features/term/Footnotes.tsx` `FootnoteWord`(풀이 상자)·`FootnoteLink`(공개 용어 링크)·`FootnoteList` |
 | 본문 표시 문법(==형광펜==·`코드`) 파싱·그리기 | `packages/content-schema/src/marks.ts` `parseMarks()`, `plainText()`(검증은 `termSchema`), 화면 `features/dictionary/Marked.tsx` `Marked` |
 | "¶ n단계" → 그 방어 모드의 n단계로 | `TermPage.tsx` `showDefense()`, `players/Player.tsx` `jump`(`PlayerJump`) |
-| 용어 쪽 탭(설명·퀴즈·노트, 주소 `?tab=`, 수동 활성화 tablist, 보일 탭 규칙) | `features/term/TermTabs.tsx` `availableTabs()`·`parseTab()`·`useTermTab()`·`TermTabList`, 화면 배치 `TermPage.tsx`(머리 카드 + 패널, 설명 패널은 숨기기만), 숨으면 일시정지 `players/Player.tsx`의 `active`, 개발·테스트 빌드 전용 자리 표시 `TabPreview.tsx`(운영 묶음에 없음, `scripts/check-bundle.ts`), 스타일 `styles/dictionary.css` `.la-term-tabs`·`.la-term-panel` |
+| 용어 쪽 탭(설명·퀴즈·노트, 주소 `?tab=`, 수동 활성화 tablist, 보일 탭 규칙) | `features/term/TermTabs.tsx` `availableTabs()`·`parseTab()`·`useTermTab()`·`TermTabList`, 화면 배치 `TermPage.tsx`(머리 카드 + 패널, 설명 패널은 숨기기만), 숨으면 일시정지 `players/Player.tsx`의 `active`, 노트 화면 `features/notes/`(`NotePanel.tsx`·`session.ts`·`rules.ts`, 노트 탭을 처음 고를 때만 받는 조각, `scripts/check-bundle.ts`), 스타일 `styles/dictionary.css` `.la-term-tabs`·`.la-term-panel` |
 
 **S4 플레이어 (공통)**
 
