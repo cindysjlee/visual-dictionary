@@ -1500,21 +1500,15 @@ body {
   }
 }
 
-/* 개발·테스트 빌드 전용 자리 표시(운영 묶음에 없음) */
-.la-term-tabwip p {
-  margin: var(--sp-2) 0 0;
-  color: var(--la-ink-sub);
-}
-
-.la-term-tabwip-badge {
-  margin-left: var(--sp-2);
-  padding: 2px 8px;
-  border: 1px dashed var(--la-ink-sub);
-  border-radius: 999px;
-  color: var(--la-ink-sub);
-  font-size: var(--fs-xs);
-  font-weight: 600;
-  vertical-align: middle;
+/* 내용이 있는 탭의 작은 점(노트가 있을 때). 글자색을 따라 고른 탭(어두운 글자)·안 고른 탭 모두 대비가 유지된다. 의미는 화면 읽기용 글자("있음")로도 전한다 */
+.la-term-tab-dot {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
 }
 
 /* 제목 줄(CH-67): 제목 블록(제목·원어·분야) | 오른쪽 큰 完 도장 + 날짜 + 완독 취소. 도장은 제목과 원어 두 줄 높이(넓은 화면 92px, 약 -6도).
@@ -2947,4 +2941,166 @@ body {
   color: var(--la-ink-sub);
   font-size: var(--fs-xs);
   white-space: nowrap;
+}
+
+/* ── 노트 탭(docs/11 10.3, N): 퀴즈 카드와 같은 종이색 카드 안의 큰 입력 칸 + 글자 수 + 저장 상태. 새 색 없이 기존 토큰만.
+   경고(저장 실패·충돌·상한 초과)는 점선 테두리 + 글자로 알린다(색만으로 구분하지 않는다) ── */
+.la-note {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+
+.la-note h2 {
+  margin: 0;
+}
+
+.la-note-sub,
+.la-note-count,
+.la-note-state {
+  margin: 0;
+  color: var(--la-ink-sub);
+  font-size: var(--fs-sm);
+}
+
+.la-note-input {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 220px;
+  padding: var(--sp-3) var(--sp-4);
+  border: 1.5px solid var(--la-card-line);
+  border-radius: 12px;
+  background: var(--la-card);
+  color: var(--la-ink);
+  font: inherit;
+  font-size: var(--fs-base);
+  line-height: 1.7;
+  white-space: pre-wrap; /* 줄바꿈만 살린다: 글은 항상 일반 텍스트 */
+  resize: vertical;
+}
+
+.la-note-input:focus-visible,
+.la-note-server:focus-visible {
+  outline: 2px solid var(--la-ink);
+  outline-offset: 2px;
+}
+
+.la-note-input[aria-invalid="true"] {
+  border-color: var(--la-attack);
+  border-style: dashed;
+}
+
+.la-note-input:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.la-note-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--sp-2) var(--sp-4);
+}
+
+.la-note-count.is-over {
+  color: var(--la-ink);
+  font-weight: 700;
+}
+
+.la-note-state.is-failed,
+.la-note-state.is-signin,
+.la-note-state.is-withdrawn,
+.la-note-state.is-conflict,
+.la-note-state.is-invalid {
+  padding: var(--sp-2) var(--sp-3);
+  border: 1.5px dashed var(--la-attack);
+  border-radius: 10px;
+  color: var(--la-ink);
+}
+
+.la-note-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-3);
+  margin: 0;
+}
+
+.la-note-actions .la-btn {
+  min-height: 44px;
+}
+
+.la-note-conflict {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  padding: var(--sp-3) var(--sp-4);
+  border: 1.5px dashed var(--la-attack);
+  border-radius: 12px;
+}
+
+.la-note-conflict p {
+  margin: 0;
+}
+
+.la-note-server {
+  max-height: 9em;
+  overflow: auto;
+  padding: var(--sp-2) var(--sp-3);
+  border: 1px solid var(--la-card-line);
+  border-radius: 10px;
+  background: var(--la-paper-deep);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.la-note-empty {
+  color: var(--la-ink-sub);
+}
+
+/* 비로그인 안내(퀴즈 맛보기 잠금과 같은 말투) */
+.la-note-lock {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-5) var(--sp-4);
+  border: 1.5px dashed var(--la-rule);
+  border-radius: 12px;
+  text-align: center;
+}
+
+.la-note-lock p {
+  margin: 0;
+  font-weight: 700;
+}
+
+.la-note-lock .la-note-actions {
+  justify-content: center;
+}
+
+/* 내 단어장: 노트가 있는 용어의 작은 "노트" 링크(퀴즈 점수 표지와 같은 모양, 누를 수 있어 높이를 24px 이상으로) */
+.la-note-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  margin-left: var(--sp-2);
+  padding: 1px 8px;
+  border: 1px solid var(--la-rule);
+  border-radius: 6px;
+  color: var(--la-ink-sub);
+  font-size: var(--fs-xs);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.la-note-link:hover {
+  color: var(--la-ink);
+  border-color: var(--la-ink-sub);
+}
+
+.la-note-link:focus-visible {
+  outline: 2px solid var(--la-ink);
+  outline-offset: 2px;
 }

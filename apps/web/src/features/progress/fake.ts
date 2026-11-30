@@ -2,8 +2,11 @@
 // localStorage "fake-progress-fail"이 "1"이면 모든 요청이 실패한다(API 장애에도 재생은 그대로인지 E2E로 확인, NFR-02).
 // 퀴즈 저장(putQuiz)만 실패시키려면 "fake-quiz-fail"에 상태 코드("401"·"403"·"429"·"500"·"offline")를 둔다(E2E가 오류 화면을 만든다, docs/11 10.2).
 // 퀴즈 기록은 "fake-quiz" 키(이메일 → 용어 → 기록)에 둔다: E2E가 옛 버전 기록을 미리 넣어 "문제가 바뀐 경우"를 만든다
+// 노트는 "fake-notes" 키(이메일 → 용어 → {text, rev, updatedAt})에 둔다. E2E가 이 값의 rev를 올려 "다른 창에서 바뀐" 충돌(409)을 만든다.
+// 노트 저장(putNote)만 실패시키려면 "fake-note-fail"에, 노트 불러오기(getNote)만 실패시키려면 "fake-note-load-fail"에 상태 코드("401"·"403"·"429"·"500"·"offline")를 둔다
 import { auth } from "../auth/store.ts";
-import { ProgressError, type ProgressApi, type ProgressRecord, type QuizRecord } from "./api.ts";
+import { checkNote } from "../notes/rules.ts";
+import { ProgressError, type NoteDoc, type ProgressApi, type ProgressRecord, type QuizRecord } from "./api.ts";
 
 const KEY = "fake-progress";
 const VIEWS = "fake-activity";
@@ -11,6 +14,19 @@ type Views = Record<string, Record<string, string>>; // 이메일 → 용어 →
 type Store = Record<string, Record<string, ProgressRecord>>;
 const QUIZ = "fake-quiz";
 type Quizzes = Record<string, Record<string, QuizRecord>>;
+const NOTES = "fake-notes";
+type Notes = Record<string, Record<string, NoteDoc>>;
+const readNotes = (): Notes => JSON.parse(localStorage.getItem(NOTES) ?? "{}") as Notes;
+const TERM_FORMAT = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+/** 흉내 낸 오류 값("401"·"403"·"429"·"500"·"offline") → 실제 서버 응답과 같은 오류 이름 */
+function forcedFailure(value: string | null): ProgressError | null {
+  if (!value) return null;
+  if (value === "offline") return new ProgressError("ProgressFailed");
+  if (value === "401") return new ProgressError("NotSignedIn", 401);
+  if (value === "403") return new ProgressError("Withdrawn", 403);
+  if (value === "429") return new ProgressError("RateLimited", 429);
+  return new ProgressError("ProgressFailed", Number(value) || 500);
+}
 const readQuizzes = (): Quizzes => JSON.parse(localStorage.getItem(QUIZ) ?? "{}") as Quizzes;
 const read = (): Store => JSON.parse(localStorage.getItem(KEY) ?? "{}") as Store;
 const write = (s: Store) => localStorage.setItem(KEY, JSON.stringify(s));
@@ -42,7 +58,36 @@ const validSubmission = (termId: string, b: { version?: unknown; answers?: unkno
 export const fakeProgressApi: ProgressApi = {
   async list() {
     const email = await user();
-    return { records: Object.values(read()[email] ?? {}), quizzes: Object.values(readQuizzes()[email] ?? {}), notes: [] };
+    // 노트는 본문 없이 "있음" 표시만(빈 노트는 뺀다), 서버와 같다
+    const notes = Object.entries(readNotes()[email] ?? {})
+      .filter(([, n]) => n.text !== "")
+      .map(([termId, n]) => ({ termId, updatedAt: n.updatedAt }));
+    return { records: Object.values(read()[email] ?? {}), quizzes: Object.values(readQuizzes()[email] ?? {}), notes };
+  },
+  async getNote(termId) {
+    const email = await user();
+    const failure = forcedFailure(localStorage.getItem("fake-note-load-fail"));
+    if (failure) throw failure;
+    if (termId.length > 64 || !TERM_FORMAT.test(termId)) throw new ProgressError("ProgressFailed", 404);
+    return readNotes()[email]?.[termId] ?? null;
+  },
+  async putNote(termId, text, baseRev) {
+    const email = await user();
+    const failure = forcedFailure(localStorage.getItem("fake-note-fail"));
+    if (failure) throw failure;
+    // 실제 서버(docs/11 5.5)와 같은 순서: 용어 ID 형식(404) → 본문 12KB(413) → 본문 형식(400) → 글 규칙(400) → baseRev 조건(409)
+    if (termId.length > 64 || !TERM_FORMAT.test(termId)) throw new ProgressError("ProgressFailed", 404);
+    if (new TextEncoder().encode(JSON.stringify({ text, baseRev })).length > 12 * 1024) throw new ProgressError("ProgressFailed", 413);
+    if (typeof text !== "string" || !Number.isInteger(baseRev) || baseRev < 0 || baseRev > 1_000_000) throw new ProgressError("ProgressFailed", 400);
+    if (checkNote(text)) throw new ProgressError("ProgressFailed", 400);
+    const all = readNotes();
+    const current = all[email]?.[termId];
+    // 조건부 쓰기: 새 노트(baseRev 0)는 항목이 없을 때만, 고치는 노트는 항목이 있고 rev가 같을 때만
+    if (baseRev === 0 ? current : current?.rev !== baseRev) throw new ProgressError("Conflict", 409, current ?? null);
+    const normalized = text.replace(/\r\n?/g, "\n");
+    const saved: NoteDoc = { text: normalized, rev: (current?.rev ?? 0) + 1, updatedAt: new Date().toISOString() };
+    localStorage.setItem(NOTES, JSON.stringify({ ...all, [email]: { ...all[email], [termId]: saved } }));
+    return { rev: saved.rev, updatedAt: saved.updatedAt, length: [...normalized].length };
   },
   async putQuiz(termId, body) {
     const email = await user();
@@ -74,6 +119,9 @@ export const fakeProgressApi: ProgressApi = {
     const quizzes = readQuizzes();
     delete quizzes[email];
     localStorage.setItem(QUIZ, JSON.stringify(quizzes));
+    const notes = readNotes();
+    delete notes[email];
+    localStorage.setItem(NOTES, JSON.stringify(notes));
     const views = JSON.parse(localStorage.getItem(VIEWS) ?? "{}") as Views;
     delete views[email];
     localStorage.setItem(VIEWS, JSON.stringify(views));

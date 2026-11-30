@@ -13,6 +13,7 @@ import { Field as FieldMark, groupByCategory, Ledger } from "../dictionary/Dicti
 import { bookmarkIds } from "./bookmarks.ts";
 import { daysAgoLabel, recentTerms } from "./recent.ts";
 import { isRead, progress, readAt, useProgress, useRecent } from "./store.ts";
+import { notesEnabled } from "../term/TermTabs.tsx";
 import { Seal, sealLabel } from "../dictionary/Seal.tsx";
 
 /** 퀴즈를 푼 용어 줄 끝의 작은 점수(docs/11 10.4). 푼 적 없으면 아무것도 그리지 않는다. 기록의 version이 지금 문제와 다르면 "문제 바뀜" */
@@ -32,8 +33,8 @@ function QuizMark({ entry, record }: { entry: IndexEntry; record: QuizRecord | u
   );
 }
 
-/** 분야별로 묶은 표제어 목록. 다 읽은 쪽(at이 있으면)은 작은 完 도장, 기록은 있지만 안 읽은 표제어에는 책갈피 */
-function WordList({ id, title, terms, at, bookmarked, empty, quizzes }: { id: string; title: string; terms: IndexEntry[]; at?: (id: string) => string | undefined; bookmarked: ReadonlySet<string>; empty: ReactNode; quizzes: Readonly<Record<string, QuizRecord>> }) {
+/** 분야별로 묶은 표제어 목록. 다 읽은 쪽(at이 있으면)은 작은 完 도장, 기록은 있지만 안 읽은 표제어에는 책갈피, 노트가 있으면 노트 링크 */
+function WordList({ id, title, terms, at, bookmarked, empty, quizzes, notes }: { id: string; title: string; terms: IndexEntry[]; at?: (id: string) => string | undefined; bookmarked: ReadonlySet<string>; empty: ReactNode; quizzes: Readonly<Record<string, QuizRecord>>; notes: Readonly<Record<string, string>> }) {
   const groups = groupByCategory(terms);
   return (
     <section className="la-words" aria-labelledby={id}>
@@ -63,6 +64,11 @@ function WordList({ id, title, terms, at, bookmarked, empty, quizzes }: { id: st
                       </span>
                     )}
                     <QuizMark entry={t} record={quizzes[t.id]} />
+                    {notesEnabled() && t.id in notes && (
+                      <Link className="la-note-link" to={`/terms/${t.id}?tab=note`}>
+                        노트<span className="visually-hidden"> 열기: {t.name}</span>
+                      </Link>
+                    )}
                     {bookmarked.has(t.id) && (
                       <span className="la-resume">
                         책갈피<span className="visually-hidden">: 이어 볼 용어</span>
@@ -327,6 +333,7 @@ export default function MePage() {
             at={(id) => readAt(state, id)}
             bookmarked={new Set()}
             quizzes={state.quizzes}
+            notes={state.notes}
             empty={
               <>
                 아직 완독한 용어가 없다. 그림을 끝까지 보면 完 도장이 찍힌다.
@@ -339,7 +346,7 @@ export default function MePage() {
               </>
             }
           />
-          <WordList id="me-unread" title="아직 안 읽은 용어" terms={terms.filter((t) => !lined.has(t.id))} bookmarked={bookmarked} quizzes={state.quizzes} empty="모든 용어에 完 도장을 찍었다." />
+          <WordList id="me-unread" title="아직 안 읽은 용어" terms={terms.filter((t) => !lined.has(t.id))} bookmarked={bookmarked} quizzes={state.quizzes} notes={state.notes} empty="모든 용어에 完 도장을 찍었다." />
         </div>
       )}
 

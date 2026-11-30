@@ -1,18 +1,38 @@
 // 용어 쪽 탭 상태(FR-DTL-06, docs/11 3.2·3.3): 보일 탭과 주소 값 해석
-import { describe, expect, it } from "vitest";
-import { availableTabs, NOTES_ENABLED, parseTab } from "./TermTabs.tsx";
+import { afterEach, describe, expect, it } from "vitest";
+import { availableTabs, NOTES_ENABLED, notesEnabled, parseTab } from "./TermTabs.tsx";
 
-describe("availableTabs", () => {
-  it("운영(자리 표시 없음)에서 퀴즈 문제가 없고 노트를 아직 공개하지 않았으면 설명 하나뿐(탭 줄 없음)", () => {
-    expect(NOTES_ENABLED).toBe(false);
-    expect(availableTabs({ hasQuiz: false, preview: false })).toEqual(["explain"]);
+const hook = globalThis as { __noNotes?: boolean };
+
+describe("availableTabs: 노트 공개 스위치(notes)와 퀴즈 문제 유무(hasQuiz)로 정해진다", () => {
+  it("노트가 꺼져 있고 퀴즈 문제도 없으면 설명 하나뿐(탭 줄 없음)", () => {
+    expect(availableTabs({ hasQuiz: false, notes: false })).toEqual(["explain"]);
   });
-  it("퀴즈 문제가 있으면 퀴즈 탭이 생긴다", () => {
-    expect(availableTabs({ hasQuiz: true, preview: false })).toEqual(["explain", "quiz"]);
+  it("노트가 꺼져 있고 퀴즈 문제가 있으면 설명·퀴즈(노트 탭 없음)", () => {
+    expect(availableTabs({ hasQuiz: true, notes: false })).toEqual(["explain", "quiz"]);
   });
-  it("개발·테스트 빌드의 자리 표시는 노트만 더한다(퀴즈는 문제가 있어야 나온다)", () => {
-    expect(availableTabs({ hasQuiz: false, preview: true })).toEqual(["explain", "note"]);
-    expect(availableTabs({ hasQuiz: true, preview: true })).toEqual(["explain", "quiz", "note"]);
+  it("노트가 켜져 있으면 문제가 없는 용어도 설명·노트, 문제가 있으면 설명·퀴즈·노트", () => {
+    expect(availableTabs({ hasQuiz: false, notes: true })).toEqual(["explain", "note"]);
+    expect(availableTabs({ hasQuiz: true, notes: true })).toEqual(["explain", "quiz", "note"]);
+  });
+});
+
+describe("공개 스위치(NOTES_ENABLED)와 화면의 연동", () => {
+  afterEach(() => {
+    delete hook.__noNotes;
+  });
+
+  it("스위치가 켜져 있어 운영 빌드에 노트 탭이 나온다: 탭 규칙에 스위치 값이 그대로 들어간다", () => {
+    expect(NOTES_ENABLED).toBe(true);
+    expect(notesEnabled()).toBe(NOTES_ENABLED);
+    expect(availableTabs({ hasQuiz: true, notes: notesEnabled() })).toContain("note");
+  });
+
+  it("테스트 빌드는 __noNotes로 '노트가 꺼진 운영'을 만들 수 있고, 그러면 노트 탭이 사라진다(개인정보 문구도 같은 notesEnabled()를 따른다)", () => {
+    hook.__noNotes = true; // vitest의 MODE는 "test"라 이 테스트용 조건이 살아 있다(운영 빌드에서는 빌드가 지운다: check:bundle)
+    expect(notesEnabled()).toBe(false);
+    expect(availableTabs({ hasQuiz: true, notes: notesEnabled() })).toEqual(["explain", "quiz"]);
+    expect(availableTabs({ hasQuiz: false, notes: notesEnabled() })).toEqual(["explain"]);
   });
 });
 

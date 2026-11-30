@@ -11,8 +11,12 @@ export type QuizAnswer = { q: string; rev: number; choice: string; correct: bool
 export type QuizRecord = { termId: string; version: string; score: number; total: number; submittedAt: string; answers: QuizAnswer[] };
 /** PUT /api/quiz/{termId} 요청 본문. 이 밖의 필드(userId·score 등)는 서버가 400으로 거부한다 */
 export type QuizSubmission = { version: string; answers: QuizAnswer[] };
-/** 노트가 있다는 표시만(본문은 노트 탭을 열 때 받는다, N 단계) */
+/** 노트가 있다는 표시만(본문은 노트 탭을 열 때 받는다). 빈 노트는 표시가 없다 */
 export type NoteMark = { termId: string; updatedAt: string };
+/** 서버의 노트 하나(GET /api/notes/{termId}, 409의 서버 쪽 노트). rev는 저장할 때마다 1씩 늘어난다 */
+export type NoteDoc = { text: string; rev: number; updatedAt: string };
+/** PUT /api/notes/{termId} 응답(본문은 돌려주지 않는다) */
+export type NoteSaved = { rev: number; updatedAt: string; length: number };
 /** GET /api/progress 응답. 옛 서버는 quizzes·notes가 없을 수 있어 빈 목록으로 본다 */
 export type ProgressSnapshot = { records: ProgressRecord[]; quizzes: QuizRecord[]; notes: NoteMark[] };
 
@@ -20,6 +24,10 @@ export interface ProgressApi {
   list(): Promise<ProgressSnapshot>;
   /** 퀴즈 결과 저장(덮어씀). 응답은 서버가 정한 값이 든 기록 */
   putQuiz(termId: string, body: QuizSubmission): Promise<QuizRecord>;
+  /** 내 노트 하나(없으면 null). 탈퇴한 계정은 Withdrawn */
+  getNote(termId: string): Promise<NoteDoc | null>;
+  /** 노트 저장: baseRev는 내가 마지막으로 받은 rev(새 노트는 0). 서버의 지금 rev와 다르면 Conflict(error.conflict에 서버의 노트) */
+  putNote(termId: string, text: string, baseRev: number): Promise<NoteSaved>;
   put(termId: string, read: boolean, source: ReadSource): Promise<void>;
   /** 회원 탈퇴(계정과 기록 삭제, FR-AUTH-06) */
   withdraw(): Promise<void>;
@@ -28,15 +36,18 @@ export interface ProgressApi {
   recordView(termId: string): Promise<void>;
 }
 
-/** 기록 API 오류. name: NotSignedIn(토큰 없음), Withdrawn(탈퇴한 계정, 403), RateLimited(429 요청 제한), ProgressFailed(그 밖) */
+/** 기록 API 오류. name: NotSignedIn(토큰 없음), Withdrawn(탈퇴한 계정, 403), RateLimited(429 요청 제한), Conflict(노트 409), ProgressFailed(그 밖) */
 export class ProgressError extends Error {
   /** ReauthRequired: 탈퇴 API가 거부함(재확인한 지 5분이 지남) */
-  override readonly name: "NotSignedIn" | "Withdrawn" | "ReauthRequired" | "RateLimited" | "ProgressFailed";
+  override readonly name: "NotSignedIn" | "Withdrawn" | "ReauthRequired" | "RateLimited" | "Conflict" | "ProgressFailed";
   readonly status: number;
-  constructor(name: ProgressError["name"], status = 0) {
-    super(name);
+  /** Conflict일 때 서버의 지금 노트(서버에 노트가 없으면 null) */
+  readonly conflict: NoteDoc | null;
+  constructor(name: ProgressError["name"], status = 0, conflict: NoteDoc | null = null) {
+    super(name); // 메시지는 이름뿐이다: 노트 본문이 오류 메시지·로그로 새지 않게
     this.name = name;
     this.status = status;
+    this.conflict = conflict;
   }
 }
 

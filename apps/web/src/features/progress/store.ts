@@ -10,7 +10,7 @@ export type ProgressState =
   | { status: "anon" }
   | { status: "loading" }
   | { status: "error" }
-  | { status: "ready"; records: Readonly<Record<string, ProgressEntry>>; quizzes: Readonly<Record<string, QuizRecord>> };
+  | { status: "ready"; records: Readonly<Record<string, ProgressEntry>>; quizzes: Readonly<Record<string, QuizRecord>>; notes: Readonly<Record<string, string>> }; // notes: 노트가 있는 용어 → 수정 시각(본문은 없다)
 
 let state: ProgressState = { status: "anon" };
 let owner: string | null = null; // 지금 기록의 주인(이메일). 다른 사용자로 바뀌면 다시 불러온다
@@ -55,6 +55,7 @@ async function load(email: string) {
       status: "ready",
       records: Object.fromEntries(list.records.map((r) => [r.termId, { read: r.read, source: r.source, at: r.updatedAt }])),
       quizzes: Object.fromEntries(list.quizzes.map((q) => [q.termId, q])),
+      notes: Object.fromEntries(list.notes.map((n) => [n.termId, n.updatedAt])),
     });
   } catch {
     if (owner === email) set({ status: "error" });
@@ -91,6 +92,8 @@ export const useProgress = () =>
 
 /** 이 용어의 지난 퀴즈 기록(없거나 아직 못 받았으면 undefined) */
 export const quizOf = (s: ProgressState, termId: string): QuizRecord | undefined => (s.status === "ready" ? s.quizzes[termId] : undefined);
+/** 이 용어에 노트가 있는지(내용이 있는 노트. 못 받았으면 false) */
+export const hasNote = (s: ProgressState, termId: string) => s.status === "ready" && termId in s.notes;
 export const isRead = (s: ProgressState, termId: string) => s.status === "ready" && s.records[termId]?.read === true;
 /** 다 읽은 날(ISO). 안 읽었거나 기록이 없으면 undefined */
 export const readAt = (s: ProgressState, termId: string) => (isRead(s, termId) && s.status === "ready" ? s.records[termId]?.at : undefined);
@@ -104,14 +107,20 @@ export const progress = {
   async setRead(termId: string, read: boolean, source: ReadSource) {
     if (state.status !== "ready") throw new Error("not-ready");
     const before = state.records;
-    const quizzes = state.quizzes;
-    set({ status: "ready", records: { ...before, [termId]: { read, source, at: new Date().toISOString() } }, quizzes }); // 서버 updatedAt과 같은 뜻(저장 시각)
+    const { quizzes, notes } = state;
+    set({ status: "ready", records: { ...before, [termId]: { read, source, at: new Date().toISOString() } }, quizzes, notes }); // 서버 updatedAt과 같은 뜻(저장 시각)
     try {
       await (await progressApi()).put(termId, read, source);
     } catch (e) {
-      if (state.status === "ready") set({ status: "ready", records: before, quizzes: state.quizzes });
+      if (state.status === "ready") set({ ...state, records: before });
       throw e;
     }
+  },
+  /** 노트를 저장했음(서버가 받은 뒤): "노트 있음" 표시를 맞춘다. 내용을 다 지웠으면(빈 노트) 표시가 빠진다. 기록을 아직 못 받았으면 건너뛴다 */
+  noteSaved(termId: string, nonEmpty: boolean, updatedAt: string) {
+    if (state.status !== "ready") return;
+    const { [termId]: _gone, ...rest } = state.notes;
+    set({ ...state, notes: nonEmpty ? { ...rest, [termId]: updatedAt } : rest });
   },
   /**
    * 퀴즈 결과 저장(docs/11 5.3): 서버가 성공하면 그 기록으로 바꾼다. 실패하면 상태는 그대로(지난 기록이 남는다)이고 오류를 던진다.

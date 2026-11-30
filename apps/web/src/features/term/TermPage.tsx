@@ -12,16 +12,15 @@ import { entryMeta, Field, SeeAlso } from "../dictionary/Dictionary.tsx";
 import { Marked } from "../dictionary/Marked.tsx";
 import { StampNote, TitleStamp, useStudy } from "../progress/StudyMark.tsx";
 import { Explanation } from "./Explanation.tsx";
-import { progress } from "../progress/store.ts";
+import { hasNote, progress, useProgress } from "../progress/store.ts";
 import type { PlayerJump } from "../../players/Player.tsx"; // 타입만이라 묶음에 들어가지 않는다
-import { PAGE_TURN_MS, TAB_WAIT_MS, availableTabs, panelId, previewTabs, tabId, TermTabList, useTermTab, type TabId } from "./TermTabs.tsx";
+import { PAGE_TURN_MS, TAB_WAIT_MS, availableTabs, notesEnabled, panelId, tabId, TermTabList, useTermTab, type TabId } from "./TermTabs.tsx";
 
 // 플레이어(Motion 포함)는 상세 페이지에서만 받는다. 홈 묶음을 가볍게 유지
 const Player = lazy(() => import("../../players/Player.tsx"));
-// 내용이 아직 없는 탭의 자리 표시: 개발·테스트 빌드에서만 받는다. 운영 빌드에서는 이 줄이 null이 되어 파일 자체가 묶음에 없다(check:bundle)
-// 퀴즈 탭(Q4): 퀴즈 탭을 처음 고를 때만 받는다(문제 파일도 그때). 홈 묶음에 없다
+// 퀴즈·노트 탭: 각 탭을 처음 고를 때만 받는다(퀴즈는 문제 파일도 그때). 홈 묶음에 없다(check:bundle)
 const QuizPanel = lazy(() => import("../quiz/QuizPanel.tsx"));
-const TabPreview = import.meta.env.MODE !== "production" ? lazy(() => import("./TabPreview.tsx")) : null;
+const NotePanel = lazy(() => import("../notes/NotePanel.tsx"));
 
 /** 참고 자료의 출처 이름(주소의 도메인으로) */
 export function sourceOf(url: string) {
@@ -83,9 +82,11 @@ function TermDetail({ term }: { term: BuiltTerm }) {
   const study = useStudy(term.id); // 플레이어가 마지막 단계에 도착하면 도장이 자동으로 찍힌다
   const { hash } = useLocation();
   const navType = useNavigationType();
-  // 탭(FR-DTL-06, docs/11 3절): 퀴즈 탭은 index.json의 quiz(내보낼 문제가 있음)로 정한다. 운영은 공개 문제가 있는 용어만, 노트는 아직 없어 설명 하나면 탭 줄 없음
+  // 탭(FR-DTL-06, docs/11 3절): 퀴즈 탭은 index.json의 quiz(내보낼 문제가 있음)로 정한다(공개 문제가 있는 용어만). 노트 탭은 공개 스위치(NOTES_ENABLED)가 켜졌을 때 모든 용어에 있다
   const hasQuiz = index.state === "ok" && !!index.data.find((t) => t.id === term.id)?.quiz;
-  const tabs = useMemo(() => availableTabs({ hasQuiz, preview: previewTabs() }), [hasQuiz]);
+  const notes = notesEnabled();
+  const tabs = useMemo(() => availableTabs({ hasQuiz, notes }), [hasQuiz, notes]);
+  const noteDot = hasNote(useProgress(), term.id) ? (["note"] as const) : []; // 노트에 내용이 있으면 탭 이름 옆 점
   const { tab, select, requested } = useTermTab(tabs);
   const many = tabs.length > 1;
   // 주소가 아직 없는 탭(퀴즈)을 불렀고 index.json을 기다리는 중이면 설명을 그리지 않고 자리만 보인다(설명이 잠깐 보였다 바뀌는 깜빡임 방지).
@@ -191,7 +192,7 @@ function TermDetail({ term }: { term: BuiltTerm }) {
               </div>
               <TitleStamp study={study} />
             </div>
-            {many && !waiting && <TermTabList tabs={tabs} current={tab} onSelect={select} />}
+            {many && !waiting && <TermTabList tabs={tabs} current={tab} onSelect={select} marked={noteDot} />}
           </div>
 
           <div className="la-term-pages">
@@ -271,13 +272,13 @@ function TermDetail({ term }: { term: BuiltTerm }) {
             {related.length > 0 && <SeeAlso list={related} className="la-see la-term-see related" />}
           </div>
 
-          {/* 퀴즈·노트 탭: 내용은 Q4·N에서 들어온다. 지금은 개발·테스트 빌드에서만 자리 표시(운영은 탭 자체가 없다) */}
+          {/* 퀴즈·노트 탭: 처음 고를 때 그리고, 그 뒤로는 숨기기만 한다(쓰던 노트·푸는 퀴즈가 탭을 바꿔도 남는다) */}
           {tabs
             .filter((t) => t !== "explain" && opened.current.has(t))
             .map((t) => (
               <div key={t} className="la-term-panel" {...panel(t)}>
                 <Suspense fallback={null}>
-                  {t === "quiz" ? <QuizPanel termId={term.id} /> : TabPreview && <TabPreview tab={t} />}
+                  {t === "quiz" ? <QuizPanel termId={term.id} /> : <NotePanel termId={term.id} termName={term.name} active={tab === "note"} />}
                 </Suspense>
               </div>
             ))}
