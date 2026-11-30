@@ -1,4 +1,5 @@
-// 용어 쪽 탭 E2E(@tabs, FR-DTL-06, docs/11 3절): 설명 / 퀴즈 / 노트. 퀴즈 탭은 문제가 있는 용어에만(csrf는 quiz-fixture.ts로 문제가 있게 한다), 노트 탭은 테스트 빌드에서 "준비 중" 자리 표시로 보인다(운영 빌드에는 없음: check:bundle).
+// 용어 쪽 탭 E2E(@tabs, FR-DTL-06, docs/11 3절): 설명 / 퀴즈 / 노트. 퀴즈 탭은 문제가 있는 용어에만(csrf는 quiz-fixture.ts로 문제가 있게 한다), 노트 탭은 공개 스위치(NOTES_ENABLED)가 켜져 있어 모든 용어에 있다.
+// 노트가 꺼진 운영 모양은 __noNotes(테스트 빌드 전용, 운영 빌드에는 없음: check:bundle)로 만든다.
 // 전환·주소 반영·뒤로 가기·새로고침·방향키(초점만)·Enter/Space 고르기·잘못된 값·차례·재생 유지와 일시정지·숨은 사이 완독 없음·탭이 하나일 때·390px·axe
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
@@ -10,7 +11,7 @@ test.beforeEach(async ({ page }, info) => {
   if (!info.title.includes("책장 넘김")) await page.addInitScript(() => Object.assign(globalThis, { __noPageTurn: true }));
   // csrf에 퀴즈 문제가 있는 것처럼(퀴즈 탭이 보이게). 탭이 설명 하나뿐인 운영 모양 테스트만 빼고
   // 운영 모양 테스트는 실제 index.json 그대로(라우트 없음), 하나뿐이면 테스트는 퀴즈를 지운 index.json, 나머지는 csrf에 퀴즈 3문제가 있는 index.json
-  if (info.title.startsWith("운영 모양:")) return; // 제목이 "운영 모양:"으로 시작하는 테스트만(옛 "하나뿐이면(운영 모양)" 테스트와 구분)
+  if (info.title.startsWith("운영 모양")) return; // 제목이 "운영 모양"으로 시작하는 테스트만(실제 index.json 그대로)
   await (info.title.includes("하나뿐이면") ? removeQuiz(page) : installQuiz(page));
 });
 const translucent = (bg: string) => bg.includes("/") || bg.includes("rgba"); // 알파가 있는 색인지
@@ -180,15 +181,14 @@ test("숨은 사이에는 재생이 끝나지 않아 완독이 찍히지 않고,
   await expect.poll(stored, { timeout: 60_000 }).toMatchObject({ read: true, source: "completed" });
 });
 
-test("탭이 설명 하나뿐이면(운영 모양) 탭 줄·탭 역할이 없고, ?tab=quiz도 설명이다", tag, async ({ page }) => {
-  await page.addInitScript(() => Object.assign(globalThis, { __noTabPreview: true }));
+test("탭이 설명 하나뿐이면(퀴즈 문제 없음 + 노트 꺼짐) 탭 줄·탭 역할이 없고, ?tab=quiz도 설명이다", tag, async ({ page }) => {
+  await page.addInitScript(() => Object.assign(globalThis, { __noNotes: true }));
   const indexLoaded = page.waitForResponse((r) => r.url().endsWith("/content/index.json"));
   await page.goto(`/terms/${ID}?tab=quiz`);
   await indexLoaded;
   await expect(page.locator("#term-def")).toBeVisible();
   await expect(page.getByRole("tablist")).toHaveCount(0);
   await expect(page.locator('[role="tabpanel"]')).toHaveCount(0);
-  await expect(page.locator("[data-tab-preview]")).toHaveCount(0);
   await expect(toc(page)).toBeVisible();
   // 머리 카드와 설명 카드가 이어 붙어 제목 바로 아래 설명이 온다(예전과 같은 간격)
   const gap = await page.evaluate(() => document.querySelector("#term-def .la-explain")!.getBoundingClientRect().top - document.querySelector(".la-term-title")!.getBoundingClientRect().bottom);
@@ -351,37 +351,61 @@ test("일반 주소와 ?tab=note는 기다리지 않는다(자리 표시가 없�
   await expect(page.locator("[data-waiting]")).toHaveCount(0);
 });
 
-// 운영 빌드의 탭 규칙(docs/11 3.2): 자리 표시를 끄면(운영 빌드와 같은 조건: previewTabs() false) 퀴즈 탭은 실제 index.json에 공개 문제가 있는 용어에만 보이고,
-// 노트 탭은 NOTES_ENABLED가 꺼져 있어 어디에도 없으며, 문제가 없는 용어에는 탭 줄 자체가 없다
-test("운영 모양: 공개 문제가 있는 용어에만 퀴즈 탭, 노트 탭은 어디에도 없고, 문제 없는 용어는 탭 줄이 없다", tag, async ({ page, request }) => {
-  await page.addInitScript(() => Object.assign(globalThis, { __noTabPreview: true }));
+// 운영 빌드의 탭 규칙(docs/11 3.2): 퀴즈 탭은 실제 index.json에 공개 문제가 있는 용어에만 보이고, 노트 탭은 공개 스위치(NOTES_ENABLED)가 켜져 있어 모든 용어에 있다.
+// 문제가 없는 용어에는 설명·노트 두 탭이 보인다. 공개 빌드에는 공개 용어가 모두 문제가 있어(문제 없는 priority-inversion은 draft 용어라 공개 index에 없다)
+// 한 용어의 quiz만 index에서 뺀 것으로 두고 문제 없는 용어의 탭 구성을 본다(초안 포함 실행에서는 실제 priority-inversion을 쓴다)
+async function splitByQuiz(page: Page, request: { get: (url: string) => Promise<{ json: () => Promise<unknown> }> }) {
   const index = (await (await request.get("/content/index.json")).json()) as { id: string; quiz?: { count: number } }[];
   let withQuiz = index.filter((t) => t.quiz).map((t) => t.id);
   let without = index.filter((t) => !t.quiz).map((t) => t.id);
   expect(withQuiz.length).toBeGreaterThan(0); // 공개 문제가 있는 용어 전부(지금은 공개 용어 20개)
   if (without.length === 0) {
-    // 공개 빌드에는 공개 용어가 모두 퀴즈가 있다(문제 없는 priority-inversion은 draft 용어라 공개 index에 없다, 초안 포함 실행에서는 이 분기를 타지 않는다).
-    // 그래서 한 용어의 quiz만 index에서 뺀 것으로 두고 "문제 없는 용어는 탭 줄이 없다"를 본다
     const id = withQuiz[0]!;
     await removeQuizOf(page, id);
     withQuiz = withQuiz.filter((x) => x !== id);
     without = [id];
   }
   expect(without.length).toBeGreaterThan(0);
+  return { withQuiz, without };
+}
+
+test("운영 모양(노트 켜짐): 문제가 있는 용어는 설명·퀴즈·노트, 문제가 없는 용어는 설명·노트 탭이 보인다", tag, async ({ page, request }) => {
+  const { withQuiz, without } = await splitByQuiz(page, request);
+  for (const id of withQuiz) {
+    await page.goto(`/terms/${id}`);
+    await expect(page.getByRole("tab")).toHaveText(["설명", "퀴즈", "노트"]);
+    await expect(page.getByRole("tab", { name: "설명" })).toHaveAttribute("aria-selected", "true");
+    await page.goto(`/terms/${id}?tab=note`); // 주소로 바로 노트 탭
+    await expect(page.getByRole("tab", { name: "노트" })).toHaveAttribute("aria-selected", "true");
+    await expect(page.locator("#term-panel-note")).toBeVisible();
+    await expect(page.locator("#term-panel-note").getByRole("heading", { name: "내 노트" })).toBeVisible();
+  }
+  for (const id of without.slice(0, 4)) {
+    await page.goto(`/terms/${id}`);
+    await expect(page.getByRole("tab")).toHaveText(["설명", "노트"]); // 퀴즈 탭만 없다
+    await page.goto(`/terms/${id}?tab=quiz`); // 없는 탭을 주소로 불러도 설명
+    await expect(page.locator("#term-def")).toBeVisible();
+    await expect(page.getByRole("tab", { name: "설명" })).toHaveAttribute("aria-selected", "true");
+    await page.goto(`/terms/${id}?tab=note`);
+    await expect(page.locator("#term-panel-note")).toBeVisible();
+  }
+});
+
+test("운영 모양(노트 꺼짐): 노트 탭은 어디에도 없고(?tab=note도 설명), 문제 없는 용어는 탭 줄이 없다", tag, async ({ page, request }) => {
+  await page.addInitScript(() => Object.assign(globalThis, { __noNotes: true }));
+  const { withQuiz, without } = await splitByQuiz(page, request);
   for (const id of withQuiz) {
     await page.goto(`/terms/${id}`);
     await expect(page.getByRole("tab")).toHaveText(["설명", "퀴즈"]); // 노트 탭 없음
-    await expect(page.getByRole("tab", { name: "노트" })).toHaveCount(0);
-    await page.goto(`/terms/${id}?tab=note`); // 없는 탭을 주소로 불러도 설명
+    await page.goto(`/terms/${id}?tab=note`);
     await expect(page.locator("#term-def")).toBeVisible();
     await expect(page.getByRole("tab", { name: "설명" })).toHaveAttribute("aria-selected", "true");
-    await expect(page.locator("[data-tab-preview]")).toHaveCount(0);
+    await expect(page.locator("#term-panel-note")).toHaveCount(0);
   }
   for (const id of without.slice(0, 4)) {
     await page.goto(`/terms/${id}?tab=quiz`);
     await expect(page.locator("#term-def")).toBeVisible();
     await expect(page.getByRole("tablist")).toHaveCount(0); // 설명 하나뿐이면 탭 줄이 없다
     await expect(page.locator('[role="tabpanel"]')).toHaveCount(0);
-    await expect(page.locator("[data-tab-preview]")).toHaveCount(0);
   }
 });
