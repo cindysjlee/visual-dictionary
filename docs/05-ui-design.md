@@ -285,3 +285,10 @@
 - 누르는 영역은 44px 이상. 아이콘만 있는 버튼에는 `aria-label`을 단다. 탭·토글은 `aria-pressed`를 쓴다. 단, 누르면 글자가 바뀌는 버튼(완독 취소 ↔ 다시 찍기)은 글자가 상태를 알리므로 `aria-pressed`를 쓰지 않는다.
 - 자막 영역은 `aria-live="polite"`.
 - `backdrop-filter`를 지원하지 않는 브라우저에서는 유리 바탕의 투명도를 높여(라이트 0.85, 다크 0.6) 글자가 읽히게 한다(`@supports not (backdrop-filter: blur(1px))`).
+
+### 공유 미리보기·오류 안내·앱 아이콘 (2026-12-01, CH-96)
+
+- **링크 미리보기:** `index.html`의 og·twitter 메타(제목·설명·이미지 1200×630·`summary_large_image`)와 직접 그린 `og-image.png`(원본 `docs/design/og-image.svg`, 생성 `scripts/build-share.ts`: 로고 윤곽선 + "공격은 어떻게 진행되고, 방어는 어디서 막힐까?" + 공격 → 방어 → 서버 흐름도, 공격은 어두운 면·방어는 밝은 파랑 면으로 명도로도 구분). 외부 이미지는 쓰지 않는다. **한계:** 정적 호스팅이라 모든 주소가 같은 HTML을 받고 크롤러는 JS를 돌리지 않으므로, 어느 주소를 붙여도 미리보기는 사이트 소개 하나다(용어별 미리보기는 용어마다 HTML을 따로 내보내야 하고 CloudFront 함수·배포 구성을 바꿔야 한다). `og:url`은 일부러 두지 않는다.
+- **쪽별 탭 제목·설명:** `pageMeta.ts`의 `usePageMeta`가 화면이 열려 있는 동안만 `document.title`·description·og·twitter 값을 덮고 떠나면 되돌린다. 용어는 "이름 — 사이트 제목"과 한 줄 요약(`summary`), 색인·내 단어장·계정 화면은 제목 표(`titleOf`), 404·오류 안내는 자기 제목.
+- **404·오류 안내:** 404(`NotFoundPage`)는 원인을 단정하지 않는 한 줄 + [용어 목록으로] [소개 보기]. 서버·네트워크·화면 오류(`ErrorNotice`, 용어 파일·목록 파일 불러오기 실패와 경로 오류 경계 `RouteError`)는 "연결이 불안정하거나 일시적인 문제일 수 있어요" + [다시 시도] [용어 목록으로]. 오류 내용은 화면에 쓰지 않는다.
+- **앱 아이콘:** 파비콘(svg·ico)·`apple-touch-icon`(180)에 더해 `manifest.json`(홈 화면 추가: 이름·시작 주소·`icon-192.png`·`icon-512.png`, 종이 바탕 + ¶)과 `theme-color`(라이트·다크). 가장자리가 잘릴 수 있는 maskable 아이콘은 만들지 않았다.

@@ -147,7 +147,7 @@
 | FR-DEP-01 | 프론트엔드 호스팅 | 빌드 결과물을 비공개 S3 버킷에 저장하고, CloudFront를 통해서만 HTTPS로 제공한다. | 필수 |
 | FR-DEP-02 | SPA 라우팅 지원 | 상세 페이지 URL에서 새로고침하거나 직접 접근해도 정상 표시되도록, 확장자가 없는 화면 주소 요청은 `index.html`로 응답한다. 없는 파일(확장자가 있는 주소)은 404를 그대로 돌려주고, `/api/*`는 API로 보낸다. | 필수 |
 | FR-DEP-03 | 학습 진행 API | 학습 기록 조회·저장·삭제를 위한 API를 제공한다. 모든 요청은 로그인 토큰을 검증한 뒤 처리한다. | 필수 |
-| FR-DEP-04 | 보안 응답 헤더 | CloudFront 응답 헤더 정책으로 CSP, HSTS, X-Frame-Options, X-Content-Type-Options를 적용한다. CSP는 인증 서비스와 API 도메인만 연결 대상으로 허용한다. | 필수 |
+| FR-DEP-04 | 보안 응답 헤더 | CloudFront 응답 헤더 정책으로 CSP, HSTS, X-Frame-Options, X-Content-Type-Options, Referrer-Policy(strict-origin-when-cross-origin)를 적용한다. CSP는 인증 서비스와 API 도메인만 연결 대상으로 허용한다. | 필수 |
 | FR-DEP-05 | 자동 배포 | main 브랜치에 반영되면 검증(콘텐츠·단위 테스트·빌드)과 E2E를 거쳐, 권한 확장(보안 관문)이나 리소스 삭제·교체(변경 관문)가 없을 때만 인프라와 화면을 자동 배포한다. 관문에 걸리면 멈추고 사람이 승인한 뒤 배포한다. | 선택 |
 
 ---
