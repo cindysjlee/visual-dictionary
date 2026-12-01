@@ -26,7 +26,7 @@ const og = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" vi
   <text x="64" y="298" font-size="64" font-weight="800" fill="${C.ink}">공격은 어떻게 진행되고,</text>
   <text x="64" y="378" font-size="64" font-weight="800" fill="${C.ink}">방어는 어디서 막힐까?</text>
   <text x="64" y="436" font-size="27" font-weight="500" fill="${C.sub}">XSS·CSRF 같은 보안 공격과 콜 스택·데드락 같은 CS 개념을</text>
-  <text x="64" y="474" font-size="27" font-weight="500" fill="${C.sub}">단계별 3D 애니메이션으로 보여 주는 학습용 사전</text>
+  <text x="64" y="474" font-size="27" font-weight="500" fill="${C.sub}">단계별 그림으로 보고, 용어마다 3D 장면으로 돌려 보는 학습용 사전</text>
   <g font-size="26" font-weight="700" text-anchor="middle">
     <rect x="64" y="510" width="168" height="60" rx="12" fill="${C.attack}"/>
     <text x="148" y="548" fill="#ffffff">공격자</text>

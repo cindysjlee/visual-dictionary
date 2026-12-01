@@ -116,7 +116,24 @@ body {
 .la-spread {
   display: grid;
   grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+  /* 넓은 화면: 왼쪽 위 표제어·입구 버튼, 왼쪽 아래 풀이, 오른쪽 그림 1. 좁은 화면(아래 미디어 쿼리)에서는 표제어·입구 → 그림 1 → 풀이 */
+  grid-template-areas:
+    "entry fig"
+    "sense fig";
+  grid-template-rows: auto 1fr;
   gap: var(--la-gap);
+}
+
+.la-spread > .la-entry {
+  grid-area: entry;
+}
+
+.la-spread > .la-fig {
+  grid-area: fig;
+}
+
+.la-spread > .la-sense-block {
+  grid-area: sense;
 }
 
 .la-headword {
@@ -152,6 +169,13 @@ body {
   font-weight: 700;
   line-height: var(--lh-snug);
   letter-spacing: -0.015em;
+  word-break: keep-all; /* 한글 낱말 가운데서 줄을 바꾸지 않는다 */
+  text-wrap: balance;
+}
+
+/* "보안·CS"처럼 가운뎃점으로 이은 말은 줄바꿈으로 갈라지지 않게 */
+.la-nobr {
+  white-space: nowrap;
 }
 
 .la-pos {
@@ -202,6 +226,15 @@ body {
   flex-wrap: wrap;
   gap: var(--sp-3);
   margin: var(--sp-6) 0 0;
+}
+
+/* 표제어 풀이(「명사」 ①②③): 입구·그림 뒤에 놓인다 */
+.la-sense-block {
+  min-width: 0;
+}
+
+.la-sense-block .la-pos {
+  margin-top: 0;
 }
 
 .la-btn {
@@ -256,6 +289,12 @@ body {
   margin: var(--sp-3) 0 0;
   font-size: var(--fs-sm);
   color: var(--la-ink-sub);
+}
+
+.la-signup-note a {
+  color: var(--la-ink);
+  font-weight: 700;
+  text-underline-offset: 3px;
 }
 
 .la-note {
@@ -876,6 +915,14 @@ body {
     grid-template-columns: minmax(0, 1fr);
   }
 
+  .la-spread {
+    grid-template-areas:
+      "entry"
+      "fig"
+      "sense";
+    grid-template-rows: auto;
+  }
+
   .la-fig {
     border-left: 0;
     padding-left: 0;
@@ -892,25 +939,28 @@ body {
   }
 }
 
-/* 좁은 화면: 첫 화면에 글만 보이지 않게 버튼을 부제 바로 아래로 올린다 */
+/* 좁은 화면의 첫 화면: 표제어 → 입구 버튼 → 그림 1(데모)이 최소한의 스크롤로 보이게 한다.
+   머리 줄의 "시각화 사전"(상단바 로고·표제어와 세 번 반복)과 표제어 수(입구 아래 안내에 있다)는 숨기고 찾아보기만 남긴다 */
 @media (max-width: 600px) {
-  .la-entry {
-    display: flex;
-    flex-direction: column;
+  .la-runhead-landing .la-runhead-name,
+  .la-runhead-landing .la-guide {
+    display: none;
+  }
+
+  .la-runhead-landing {
+    margin-top: var(--sp-3);
+  }
+
+  .la-runhead-landing .la-lookup {
+    grid-row: 1;
   }
 
   .la-actions {
-    order: 1;
-    margin-top: var(--sp-5);
+    margin-top: var(--sp-4);
   }
 
-  .la-signup-note {
-    order: 2;
-  }
-
-  .la-pos,
-  .la-senses {
-    order: 3;
+  .la-gloss {
+    font-size: var(--fs-lg);
   }
 }
 
