@@ -1,0 +1,15 @@
+{
+  "name": "보안·CS 개념 시각화 사전",
+  "short_name": "시각화 사전",
+  "description": "보안 공격과 CS 개념을 단계별 3D 애니메이션으로 보여 주는 학습용 사전",
+  "lang": "ko",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f2f4f7",
+  "theme_color": "#f2f4f7",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

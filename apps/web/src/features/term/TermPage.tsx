@@ -5,6 +5,8 @@ import { Link, useLocation, useNavigationType, useParams } from "react-router";
 import type { BuiltTerm, IndexEntry } from "@app/content-schema";
 import { defenseCounts } from "@app/content-schema/scene";
 import NotFoundPage from "../../NotFoundPage.tsx";
+import { ErrorNotice } from "../../ErrorNotice.tsx";
+import { usePageMeta } from "../../pageMeta.ts";
 import { useJson } from "../../useJson.ts";
 import { Suspense, lazy, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useAuth } from "../auth/store.ts";
@@ -75,6 +77,7 @@ function Toc({ items }: { items: { id: string; label: string }[] }) {
 
 function TermDetail({ term }: { term: BuiltTerm }) {
   const index = useJson<IndexEntry[]>("/content/index.json");
+  usePageMeta(term.name, term.summary); // 탭 제목·설명(용어 이름과 한 줄 요약)
   // JSON에 적은 순서대로, 배포된(published, 목록에 있는) 용어만 링크한다
   const related = index.state === "ok" ? term.related.flatMap((id) => index.data.find((t) => t.id === id) ?? []) : [];
   const isSecurity = term.category === "web-security";
@@ -313,7 +316,7 @@ export default function TermPage() {
 
   if (load.state === "loading") return <TermSkeleton />;
   if (load.state === "notfound") return <NotFoundPage message="찾는 용어가 없습니다." />;
-  if (load.state === "error") return <p role="alert">용어를 불러오지 못했습니다. 잠시 후 새로고침해 주세요.</p>;
+  if (load.state === "error") return <ErrorNotice title="용어를 불러오지 못했습니다." />;
   // key: 다른 용어로 바뀌면 재생 상태·완독 안내 같은 이 쪽의 상태를 처음부터 다시 시작한다(캐시된 용어는 "불러오는 중"을 거치지 않는다)
   return <TermDetail key={load.data.id} term={load.data} />;
 }

@@ -5,6 +5,7 @@ import { auth, startAuth, useAuth } from "./features/auth/store.ts";
 import { startProgress } from "./features/progress/store.ts";
 import { MoonIcon, SunIcon } from "./icons.tsx";
 import { Logo } from "./logo/Logo.tsx";
+import { titleOf, usePageMeta } from "./pageMeta.ts";
 import { applyTheme, readStoredTheme, storeTheme, systemDarkQuery, type Theme } from "./theme.ts";
 
 function ThemeToggle() {
@@ -77,6 +78,7 @@ export default function Layout() {
   const user = useAuth();
   const { pathname } = useLocation();
   const landing = pathname === "/";
+  usePageMeta(titleOf(pathname)); // 정해진 화면의 탭 제목(용어 상세·404는 그 화면이 정한다)
   // 첫 화면을 그린 뒤 저장된 로그인 상태를 읽는다(인증 구현은 이때 따로 받는다). 랜딩(/)에서는 받지 않고, 다른 화면으로 가면 그때 시작한다
   useEffect(() => {
     if (landing) return;

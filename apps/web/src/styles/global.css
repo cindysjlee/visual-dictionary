@@ -596,6 +596,14 @@ button:disabled {
   gap: 18px;
 }
 
+/* 안내 화면(404·오류)의 버튼 줄: 좁은 화면에서는 줄바꿈 */
+.notice-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+}
+
 /* ---------- 플레이어 (PlayerShell, 3D 무대, 2D 대체 화면) ---------- */
 .player-meta {
   display: flex;

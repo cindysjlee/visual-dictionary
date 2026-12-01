@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { Link, useLocation, useSearchParams } from "react-router";
 import type { Category, IndexEntry, LearningPath } from "@app/content-schema";
 import { CATEGORY_LABELS } from "@app/content-schema/labels";
+import { ErrorNotice } from "../../ErrorNotice.tsx";
 import { useJson } from "../../useJson.ts";
 import { loginPath } from "../auth/safeNext.ts";
 import { useAuth } from "../auth/store.ts";
@@ -83,7 +84,7 @@ export default function HomePage() {
   const resumeId = state.status === "ready" ? bookmarkIds(state.records, recent).find((id) => byId.has(id)) : undefined;
 
   if (load.state === "loading" || pathsLoad.state === "loading") return <p className="la-loading">불러오는 중…</p>;
-  if (!terms) return <p role="alert">용어 목록을 불러오지 못했습니다. 잠시 후 새로고침해 주세요.</p>;
+  if (!terms) return <ErrorNotice title="용어 목록을 불러오지 못했습니다." />;
 
   const sync = (q: string, c: Category | "all") => {
     const next = new URLSearchParams();
