@@ -51,6 +51,19 @@ export const SunIcon = () => (
   </Icon>
 );
 
+/** 상단바 로그인·로그아웃(좁은 화면에서 글자 대신). 이름은 버튼 안의 글자(시각적으로만 숨김)가 준다 */
+export const LoginIcon = () => (
+  <Icon viewBox="0 0 20 20">
+    <path d="M8 3h6a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H8M3 10h9M9 6.5l3.5 3.5L9 13.5" {...stroke} />
+  </Icon>
+);
+
+export const LogoutIcon = () => (
+  <Icon viewBox="0 0 20 20">
+    <path d="M12 3H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h6M8 10h9M14 6.5l3.5 3.5-3.5 3.5" {...stroke} />
+  </Icon>
+);
+
 export const PrevIcon = () => (
   <Icon viewBox="0 0 18 18">
     <path d="M11 4L6 9l5 5" {...stroke} strokeWidth={2} />

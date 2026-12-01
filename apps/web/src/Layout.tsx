@@ -3,7 +3,7 @@ import { Link, NavLink, Outlet, ScrollRestoration, useLocation } from "react-rou
 import { loginPath } from "./features/auth/safeNext.ts";
 import { auth, startAuth, useAuth } from "./features/auth/store.ts";
 import { startProgress } from "./features/progress/store.ts";
-import { MoonIcon, SunIcon } from "./icons.tsx";
+import { LoginIcon, LogoutIcon, MoonIcon, SunIcon } from "./icons.tsx";
 import { Logo } from "./logo/Logo.tsx";
 import { titleOf, usePageMeta } from "./pageMeta.ts";
 import { applyTheme, readStoredTheme, storeTheme, systemDarkQuery, type Theme } from "./theme.ts";
@@ -59,8 +59,12 @@ function AccountBar() {
         <span className="account-email" title={state.email}>
           {state.email}
         </span>
-        <button type="button" className="btn btn-sm" onClick={signOut} disabled={busy}>
-          로그아웃
+        {/* 좁은 화면(639px 이하)에서는 글자를 시각적으로만 숨기고 아이콘 크기로 줄인다. 버튼 이름("로그아웃")은 그대로 */}
+        <button type="button" className="btn btn-sm btn-tool" onClick={signOut} disabled={busy}>
+          <span className="btn-label">로그아웃</span>
+          <span className="btn-icon">
+            <LogoutIcon />
+          </span>
         </button>
       </div>
     );
@@ -68,8 +72,11 @@ function AccountBar() {
   // 계정 화면에서는 돌아갈 곳을 다시 붙이지 않는다(로그인 → 로그인 고리 방지)
   const to = pathname.startsWith("/auth/") ? "/auth/login" : loginPath(pathname + search);
   return (
-    <Link to={to} className="btn btn-sm">
-      로그인
+    <Link to={to} className="btn btn-sm btn-tool">
+      <span className="btn-label">로그인</span>
+      <span className="btn-icon">
+        <LoginIcon />
+      </span>
     </Link>
   );
 }
@@ -97,7 +104,7 @@ export default function Layout() {
             <Logo variant="icon" />
             <span className="visually-hidden">시각화 사전</span>
           </Link>
-          <nav className="topbar-nav" aria-label="주 메뉴">
+          <nav className={user.status === "user" ? "topbar-nav is-user" : "topbar-nav"} aria-label="주 메뉴">
             <NavLink to="/terms" end>
               색인
             </NavLink>

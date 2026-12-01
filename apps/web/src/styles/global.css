@@ -105,7 +105,7 @@ button {
 /* 상단바 = 사전의 쪽 머리: 괘선 한 줄 위의 책 이름과 차례 */
 .topbar {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap; /* 어느 폭에서도 한 줄: 좁으면 이메일을 줄이고, 그래도 모자라면 메뉴가 안에서 가로로 넘어간다(아래 .topbar-nav) */
   align-items: center;
   gap: 18px;
   padding: 6px 0;
@@ -116,6 +116,7 @@ button {
 }
 
 .logo {
+  flex: none;
   display: inline-flex;
   align-items: center;
   gap: 10px;
@@ -174,18 +175,36 @@ button {
 
 .topbar-nav {
   display: flex;
+  flex: 0 0.05 auto; /* 모자라면 계정 영역(위 .account-bar, 8배)이 먼저 줄고 메뉴는 거의 안 줄어든다. 그래도 모자란 만큼만 메뉴가 줄어든다 */
+  min-width: 88px; /* 글꼴을 크게 키워 모자랄 때도 메뉴 자리는 남기고, 넘치는 만큼은 안에서 가로로 넘긴다(쪽 전체가 넘치지 않게) */
   gap: 2px;
   font-size: 14px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+}
+
+.topbar-nav::-webkit-scrollbar {
+  display: none;
 }
 
 .topbar-nav a {
   display: inline-flex;
+  flex: none;
   align-items: center;
+  justify-content: center;
+  min-width: var(--tap-min);
   min-height: var(--tap-min);
   padding: 0 12px;
+  white-space: nowrap;
   border-radius: 0;
   color: var(--text-sub);
   text-decoration: none;
+}
+
+/* 메뉴가 안에서 넘길 수 있는 영역이라 포커스 윤곽이 바깥으로 나가면 잘린다: 안쪽에 그린다 */
+.topbar-nav a:focus-visible {
+  outline-offset: -3px;
 }
 
 /* 지금 쪽: 형광펜 밑줄(낮에는 글자 아래 절반, 밤에는 글자 아래 굵은 밑줄. 밑줄은 글자 뒤에 칠해진다) */
@@ -219,7 +238,8 @@ button {
 }
 
 .spacer {
-  flex: 1 1 auto;
+  flex: 1 1 0;
+  min-width: 0;
 }
 
 .icon-btn {
@@ -902,12 +922,25 @@ button:disabled {
 
 .account-bar {
   display: flex;
+  flex: 0 8 auto; /* 폭이 모자라면 메뉴보다 먼저 줄어든다(안에서는 이메일이 줄임표로 줄고 버튼은 그대로) */
   align-items: center;
   gap: 10px;
   min-width: 0;
 }
 
+/* 로그인·로그아웃 버튼: 넓은 화면은 글자, 좁은 화면(아래 미디어 쿼리)은 아이콘. 줄어들거나 글자가 꺾이지 않는다(모자란 폭은 이메일·메뉴가 먼저 줄인다) */
+.btn-tool {
+  flex: none;
+  white-space: nowrap;
+}
+
+.btn-tool .btn-icon {
+  display: none;
+}
+
 .account-email {
+  flex: 0 8 220px; /* 모자라면 메뉴보다 먼저(8배 빠르게) 줄어든다 */
+  min-width: 0; /* 긴 이메일은 줄임표로 줄어 다른 버튼을 밀어내지 않는다 */
   max-width: 220px;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1065,15 +1098,53 @@ button:disabled {
     display: none;
   }
 
-  /* 휴대폰 폭: 로고·메뉴·로그인(아웃)·테마 버튼이 한 줄에 들어가게 간격을 줄인다 */
+  /* 휴대폰 폭: 로고·메뉴·로그인(아웃)·테마 버튼이 한 줄에 들어가게 간격을 줄이고, 도구 버튼(로그인·로그아웃)은 글자 없이 44px 아이콘으로 줄인다 */
   .topbar {
     gap: 8px;
-    padding-left: 12px;
+    padding-left: 4px;
   }
 
-  .topbar-nav a,
-  .topbar .btn-sm {
-    padding: 0 10px;
+  .topbar-nav a {
+    padding: 0 8px;
+  }
+
+  .topbar .btn-tool {
+    width: var(--tap-min);
+    min-width: var(--tap-min);
+    padding: 0;
+  }
+
+  /* 글자는 화면 읽기 프로그램용 이름으로만 남긴다(.visually-hidden과 같은 방식) */
+  .topbar .btn-tool .btn-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  .topbar .btn-tool .btn-icon {
+    display: inline-flex;
+  }
+
+  .account-slot {
+    width: var(--tap-min);
+  }
+}
+
+/* 아주 좁은 폭(320~479px): 간격을 더 줄이고, 로그인한 상태에서는 머리 메뉴의 "소개"를 뺀다(바닥글에 있다). 이름이 긴 "내 단어장"이 들어가야 한 줄이 유지된다 */
+@media (max-width: 479px) {
+  .topbar {
+    gap: 4px;
+    padding-left: 0;
+  }
+}
+
+@media (max-width: 359px) {
+  .topbar-nav.is-user a[href="/about"] {
+    display: none;
   }
 }
 
