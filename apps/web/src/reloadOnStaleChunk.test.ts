@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { shouldReload } from "./reloadOnStaleChunk.ts";
+import { isStaleChunkError, shouldReload } from "./reloadOnStaleChunk.ts";
 
 const memory = () => {
   const m = new Map<string, string>();
@@ -22,5 +22,14 @@ describe("옛 청크 새로고침 1회 제한", () => {
     expect(shouldReload(setThrows, 1)).toBe(false);
     const ignored = { getItem: () => null, setItem: () => {} };
     expect(shouldReload(ignored, 1)).toBe(false);
+  });
+});
+
+describe("새로고침 대상 오류", () => {
+  it("옛 청크·네트워크 오류는 새로고침, 인증 설정을 못 읽은 AuthUnavailable은 새로고침하지 않는다(안내 화면이 보인다)", () => {
+    expect(isStaleChunkError(new TypeError("Failed to fetch dynamically imported module: /assets/Player-abc.js"))).toBe(true);
+    expect(isStaleChunkError(new Error("Unable to preload CSS for /assets/x.css"))).toBe(true);
+    expect(isStaleChunkError(undefined)).toBe(true);
+    expect(isStaleChunkError(Object.assign(new Error("AuthUnavailable"), { name: "AuthUnavailable" }))).toBe(false);
   });
 });

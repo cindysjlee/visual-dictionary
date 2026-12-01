@@ -15,8 +15,15 @@ export function shouldReload(storage: Pick<Storage, "getItem" | "setItem"> | und
   }
 }
 
+/**
+ * 새로고침으로 풀리는 오류인가. Vite는 동적 import 안에서 던져진 모든 오류에도 vite:preloadError를 보낸다.
+ * 인증 구현을 받다가 /config.json을 못 읽어 난 AuthUnavailable은 옛 청크 문제가 아니라(새로고침해도 같다, 화면이 안내를 보인다) 새로고침하지 않는다
+ */
+export const isStaleChunkError = (payload: unknown) => !(payload instanceof Error && payload.name === "AuthUnavailable");
+
 export function installStaleChunkReload() {
   window.addEventListener("vite:preloadError", (event) => {
+    if (!isStaleChunkError((event as Event & { payload?: unknown }).payload)) return;
     let storage: Storage | undefined;
     try {
       storage = window.sessionStorage;
