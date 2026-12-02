@@ -100,10 +100,9 @@ test("③ 찍히면 플레이어 아래에 \"完 도장이 찍혔어요 · 취�
   const cancel = note.getByRole("button", { name: "방금 찍은 도장 취소" });
   await expect(cancel).toHaveText("취소");
   await expect(note).toBeVisible();
-  // 약 6초 뒤 사라진다(3초에는 남아 있고, 그 뒤 5초 안에는 사라진다)
-  await page.waitForTimeout(3000);
-  await expect(note).toContainText("도장이 찍혔어요");
-  await expect(note).toBeEmpty({ timeout: 5000 });
+  // 알림은 약 6초 뒤 저절로 사라진다. 정확한 시간(6초 직전엔 남고 6초에 사라짐)·포커스 유지 규칙은 단위 테스트(noticeTimer.test.ts, 가짜 타이머)가 고정하므로,
+  // 여기서는 시간이 아니라 상태(사라질 때까지)를 기다린다: CI가 느려 이 줄에 늦게 닿아도 흔들리지 않는다
+  await expect(note).toBeEmpty({ timeout: 30_000 });
 
   // 알림의 취소: 알림이 다시 필요하므로 제목 줄에서 취소 → 다시 찍기로 한 번 더 찍고, 알림의 취소 버튼을 누른다
   await stamp(page).getByRole("button", { name: "완독 취소" }).click();
@@ -122,8 +121,10 @@ test("알림의 취소 버튼에 키보드 포커스가 있는 동안은 6초가
   await open(page, "csrf");
   const cancel = notice(page).getByRole("button", { name: "방금 찍은 도장 취소" });
   await playUntil(page, cancel);
+  const shownAt = await page.evaluate(() => performance.now()); // 알림이 뜬 시각(이 페이지의 시계)
   await cancel.focus();
-  await page.waitForTimeout(7000);
+  // 고정 7초 잠자기 대신, 페이지의 시계로 알림이 뜬 지 6초를 넘길 때까지(여유 0.5초) 기다린다. 6초 규칙 자체는 단위 테스트(noticeTimer.test.ts)가 고정한다
+  await page.waitForFunction((t) => performance.now() - t > 6500, shownAt, { timeout: 30_000 });
   await expect(cancel).toBeFocused();
   await expect(notice(page)).toContainText("도장이 찍혔어요");
   await page.mouse.move(2, 2); // 포커스로 화면이 움직여 알림이 마우스 아래에 놓였을 수 있다(마우스가 있어도 알림은 남는다)

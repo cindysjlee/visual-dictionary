@@ -61,10 +61,8 @@ test("로그인하면 노트 탭에서 쓸 수 있다: 입력하면 '저장 전'
   await box(page).pressSequentially("CSRF는 브라우저가 쿠키를 자동으로 붙이는 점을 노린다", { delay: 25 });
   await expect(state(page)).toHaveText("저장 전");
   expect(await writes(page)).toBe(0); // 입력하는 동안에는 저장하지 않는다
-  await page.waitForTimeout(1000); // 멈춘 지 1초: 아직 저장 전
-  await expect(state(page)).toHaveText("저장 전");
-  expect(await writes(page)).toBe(0);
-  await expect(state(page)).toHaveText("저장됨", { timeout: 3000 }); // 1.5초 뒤
+  // "멈추고 1.5초 뒤 저장"의 정확한 시간(1.5초 직전엔 저장 전, 1.5초에 저장)은 session.test.ts(가짜 타이머)가 고정한다. 여기서는 저장됨이 될 때까지 기다린다(느린 CI에서도 흔들리지 않게)
+  await expect(state(page)).toHaveText("저장됨", { timeout: 10_000 });
   expect(await writes(page)).toBe(1);
   expect(await stored(page)).toMatchObject({ text: "CSRF는 브라우저가 쿠키를 자동으로 붙이는 점을 노린다", rev: 1 });
 });
@@ -72,11 +70,11 @@ test("로그인하면 노트 탭에서 쓸 수 있다: 입력하면 '저장 전'
 test("새로고침해도 노트가 그대로이고, 이어 쓰면 rev가 오른다", tag, async ({ page }) => {
   await open(page);
   await box(page).fill("첫 메모");
-  await expect(state(page)).toHaveText("저장됨", { timeout: 4000 });
+  await expect(state(page)).toHaveText("저장됨", { timeout: 10_000 });
   await page.reload();
   await expect(box(page)).toHaveValue("첫 메모");
   await box(page).fill("첫 메모\n이어서 씀");
-  await expect(state(page)).toHaveText("저장됨", { timeout: 4000 });
+  await expect(state(page)).toHaveText("저장됨", { timeout: 10_000 });
   expect(await stored(page)).toMatchObject({ text: "첫 메모\n이어서 씀", rev: 2 });
 });
 
@@ -96,7 +94,7 @@ test("노트가 있으면 탭 이름 옆에 점(화면 읽기 '노트 있음')�
   await noteTab(page).click();
   await expect(box(page)).toHaveValue("있는 노트");
   await box(page).fill("");
-  await expect(state(page)).toHaveText("저장됨", { timeout: 4000 });
+  await expect(state(page)).toHaveText("저장됨", { timeout: 10_000 });
   await expect(noteTab(page)).toHaveAccessibleName("노트");
   await expect(page.locator(".la-term-tab-dot")).toHaveCount(0);
   expect(await stored(page)).toMatchObject({ text: "", rev: 2 }); // 지운 것이 아니라 빈 노트
@@ -116,7 +114,7 @@ test("저장 실패: 쓴 글은 화면에 그대로 있고 '저장하지 못했�
   await open(page);
   await setFlag(page, "fake-note-fail", "500");
   await box(page).fill("실패해도 남아야 하는 글");
-  await expect(state(page)).toContainText("저장하지 못했어요", { timeout: 4000 });
+  await expect(state(page)).toContainText("저장하지 못했어요", { timeout: 10_000 });
   await expect(box(page)).toHaveValue("실패해도 남아야 하는 글");
   expect(await stored(page)).toBeNull();
   await page.waitForTimeout(2000);
@@ -132,11 +130,11 @@ test("429(요청 많음): 글은 그대로, 잠시 뒤 자동으로 다시 시�
   await open(page);
   await setFlag(page, "fake-note-fail", "429");
   await box(page).fill("요청이 몰릴 때 쓴 글");
-  await expect(state(page)).toContainText("곧 다시 시도해요", { timeout: 4000 }); // 1.5초 뒤 첫 시도가 429
+  await expect(state(page)).toContainText("곧 다시 시도해요", { timeout: 10_000 }); // 1.5초 뒤 첫 시도가 429
   await expect(box(page)).toHaveValue("요청이 몰릴 때 쓴 글");
   await expect(panel(page).getByRole("button", { name: "지금 저장" })).toBeVisible();
   await setFlag(page, "fake-note-fail", null); // 서버가 풀린다
-  await expect(state(page)).toHaveText("저장됨", { timeout: 9000 }); // 5초 뒤 자동 재시도
+  await expect(state(page)).toHaveText("저장됨", { timeout: 20_000 }); // 5초 뒤 자동 재시도
   expect(await stored(page)).toMatchObject({ text: "요청이 몰릴 때 쓴 글", rev: 1 });
 });
 
@@ -144,7 +142,7 @@ test("로그인이 풀리면(401) 글은 그대로, 새 탭 로그인 링크와 
   await open(page);
   await setFlag(page, "fake-note-fail", "401");
   await box(page).fill("로그인이 풀린 사이에 쓴 글");
-  await expect(state(page)).toContainText("로그인이 풀렸어요", { timeout: 4000 });
+  await expect(state(page)).toContainText("로그인이 풀렸어요", { timeout: 10_000 });
   await expect(box(page)).toHaveValue("로그인이 풀린 사이에 쓴 글");
   const login = panel(page).getByRole("link", { name: /^로그인/ });
   await expect(login).toHaveAttribute("target", "_blank");
@@ -172,7 +170,7 @@ test("충돌: 다른 창에서 바뀌면 내 글은 그대로 두고 알린다. 
   await otherWindow(page, "다른 창에서 쓴 글", 2);
   await box(page).fill("내가 쓴 글");
   const alert = panel(page).getByRole("alert");
-  await expect(alert).toContainText("다른 창에서 이 노트가 바뀌었어요", { timeout: 4000 });
+  await expect(alert).toContainText("다른 창에서 이 노트가 바뀌었어요", { timeout: 10_000 });
   await expect(box(page)).toHaveValue("내가 쓴 글"); // 내 글은 지워지지 않는다
   await expect(alert.getByRole("region", { name: "다른 창에서 저장한 내용" })).toHaveText("다른 창에서 쓴 글");
   expect(await stored(page)).toMatchObject({ text: "다른 창에서 쓴 글", rev: 2 }); // 서버(가짜)는 덮어쓰이지 않았다
@@ -190,7 +188,7 @@ test("충돌: 다른 창에서 바뀌면 내 글은 그대로 두고 알린다. 
   await expect(box(page)).toBeFocused(); // 안내가 사라져도 초점이 길을 잃지 않는다
   // 이어 쓰면 서버의 rev(2)를 기준으로 저장된다
   await box(page).fill("다른 창에서 쓴 글 + 이어서");
-  await expect(state(page)).toHaveText("저장됨", { timeout: 4000 });
+  await expect(state(page)).toHaveText("저장됨", { timeout: 10_000 });
   expect(await stored(page)).toMatchObject({ text: "다른 창에서 쓴 글 + 이어서", rev: 3 });
 });
 
@@ -200,7 +198,7 @@ test("충돌: [지금 내용으로 덮어쓰기]를 고르면 서버의 최신 r
   await otherWindow(page, "다른 창에서 쓴 글", 5);
   await box(page).fill("내가 쓴 글");
   const alert = panel(page).getByRole("alert");
-  await expect(alert).toBeVisible({ timeout: 4000 });
+  await expect(alert).toBeVisible({ timeout: 10_000 });
   await alert.getByRole("button", { name: "지금 내용으로 덮어쓰기" }).click();
   await expect(state(page)).toHaveText("저장됨");
   await expect(box(page)).toHaveValue("내가 쓴 글");
@@ -213,7 +211,7 @@ test("글자 수: 상한에 가까우면 남은 글자 수, 넘으면 경고와 
   await expect(panel(page).locator(".la-note-count")).toHaveText("0 / 2,000");
   await box(page).fill("가".repeat(1900));
   await expect(panel(page).locator(".la-note-count")).toContainText("1,900 / 2,000 · 100자 남음");
-  await expect(state(page)).toHaveText("저장됨", { timeout: 4000 });
+  await expect(state(page)).toHaveText("저장됨", { timeout: 10_000 });
   const before = await writes(page);
 
   await box(page).fill("가".repeat(2001));
@@ -226,7 +224,7 @@ test("글자 수: 상한에 가까우면 남은 글자 수, 넘으면 경고와 
 
   await box(page).fill("가".repeat(2000)); // 딱 상한은 저장된다
   await expect(box(page)).not.toHaveAttribute("aria-invalid", "true");
-  await expect(state(page)).toHaveText("저장됨", { timeout: 4000 });
+  await expect(state(page)).toHaveText("저장됨", { timeout: 10_000 });
   expect(await stored(page)).toMatchObject({ rev: 2 });
 });
 
@@ -239,7 +237,7 @@ test("일반 텍스트: <script>·<img onerror>·javascript:·마크다운 입�
   await open(page);
   const hostile = ["<script>alert(1)</script>", '<img src=x onerror="window.__xss=1">', "javascript:alert(1)", "**굵게** [링크](https://example.com) `코드`", '"><svg onload=alert(1)>'].join("\n");
   await box(page).fill(hostile);
-  await expect(state(page)).toHaveText("저장됨", { timeout: 4000 });
+  await expect(state(page)).toHaveText("저장됨", { timeout: 10_000 });
   expect(await stored(page)).toMatchObject({ text: hostile }); // 서버(가짜)에도 글자 그대로
   await page.reload();
   await expect(box(page)).toHaveValue(hostile); // 다시 불러와도 글자 그대로
@@ -251,13 +249,14 @@ test("일반 텍스트: <script>·<img onerror>·javascript:·마크다운 입�
   await otherWindow(page, '<img src=x onerror="window.__xss=2"><script>alert(3)</script>', 9);
   await box(page).fill(`${hostile}\n더`);
   const server = panel(page).getByRole("region", { name: "다른 창에서 저장한 내용" });
-  await expect(server).toHaveText('<img src=x onerror="window.__xss=2"><script>alert(3)</script>', { timeout: 4000 });
+  await expect(server).toHaveText('<img src=x onerror="window.__xss=2"><script>alert(3)</script>', { timeout: 10_000 });
   await expect(server.locator("img, script")).toHaveCount(0);
   expect(await page.evaluate(() => (globalThis as { __xss?: number }).__xss)).toBeUndefined();
   expect(dialogs).toEqual([]);
 });
 
 test("키보드만으로: 탭 고르기 → 입력 칸 → 입력 칸을 떠나면 기다리지 않고 바로 저장", tag, async ({ page }) => {
+  await page.clock.install(); // 아래에서 시계를 멈춘다: 1.5초 뒤 저장(타이머)이면 시간이 멈춰 저장되지 않으므로, 입력 칸을 떠나는 순간의 저장임을 속도와 무관하게 가려낸다
   await open(page, { url: "/terms/csrf" });
   await noteTab(page).focus();
   await page.keyboard.press("Enter");
@@ -266,21 +265,25 @@ test("키보드만으로: 탭 고르기 → 입력 칸 → 입력 칸을 떠나�
   await page.keyboard.press("Tab"); // 탭 줄 → 노트 패널
   await expect(panel(page)).toBeFocused();
   await expect(box(page)).toBeEnabled(); // 노트를 불러온 뒤(불러오는 동안에는 입력 칸이 아직 없다)
+  await page.clock.pauseAt(new Date(Date.now() + 60_000)); // 이 뒤로 앱의 시간은 흐르지 않는다
   await page.keyboard.press("Tab"); // → 입력 칸
   await expect(box(page)).toBeFocused();
   await page.keyboard.type("키보드로 쓴 노트");
   await expect(state(page)).toHaveText("저장 전");
-  await page.keyboard.press("Shift+Tab"); // 입력 칸을 떠난다(blur): 1.5초를 기다리지 않는다
-  await expect(state(page)).toHaveText("저장됨", { timeout: 1000 });
+  await page.keyboard.press("Shift+Tab"); // 입력 칸을 떠난다(blur): 시간이 멈춰 있으니 타이머로는 저장될 수 없다
+  await expect(state(page)).toHaveText("저장됨");
   expect(await stored(page)).toMatchObject({ text: "키보드로 쓴 노트", rev: 1 });
 });
 
 test("다른 탭으로 바꾸면 기다리지 않고 저장하고, 돌아와도 쓰던 글이 그대로다", tag, async ({ page }) => {
+  await page.clock.install(); // 시계를 멈춘 채 확인한다(위 키보드 테스트와 같은 이유)
   await open(page, { url: "/terms/csrf" });
   await noteTab(page).click();
+  await expect(box(page)).toBeEnabled();
+  await page.clock.pauseAt(new Date(Date.now() + 60_000));
   await box(page).fill("탭을 바꾸기 전에 쓴 글");
-  await page.getByRole("tab", { name: "설명" }).click(); // 1.5초 전에 떠난다
-  await expect.poll(() => stored(page), { timeout: 1200 }).toMatchObject({ text: "탭을 바꾸기 전에 쓴 글", rev: 1 });
+  await page.getByRole("tab", { name: "설명" }).click(); // 타이머가 돌기 전에 떠난다
+  await expect.poll(() => stored(page)).toMatchObject({ text: "탭을 바꾸기 전에 쓴 글", rev: 1 });
   await noteTab(page).click();
   await expect(box(page)).toHaveValue("탭을 바꾸기 전에 쓴 글");
   await expect(state(page)).toHaveText("저장됨");
@@ -297,7 +300,7 @@ test("저장 안 된 글이 있으면 쪽을 떠날 때 브라우저가 확인�
   await expect(box(page)).toBeEnabled();
   await box(page).click(); // 브라우저는 사용자가 한 번도 입력하지 않은 페이지에는 떠나기 확인을 띄우지 않는다(실제 사용처럼 직접 입력)
   await box(page).pressSequentially("저장되지 못한 글");
-  await expect(state(page)).toContainText("저장하지 못했어요", { timeout: 4000 });
+  await expect(state(page)).toContainText("저장하지 못했어요", { timeout: 10_000 });
   await page.close({ runBeforeUnload: true }); // 닫기 명령만 보내고 돌아오므로, 확인창 이벤트는 기다려서 본다
   await expect.poll(() => dialogs).toEqual(["beforeunload"]);
   expect(page.isClosed()).toBe(false); // 머무르기를 골라 그대로 열려 있다
@@ -335,7 +338,7 @@ test("같은 용어에서 퀴즈와 노트가 서로 방해하지 않는다: 쓰
   await box(page).fill("퀴즈 푼 뒤에 고친 노트");
   await page.getByRole("tab", { name: "퀴즈" }).click();
   await expect(quiz.getByText(/3문제 중 3문제/).first()).toBeVisible();
-  await expect.poll(() => stored(page), { timeout: 1200 }).toMatchObject({ text: "퀴즈 푼 뒤에 고친 노트", rev: 2 });
+  await expect.poll(() => stored(page)).toMatchObject({ text: "퀴즈 푼 뒤에 고친 노트", rev: 2 }); // 탭 바꿈 때 바로 저장되는지는 위 테스트가 시계를 멈추고 확인한다
 });
 
 for (const colorScheme of ["light", "dark"] as const) {
@@ -356,7 +359,7 @@ for (const colorScheme of ["light", "dark"] as const) {
 
     await setFlag(page, "fake-note-fail", "500");
     await box(page).fill("저장 실패 검사");
-    await expect(state(page)).toContainText("저장하지 못했어요", { timeout: 4000 });
+    await expect(state(page)).toContainText("저장하지 못했어요", { timeout: 10_000 });
     await violations("저장 실패");
 
     await setFlag(page, "fake-note-fail", null);
@@ -390,7 +393,7 @@ test("390px: 노트 탭이 가로로 넘치지 않고 입력 칸·버튼이 44px
   await open(page);
   await setFlag(page, "fake-note-fail", "500");
   await box(page).fill("좁은 화면에서 쓴 글");
-  await expect(state(page)).toContainText("저장하지 못했어요", { timeout: 4000 });
+  await expect(state(page)).toContainText("저장하지 못했어요", { timeout: 10_000 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
   const right = await box(page).evaluate((el) => el.getBoundingClientRect().right);
   expect(right).toBeLessThanOrEqual(390);
