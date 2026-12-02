@@ -7,11 +7,10 @@ import { loginPath } from "../auth/safeNext.ts";
 import { useAuth } from "../auth/store.ts";
 import { Seal, sealDate } from "../dictionary/Seal.tsx";
 import type { ReadSource } from "./api.ts";
+import { newHold, releaseNotice, startNotice } from "./noticeTimer.ts";
 import { progress, readAt, useProgress } from "./store.ts";
 
 export const SAVE_FAILED = "기록을 저장하지 못했어요. 재생은 그대로 할 수 있어요. 잠시 후 다시 시도해 주세요.";
-/** 알림이 떠 있는 시간(ms). 취소 버튼에 포커스나 마우스가 있는 동안은 사라지지 않는다 */
-export const NOTICE_MS = 6000;
 
 type Notice = { id: number; kind: "stamped" | "cancelled" | "failed" };
 
@@ -136,23 +135,14 @@ export function TitleStamp({ study }: { study: Study }) {
 export function StampNote({ study }: { study: Study }) {
   const { auth, notice, clearNotice } = study;
   const { pathname } = useLocation();
-  const hold = useRef({ focus: false, hover: false, expired: false });
+  const hold = useRef(newHold());
   const id = notice?.id;
+  // 사라지는 시간·포커스/마우스 유지 규칙은 noticeTimer.ts(단위 테스트가 가짜 타이머로 고정)
   useEffect(() => {
     if (id === undefined) return;
-    const h = hold.current;
-    h.expired = false;
-    const timer = setTimeout(() => {
-      if (h.focus || h.hover) h.expired = true; // 취소 버튼에 포커스·마우스가 있으면 떠나는 순간에 사라진다
-      else clearNotice();
-    }, NOTICE_MS);
-    return () => clearTimeout(timer);
+    return startNotice(hold.current, clearNotice);
   }, [id, clearNotice]);
-  const release = (part: "focus" | "hover", on: boolean) => {
-    const h = hold.current;
-    h[part] = on;
-    if (!on && h.expired && !h.focus && !h.hover) clearNotice();
-  };
+  const release = (part: "focus" | "hover", on: boolean) => releaseNotice(hold.current, part, on, clearNotice);
 
   return (
     <div className="la-stamp-note">
