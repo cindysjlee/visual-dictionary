@@ -106,10 +106,45 @@ check(dlq.MessageRetentionPeriod === String(14 * 24 * 3600), `DLQ 보관: ${Numb
 check(dlq.ApproximateNumberOfMessages === "0" && dlq.ApproximateNumberOfMessagesNotVisible === "0", `DLQ 메시지: ${dlq.ApproximateNumberOfMessages} (처리 중 ${dlq.ApproximateNumberOfMessagesNotVisible})`);
 
 // ---------- CloudWatch ----------
-for (const [prefix, label] of [["CleanupDlqAlarm", "DLQ 경보"], ["OrphanSweepErrorsAlarm", "고아 정리 오류 경보"]] as const) {
-  const alarmName = find(apiRes, "AWS::CloudWatch::Alarm", prefix)[0]?.PhysicalResourceId;
-  const alarm = alarmName ? aws<{ MetricAlarms: { StateValue: string }[] }>("cloudwatch", "describe-alarms", "--alarm-names", alarmName).MetricAlarms[0] : undefined;
-  check(alarm?.StateValue === "OK" || alarm?.StateValue === "INSUFFICIENT_DATA", `${label} 상태: ${alarm?.StateValue ?? "없음"} (ALARM이 아니면 통과)`);
+// 운영 감시(docs/12): 경보 20개(기존 2 + 새 18) 전부가 있고, ALARM이 아니며, ALARM·OK 알림 동작이 SNS 주제 하나(visual-dictionary-ops-alarms)다. ARN은 계정 ID가 있어 출력하지 않는다
+const OPS_TOPIC_NAME = "visual-dictionary-ops-alarms";
+const EXPECTED_ALARMS = 20;
+const alarmNames = find(apiRes, "AWS::CloudWatch::Alarm").map((r) => r.PhysicalResourceId);
+check(alarmNames.length === EXPECTED_ALARMS, `경보 ${alarmNames.length}개 (기대 ${EXPECTED_ALARMS})`);
+type MetricAlarm = { AlarmName: string; StateValue: string; AlarmActions?: string[]; OKActions?: string[] };
+const described = aws<{ MetricAlarms: MetricAlarm[] }>("cloudwatch", "describe-alarms", "--alarm-name-prefix", "VisualDictionaryApi-", "--max-records", "100").MetricAlarms.filter((a) => alarmNames.includes(a.AlarmName));
+check(described.length === alarmNames.length, `경보 조회: ${described.length}/${alarmNames.length}개`);
+const inAlarm = described.filter((a) => a.StateValue === "ALARM");
+check(!inAlarm.length, `경보 상태: ALARM ${inAlarm.length}개${inAlarm.length ? ` (${inAlarm.map((a) => a.AlarmName).join(", ")})` : ""}, 나머지 OK 또는 데이터 부족`);
+const noAction = described.filter((a) => a.AlarmActions?.length !== 1 || a.OKActions?.length !== 1 || !a.AlarmActions[0]!.endsWith(`:${OPS_TOPIC_NAME}`) || !a.OKActions[0]!.endsWith(`:${OPS_TOPIC_NAME}`));
+check(!noAction.length, `경보 알림 동작: 전부 ALARM·OK가 주제 ${OPS_TOPIC_NAME} 하나${noAction.length ? ` / 빠진 경보: ${noAction.map((a) => a.AlarmName).join(", ")}` : ""}`);
+// 아래 읽기는 CI 역할에 없다(이 검사를 위해 역할을 넓히지 않는다): SNS 주제·구독 수, 저장 쿼리, 대시보드
+if (process.env.CI) console.log("건너뜀  SNS 주제·저장 쿼리·대시보드(CI 역할은 읽지 않음)");
+else {
+  const topicArn = find(apiRes, "AWS::SNS::Topic")[0]?.PhysicalResourceId;
+  check(!!topicArn && topicArn.endsWith(`:${OPS_TOPIC_NAME}`), `SNS 주제: ${topicArn ? OPS_TOPIC_NAME : "없음"}`);
+  if (topicArn) {
+    const policy = JSON.parse(aws<{ Attributes: { Policy: string } }>("sns", "get-topic-attributes", "--topic-arn", topicArn).Attributes.Policy) as { Statement: { Sid?: string; Effect: string; Principal?: { Service?: string } }[] };
+    check(
+      policy.Statement.some((s) => s.Sid === "AllowCloudWatchAlarms" && s.Effect === "Allow" && s.Principal?.Service === "cloudwatch.amazonaws.com"),
+      "SNS 주제 정책: CloudWatch 경보의 게시 허용 문장 있음",
+    );
+    const subs = aws<{ Subscriptions: { Protocol: string; SubscriptionArn: string }[] }>("sns", "list-subscriptions-by-topic", "--topic-arn", topicArn).Subscriptions;
+    const confirmed = subs.filter((s) => s.SubscriptionArn.startsWith("arn:")).length;
+    // 구독은 운영자가 콘솔에서 직접 만든다(코드에 주소를 두지 않음). 없어도 실패는 아니지만 알림이 어디로도 가지 않으므로 눈에 띄게 알린다. 주소는 출력하지 않는다
+    console.log(
+      confirmed
+        ? `정보    SNS 구독: 확인된 구독 ${confirmed}개(${[...new Set(subs.map((s) => s.Protocol))].join(", ")}), 확인 대기 ${subs.length - confirmed}개`
+        : `주의    SNS 구독: 확인된 구독 0개 (대기 ${subs.length}개). 경보가 울려도 누구에게도 알림이 가지 않는다. docs/12 "운영자가 할 일" 참고`,
+    );
+  }
+  const queries = aws<{ queryDefinitions: { name: string }[] }>("logs", "describe-query-definitions", "--query-definition-name-prefix", "VisualDictionaryApi/").queryDefinitions.map((q) => q.name);
+  check(
+    same(sorted(queries), sorted(["VisualDictionaryApi/5xx-list", "VisualDictionaryApi/route-status-counts", "VisualDictionaryApi/error-name-counts"])),
+    `저장된 Logs Insights 쿼리 ${queries.length}개: ${sorted(queries).join(", ")}`,
+  );
+  const dash = aws<{ DashboardName: string }>("cloudwatch", "get-dashboard", "--dashboard-name", "VisualDictionaryApi-ops");
+  check(dash.DashboardName === "VisualDictionaryApi-ops", `대시보드: ${dash.DashboardName}`);
 }
 
 // ---------- Lambda·IAM·로그 ----------

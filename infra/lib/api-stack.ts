@@ -16,6 +16,7 @@ import { NodejsFunction } from "aws-cdk-lib/aws-lambda-nodejs";
 import { LogGroup, RetentionDays } from "aws-cdk-lib/aws-logs";
 import { Queue } from "aws-cdk-lib/aws-sqs";
 import type { Construct } from "constructs";
+import { Monitoring } from "./monitoring.ts";
 
 /** 스테이지 기본 요청 제한: 한 사람이 상세 페이지를 넘기며 내는 요청은 초당 몇 건이다. 과제 규모에서 넉넉하고, 반복 호출로 비용이 커지는 것을 막는다(docs/03) */
 export const API_THROTTLE = { rateLimit: 10, burstLimit: 20 };
@@ -59,9 +60,10 @@ export class ApiStack extends Stack {
       deadLetterQueue: { queue: dlq, maxReceiveCount: 5 },
       enforceSSL: true,
     });
-    new Alarm(this, "CleanupDlqAlarm", {
+    const dlqAlarm = new Alarm(this, "CleanupDlqAlarm", {
       // 탈퇴 정리 실패가 DLQ에 쌓임(기록이 안 지워진 사용자가 있음). AWS 리소스 설명은 영어(CLAUDE.md)
-      alarmDescription: "Withdrawal cleanup failures in DLQ: some users' records were not deleted (docs/03 withdrawal failure table)",
+      alarmDescription:
+        "Scenario: withdrawal cleanup failed 5 times and landed in the DLQ: some users' records were not deleted. Look: CleanupFn log group (saved query VisualDictionaryApi/error-name-counts), then the DLQ messages; docs/03 withdrawal failure table. Runbook: docs/12-operations-monitoring.md.",
       metric: dlq.metricApproximateNumberOfMessagesVisible({ period: Duration.minutes(5) }),
       threshold: 1,
       evaluationPeriods: 1,
@@ -127,8 +129,9 @@ export class ApiStack extends Stack {
       target: new LambdaInvoke(sweep, { input: ScheduleTargetInput.fromObject({}), retryAttempts: 2 }),
     });
     // 안전장치(목록 비어 있음·20명 초과)나 오류로 멈추면 Lambda 오류로 알린다
-    new Alarm(this, "OrphanSweepErrorsAlarm", {
-      alarmDescription: "Orphan record sweep failed or stopped by a safety check (docs/03 orphan cleanup)",
+    const sweepAlarm = new Alarm(this, "OrphanSweepErrorsAlarm", {
+      alarmDescription:
+        "Scenario: the daily orphan sweep failed or stopped by a safety check (empty user list or more than 20 orphans). Look: OrphanSweepFn log group, saved query VisualDictionaryApi/error-name-counts; docs/03 orphan cleanup. Runbook: docs/12-operations-monitoring.md.",
       metric: sweep.metricErrors({ period: Duration.hours(1) }),
       threshold: 1,
       evaluationPeriods: 1,
@@ -153,6 +156,16 @@ export class ApiStack extends Stack {
     this.api.addRoutes({ path: "/api/activity", methods: [HttpMethod.GET], integration: activityIntegration, authorizer });
     this.api.addRoutes({ path: "/api/activity/{termId}", methods: [HttpMethod.PUT], integration: activityIntegration, authorizer });
     this.api.addRoutes({ path: "/api/account", methods: [HttpMethod.DELETE], integration: new HttpLambdaIntegration("AccountIntegration", account), authorizer });
+
+    // 운영 감시(docs/12): 경보 + SNS 주제(구독은 운영자가 콘솔에서) + 저장 쿼리 + 대시보드. 스테이지·라우트·기존 리소스는 건드리지 않는다
+    new Monitoring(this, "Monitoring", {
+      api: this.api,
+      tables: { learning: table, recent },
+      queue,
+      dlq,
+      existingAlarms: [dlqAlarm, sweepAlarm],
+      fns: { progress, activity, account, cleanup, sweep },
+    });
 
     this.apiDomain = `${this.api.apiId}.execute-api.${this.region}.amazonaws.com`;
     new CfnOutput(this, "ApiDomain", { value: this.apiDomain });

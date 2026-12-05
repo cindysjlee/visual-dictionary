@@ -107,7 +107,7 @@ describe("ApiStack", () => {
     t.hasResourceProperties("AWS::SQS::Queue", { RedrivePolicy: { maxReceiveCount: 5, deadLetterTargetArn: Match.anyValue() }, VisibilityTimeout: 180 });
     t.hasResourceProperties("AWS::SQS::Queue", { MessageRetentionPeriod: 14 * 24 * 3600 });
     t.hasResourceProperties("AWS::Lambda::EventSourceMapping", { BatchSize: 1, FunctionResponseTypes: ["ReportBatchItemFailures"] });
-    t.resourceCountIs("AWS::CloudWatch::Alarm", 2); // DLQ, 고아 정리 오류
+    t.hasResourceProperties("AWS::CloudWatch::Alarm", { Namespace: "AWS/SQS", MetricName: "ApproximateNumberOfMessagesVisible", Threshold: 1 }); // DLQ 경보(운영 감시 경보는 monitoring.test.ts)
   });
 
   it("Lambda: Node 22·ARM, 로그 14일", () => {
