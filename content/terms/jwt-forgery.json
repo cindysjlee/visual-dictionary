@@ -1,0 +1,284 @@
+{
+  "id": "jwt-forgery",
+  "name": "JWT 위조",
+  "englishName": "JWT Forgery",
+  "aliases": [
+    "JWT 변조",
+    "JWT 서명 우회",
+    "alg none 공격",
+    "JSON Web Token forgery"
+  ],
+  "category": "web-security",
+  "summary": "로그인 토큰(JWT)의 내용을 고쳐 보내고, 서버가 서명을 제대로 확인하지 않아 위조한 토큰이 진짜로 받아들여지는 공격",
+  "description": {
+    "definition": "[[JWT]]의 내용을 고쳐 보냈는데 서버가 [[서명]]을 제대로 확인하지 않아, 위조한 토큰이 진짜로 받아들여지는 공격이다.",
+    "analogy": [
+      "놀이공원 손목밴드에 '일반'이라고 적혀 있고, 직원은 밴드에 찍힌 홀로그램 도장이 진짜인지 보고 입장을 정한다고 하자. 도장은 흉내 내기 어렵다.",
+      "누군가 볼펜으로 '일반'을 'VIP'로 고쳐 쓰고, 도장을 확인하지 않는 직원 앞으로 간다. 직원이 적힌 글씨만 믿으면 VIP 통로가 열린다.",
+      "실제로는 밴드의 글씨(토큰 본문)는 누구나 읽을 수 있고 가려지지 않는다는 점이 다르다. 토큰이 지켜 주는 것은 비밀이 아니라 변조되지 않았다는 사실뿐이다."
+    ],
+    "how": [
+      "로그인하면 서버가 JWT를 발급한다. 토큰은 점으로 나뉜 세 부분이다. 알고리즘을 적은 헤더(`alg`), `sub`·`role` 같은 [[클레임]]을 담은 본문, 그리고 서버만 아는 키로 만든 서명이다.",
+      "헤더와 본문은 [[base64url]]로 바꾼 글자일 뿐 암호화가 아니어서 누구나 읽고 고칠 수 있다. 고치면 서명이 맞지 않게 되므로, 서버가 서명을 제대로 확인하면 변조가 드러난다.",
+      "공격자는 일반 회원 토큰의 `role`을 `admin`으로 고친다. 서명은 서버의 키 없이 맞출 수 없으니 헤더의 `alg`를 `none`(서명 없음)으로 바꿔 서명 부분을 비운다. ==서버가 토큰 헤더에 적힌 알고리즘을 그대로 믿고 서명 검증을 건너뛰면 위조 토큰이 통과한다==.",
+      "서버는 토큰 안의 `role=admin`을 믿고 관리자 기능을 열어 준다. 같은 계열의 실수로 서명 확인 없이 본문만 풀어 쓰는 경우나, 추측하기 쉬운 짧은 비밀키를 쓰는 경우가 있다."
+    ],
+    "why": [
+      "권한이 토큰 안에 있고 서버가 매번 데이터베이스에서 다시 확인하지 않으면, 위조 한 번으로 관리자 권한을 얻는다. 일반 회원으로 가입만 해도 시작할 수 있다.",
+      "세션 하이재킹은 다른 사람의 진짜 토큰을 훔치고, 이 공격은 새 토큰을 직접 만든다. 그래서 훔치지 못하게 하는 방어로는 막을 수 없다. 서버가 받은 토큰의 서명을 항상 정해 둔 알고리즘과 키로 검증해야 한다."
+    ]
+  },
+  "status": "draft",
+  "scenario": {
+    "playerType": "flow",
+    "actors": [
+      {
+        "id": "browser",
+        "name": "공격자의 브라우저 (일반 회원)",
+        "role": "attacker",
+        "kind": "browser",
+        "zone": "client",
+        "site": "browser"
+      },
+      {
+        "id": "tab",
+        "name": "공격자가 쓰는 앱 탭",
+        "role": "attacker",
+        "kind": "tab",
+        "parent": "browser",
+        "site": "app.example",
+        "screen": {
+          "title": "내 토큰(JWT)",
+          "lines": [
+            "아직 로그인 전"
+          ]
+        }
+      },
+      {
+        "id": "api",
+        "name": "앱 서버 (API)",
+        "role": "server",
+        "kind": "server",
+        "look": "web",
+        "zone": "server",
+        "site": "api.example",
+        "gate": true,
+        "mirrorScreen": true,
+        "screen": {
+          "title": "토큰 검사",
+          "lines": [
+            "서명을 확인하고",
+            "role로 권한을 정함"
+          ]
+        }
+      }
+    ],
+    "steps": [
+      {
+        "action": "send",
+        "from": "tab",
+        "to": "api",
+        "roundTrip": true,
+        "title": "일반 회원으로 로그인",
+        "label": "POST /login",
+        "returnLabel": "JWT 발급 · role=user",
+        "caption": "공격자는 누구나 하듯 회원으로 가입해 로그인합니다. 서버는 JWT를 발급합니다. 헤더에는 알고리즘(HS256), 본문에는 회원 번호와 권한(role=user), 마지막에는 서버의 비밀키로 만든 서명이 들어 있습니다.",
+        "effects": [
+          {
+            "type": "rewrite",
+            "target": "tab",
+            "screen": {
+              "title": "내 토큰(JWT)",
+              "lines": [
+                "헤더: alg=HS256",
+                "본문: sub=42, role=user",
+                "서명: 서버가 만든 값"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "action": "send",
+        "from": "tab",
+        "to": "tab",
+        "title": "토큰 본문과 헤더를 고침",
+        "label": "role: user → admin · alg: none",
+        "caption": "헤더와 본문은 암호화되지 않은 base64url 글자라서 누구나 읽고 고칠 수 있습니다. 공격자는 본문의 권한을 admin으로 바꿉니다. 서버의 키가 없어 올바른 서명은 만들 수 없으니, 헤더의 알고리즘을 none(서명 없음)으로 바꾸고 서명 부분을 비웁니다.",
+        "danger": true,
+        "effects": [
+          {
+            "type": "rewrite",
+            "target": "tab",
+            "screen": {
+              "title": "고친 토큰(위조)",
+              "lines": [
+                "헤더: alg=none",
+                "본문: sub=42, role=admin",
+                "서명: 비어 있음"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "action": "send",
+        "from": "tab",
+        "to": "api",
+        "title": "위조 토큰으로 관리자 기능 요청",
+        "label": "GET /admin/users · Bearer 위조 토큰",
+        "caption": "공격자가 위조한 토큰으로 관리자 전용 주소를 요청합니다. 서버가 토큰 헤더에 적힌 알고리즘을 그대로 믿으면 none이니 서명 검증을 건너뜁니다. 만료 시간 같은 나머지 항목은 멀쩡해서 토큰이 유효하다고 판단합니다.",
+        "danger": true,
+        "effects": [
+          {
+            "type": "inspect",
+            "at": "api",
+            "contents": [
+              "alg = none",
+              "role = admin"
+            ],
+            "checks": [
+              {
+                "name": "서명 검증",
+                "result": "헤더가 none이라 건너뜀",
+                "status": "skip"
+              },
+              {
+                "name": "만료 시간(exp)",
+                "result": "유효",
+                "status": "ok"
+              }
+            ]
+          },
+          {
+            "type": "rewrite",
+            "target": "api",
+            "screen": {
+              "title": "토큰 검사",
+              "lines": [
+                "서명을 확인하지 않음",
+                "role=admin으로 처리"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "action": "send",
+        "from": "api",
+        "to": "tab",
+        "title": "관리자 데이터가 응답으로 나감",
+        "label": "200 · 전체 회원 목록",
+        "caption": "서버는 토큰 안의 role=admin을 믿고 관리자 기능을 실행해 전체 회원 목록을 돌려줍니다. 공격자는 일반 회원인데 관리자 권한을 얻었습니다. 훔친 토큰이 아니라 직접 만든 토큰이라는 점이 세션 하이재킹과 다릅니다.",
+        "danger": true,
+        "effects": [
+          {
+            "type": "rewrite",
+            "target": "tab",
+            "screen": {
+              "title": "관리자 화면",
+              "lines": [
+                "전체 회원 목록이 열림",
+                "일반 회원인데 관리자 권한"
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "defenses": [
+    {
+      "name": "서명 검증과 서버가 정한 알고리즘만 허용",
+      "kind": "defense",
+      "description": "서버는 받은 토큰의 서명을 항상 자기가 정한 알고리즘과 키로 검증합니다. ==토큰 헤더의 alg는 어떤 방식으로 검증할지 고르는 데 쓰지 않고, 서버가 허용한 알고리즘과 같은지 확인하는 데에만 씁니다==. `none`은 허용 목록에 넣지 않습니다. 서명이 없거나 맞지 않으면 토큰을 거절합니다. 검증하는 라이브러리는 최신으로 유지하고, 한 키는 한 알고리즘에만 씁니다(RFC 8725). 이 방어는 서명 검증을 올바르게 구현했을 때만 의미가 있습니다.",
+      "blockedAtStep": 3,
+      "blockedTitle": "서명 검증 실패로 거절",
+      "blockedLabel": "401 · 서명 검증 실패",
+      "blockedCaption": "서버는 이 API에서 HS256만 허용하도록 정해 두었습니다. 위조 토큰의 헤더가 none이라 허용된 알고리즘과 맞지 않고 서명도 비어 있으므로 서버는 토큰을 거절합니다. 본문에 admin이라고 적혀 있어도 서명이 검증되지 않은 토큰은 쓰이지 않습니다.",
+      "overrides": [
+        {
+          "step": 3,
+          "effects": [
+            {
+              "type": "inspect",
+              "at": "api",
+              "contents": [
+                "alg = none",
+                "role = admin"
+              ],
+              "checks": [
+                {
+                  "name": "서명 검증",
+                  "result": "허용 알고리즘(HS256)과 다름 · 서명 없음",
+                  "status": "fail"
+                },
+                {
+                  "name": "만료 시간(exp)",
+                  "result": "확인 전에 거절",
+                  "status": "skip"
+                }
+              ]
+            },
+            {
+              "type": "rewrite",
+              "target": "api",
+              "screen": {
+                "title": "토큰 검사",
+                "lines": [
+                  "서명 검증 실패",
+                  "토큰을 거절함(401)"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "충분히 강한 키와 키 관리",
+      "kind": "defense",
+      "description": "서명에 쓰는 비밀키는 추측할 수 없는 충분히 긴 무작위 값으로 만들고, 코드나 저장소에 넣지 않습니다. 공격자는 자기 토큰과 서명을 가지고 있으므로 짧거나 흔한 비밀키는 오프라인에서 대입해 알아낼 수 있고, 알아내면 원하는 내용으로 올바른 서명을 만들 수 있습니다. 비대칭 키(개인키로 서명, 공개키로 검증)를 쓰면 검증하는 쪽에는 공개키만 있어도 됩니다. 키가 새면 바로 교체하고 이전 키로 만든 토큰을 더 받지 않도록 키에 번호(`kid`)를 붙여 관리합니다."
+    },
+    {
+      "name": "만료·발급자·대상 확인과 짧은 유효 시간",
+      "kind": "defense",
+      "description": "서명이 맞더라도 만료 시간(`exp`), 발급자(`iss`), 대상(`aud`)이 이 서버가 기대한 값인지 확인합니다. 다른 서비스를 위해 발급한 토큰이 이 서버에서 통하지 않게 하기 위해서입니다. 토큰의 유효 시간을 짧게 두면 토큰이 유출되거나 위조에 성공해도 쓸 수 있는 기간이 줄어듭니다. 관리자 같은 민감한 기능은 토큰 안의 권한만 믿지 않고 서버의 최신 정보를 한 번 더 확인하게 할 수 있습니다."
+    },
+    {
+      "name": "검증 실패 로그 감시",
+      "kind": "defense",
+      "description": "서명이 맞지 않아 거절한 토큰의 수를 기록하고 경보를 보냅니다. 같은 계정이나 같은 출발지에서 서명 검증 실패가 갑자기 늘어나면 토큰 위조나 비밀키 대입 시도일 수 있습니다. 서명이 올바른데 그 계정이 가질 수 없는 권한(role)이 들어 있는 토큰이 나타나면 키가 유출되었을 가능성이 있어 가장 먼저 확인해야 합니다. 로그에는 토큰 전체를 남기지 않고 계정 번호와 실패 이유만 남깁니다."
+    }
+  ],
+  "references": [
+    {
+      "title": "RFC 7519 · JSON Web Token (JWT)",
+      "url": "https://www.rfc-editor.org/rfc/rfc7519"
+    },
+    {
+      "title": "RFC 8725 · JSON Web Token Best Current Practices (BCP 225)",
+      "url": "https://www.rfc-editor.org/rfc/rfc8725"
+    },
+    {
+      "title": "OWASP · JSON Web Token for Java Cheat Sheet",
+      "url": "https://cheatsheetseries.owasp.org/cheatsheets/JSON_Web_Token_for_Java_Cheat_Sheet.html"
+    },
+    {
+      "title": "PortSwigger Web Security Academy · JWT attacks",
+      "url": "https://portswigger.net/web-security/jwt"
+    }
+  ],
+  "related": [
+    "session-hijacking",
+    "idor"
+  ],
+  "figures": [
+    {
+      "part": "how",
+      "id": "jwt-forgery-signature",
+      "alt": "맨 위의 JWT 상자는 헤더, 본문(role=admin, 붉은 칸), 서명으로 나뉜다. 고친 토큰을 서버의 서명 검사로 보내면(1), 서명이 맞지 않을 때는 거절되고(2, 파란 화살표) 검사를 하지 않으면 그대로 통과한다(3, 붉은 화살표).",
+      "caption": "고친 토큰(1)은 서버가 서명을 확인하면 거절되고(2), 확인하지 않으면 role=admin이 그대로 통과한다(3)."
+    }
+  ]
+}

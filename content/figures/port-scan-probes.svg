@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
+<path class="k-boxa" d="M14 126C14 96 50 96 50 126Z"/>
+<circle class="k-boxa" cx="32" cy="89" r="8"/>
+<text class="k-t" x="32" y="142.5">스캐너</text>
+<rect class="k-box" x="160" y="24" width="76" height="160" rx="8"/>
+<text class="k-t" x="198" y="12.5">서버의 포트</text>
+<rect class="k-box" x="166" y="36" width="64" height="36" rx="6"/>
+<text class="k-t" x="198" y="54.5">80 웹</text>
+<rect class="k-soft" x="166" y="86" width="64" height="36" rx="6"/>
+<text class="k-t" x="198" y="104.5">8080</text>
+<rect class="k-soft" x="166" y="136" width="64" height="36" rx="6"/>
+<text class="k-t" x="198" y="154.5">22 SSH</text>
+<path class="k-flow" d="M66 54L147 54"/>
+<polygon class="k-fill" points="158,54 147,59.5 147,48.5"/>
+<text class="k-t" x="100" y="40.5">열림 (SYN-ACK)</text>
+<path class="k-soft" d="M66 104L147 104"/>
+<polygon class="k-fill" points="158,104 147,109.5 147,98.5"/>
+<text class="k-t" x="100" y="90.5">닫힘 (RST)</text>
+<path class="k-soft" d="M66 154L147 154"/>
+<polygon class="k-fill" points="158,154 147,159.5 147,148.5"/>
+<text class="k-t" x="100" y="140.5">무응답=필터링</text>
+<text class="k-t" x="100" y="196.5">포트마다 SYN을 보냄</text>
+<text class="k-t" x="120" y="226.5">응답으로 열린 포트를 알아낸다</text>
+</svg>

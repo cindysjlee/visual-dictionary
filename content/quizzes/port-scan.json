@@ -1,0 +1,71 @@
+{
+  "termId": "port-scan",
+  "questions": [
+    {
+      "id": "port-scan-rst-meaning",
+      "rev": 1,
+      "status": "draft",
+      "kind": "mechanism",
+      "basis": "description.how.2",
+      "stem": "포트 스캔에서 SYN을 보냈더니 RST가 돌아왔다. 그 포트는 어떤 상태인가?",
+      "choices": [
+        {
+          "id": "closed",
+          "text": "닫힘: 기다리는 서비스가 없다"
+        },
+        {
+          "id": "open",
+          "text": "열림: 서비스가 연결을 기다리고 있다",
+          "why": "열린 포트는 RST가 아니라 SYN-ACK로 답한다. RST는 연결 요청을 거절하는 신호다."
+        },
+        {
+          "id": "filtered",
+          "text": "필터링됨: 방화벽이 응답 없이 버렸다",
+          "why": "방화벽이 버린 포트는 보통 RST도 오지 않고 응답이 없다. RST가 왔다면 서버가 직접 거절한 것이다."
+        },
+        {
+          "id": "connected",
+          "text": "연결 성공: 3-way 핸드셰이크가 끝났다",
+          "why": "연결이 맺어졌다면 SYN-ACK와 ACK가 오갔을 것이다. RST는 연결을 거절하거나 끊는 신호다."
+        }
+      ],
+      "answer": "closed",
+      "explanation": "열린 포트는 SYN-ACK, 닫힌 포트는 RST로 답하고, 방화벽이 버린 포트는 보통 아무 답이 없다. 스캐너는 이 세 가지 응답의 차이로 포트의 상태를 구별한다."
+    },
+    {
+      "id": "port-scan-firewall-pick",
+      "rev": 1,
+      "status": "draft",
+      "kind": "defense",
+      "basis": "defenses.필요한 포트만 허용하는 방화벽",
+      "stem": "서비스에 꼭 필요한 포트만 열어 두고, 나머지 포트로 온 SYN은 응답 없이 버리게 하는 방어는?",
+      "choices": [
+        {
+          "id": "firewall",
+          "text": "필요한 포트만 허용하는 방화벽",
+          "defense": "port-scan:필요한 포트만 허용하는 방화벽"
+        },
+        {
+          "id": "syn-cookie",
+          "text": "SYN 쿠키로 대기열 보호",
+          "why": "SYN 쿠키는 SYN 플러드에서 대기열이 넘칠 때 쓰는 방어다. 어떤 포트가 열려 있는지 알아내는 스캔을 줄이지는 못한다.",
+          "defense": "syn-flood:SYN 쿠키"
+        },
+        {
+          "id": "dnssec",
+          "text": "DNSSEC로 응답 서명 검증",
+          "why": "DNSSEC은 DNS 응답이 진짜인지 확인하는 방어다. 포트 스캔과 관계없다.",
+          "defense": "dns-spoofing:DNSSEC"
+        },
+        {
+          "id": "dai",
+          "text": "스위치가 하는 동적 ARP 검사",
+          "why": "동적 ARP 검사는 같은 망에서 ARP 응답을 속이는 공격을 막는 방어다. 포트 스캔과 관계없다.",
+          "defense": "arp-spoofing:DAI (동적 ARP 검사)"
+        }
+      ],
+      "answer": "firewall",
+      "explanation": "기본 정책을 차단으로 두고 필요한 포트만 허용하면, 허용하지 않은 포트로 온 SYN은 응답 없이 버려진다. 스캐너는 그 포트가 닫혔는지 열렸는지 알 수 없고, 서버에서 어떤 서비스가 돌아가는지도 드러나지 않는다."
+    }
+  ]
+}

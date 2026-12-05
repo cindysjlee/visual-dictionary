@@ -83,7 +83,24 @@ describe("실제 content/quizzes", () => {
     const published = all.filter((q) => q.status === "published").map((q) => q.id).sort();
     expect(published.length).toBe(44); // 공개 용어 20개(csrf는 문 1·2만, 나머지 19개는 2~3문제)
     const drafts = all.filter((q) => q.status === "draft").map((q) => q.id);
-    expect(drafts).toEqual(["csrf-token-where"]); // 이 하나만 검수 전. 새 draft를 넣으면 이 줄과 아래 장부 검사를 의도적으로 고친다
+    // 검수 전인 것: csrf 문 3과, 새 draft 용어 5개(CH-100)의 문제 12개. 새 draft를 넣으면 이 줄과 아래 장부 검사를 의도적으로 고친다
+    expect([...drafts].sort()).toEqual(
+      [
+        "csrf-token-where",
+        "dns-amplification-close-resolver",
+        "dns-amplification-why-victim",
+        "dns-resolution-root-answer",
+        "dns-resolution-ttl-expiry",
+        "jwt-forgery-alg-none",
+        "jwt-forgery-payload-readable",
+        "jwt-forgery-verify-pick",
+        "path-traversal-canonical-pick",
+        "path-traversal-strip-fails",
+        "path-traversal-why-opens",
+        "port-scan-firewall-pick",
+        "port-scan-rst-meaning",
+      ].sort(),
+    );
     expect(new Set([...published, ...drafts]).size).toBe(all.length); // 모든 문제는 published 아니면 draft이고 겹치지 않는다
     expect(all.every((q) => q.rev === 1)).toBe(true);
     // 장부는 공개한 문제만(한 번 넣으면 지우지 않음)
@@ -98,7 +115,7 @@ describe("실제 content/quizzes", () => {
     const built = Object.fromEntries(r.quizzes.map((q) => [q.termId, builtQuiz(q, false)]));
     const publishedTerms = terms.filter((t) => t.status === "published").map((t) => t.id).sort();
     expect(Object.keys(built).filter((id) => built[id]).sort()).toEqual(publishedTerms); // 공개 용어는 모두 퀴즈 탭이 생긴다
-    for (const b of Object.values(built)) expect(b!.questions.every((q) => q.status === "published")).toBe(true); // draft는 새지 않는다
+    for (const b of Object.values(built)) if (b) expect(b.questions.every((q) => q.status === "published")).toBe(true); // draft는 새지 않는다(공개 문제가 없는 draft 용어는 undefined)
     expect(built.csrf!.questions.map((q) => q.id)).toEqual(["csrf-trust-cookie", "csrf-token-why"]);
     expect(builtQuiz(r.quizzes.find((q) => q.termId === "csrf")!, true)!.questions).toHaveLength(3); // 개발 빌드에는 draft도
     // 공개 문제가 없는 용어(priority-inversion: draft 용어)는 문제 파일도 퀴즈 탭도 없다

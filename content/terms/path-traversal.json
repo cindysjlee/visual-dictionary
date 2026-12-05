@@ -1,0 +1,296 @@
+{
+  "id": "path-traversal",
+  "name": "경로 순회",
+  "englishName": "Path Traversal",
+  "aliases": [
+    "디렉터리 순회",
+    "디렉터리 트래버설",
+    "directory traversal",
+    "dot-dot-slash"
+  ],
+  "category": "web-security",
+  "summary": "서버가 사용자가 보낸 파일 이름으로 경로를 만들 때 ../ 를 섞어 보내, 공개하려던 폴더 밖의 파일까지 읽게 하는 공격",
+  "description": {
+    "definition": "서버가 파일 경로를 만들 때 사용자가 보낸 값에 `../`를 섞어, 공개하려던 폴더 밖의 파일까지 읽게 하는 공격이다.",
+    "analogy": [
+      "도서관 사서에게 '열람실의 책 한 권을 가져다 달라'는 쪽지를 낸다고 하자. 사서는 쪽지에 적힌 책 이름 앞에 열람실 서가 번호를 붙여 책을 가져온다.",
+      "누군가 책 이름 대신 '한 층 올라가서, 관리실의 서류함에서 서류를 가져와 주세요'라고 적는다. 사서가 적힌 길을 그대로 따라가면 관리실의 서류가 손님에게 건네진다. 쪽지가 열람실 안의 책인지는 아무도 확인하지 않았다.",
+      "실제로는 사서가 이상하다고 느낄 수 있지만, 서버는 경로를 계산할 뿐이어서 이상하다고 느끼지 못한다는 점이 다르다."
+    ],
+    "how": [
+      "다운로드나 이미지 표시 기능은 사용자가 보낸 파일 이름을 받는다. 그 이름을 `기준 폴더 + 파일 이름`으로 이어 경로를 만들고, 읽은 파일을 돌려준다. 예를 들어 `/var/www/files/` 뒤에 `report.pdf`를 붙인다.",
+      "공격자는 파일 이름에 `../../etc/passwd`처럼 쓴다. `../`는 [[상대 경로]]에서 한 단계 위 폴더를 뜻한다. 서버가 이 값을 그대로 붙이면 경로는 `/var/www/files/../../etc/passwd`가 된다.",
+      "==운영체제는 이 경로를 해석해 공개 폴더 밖의 시스템 파일을 연다==. 서버는 폴더 안의 파일을 읽는다고 믿고 있었지만, 경로가 가리키는 곳은 이미 바뀌어 있다. Windows 서버에서는 `..\\`와 드라이브 경로가 같은 역할을 한다.",
+      "서버가 `../`를 한 번 지우는 검사만 하면 우회된다. `....//`는 지우고 나면 `../`가 다시 만들어지고, `%2e%2e%2f`처럼 인코딩한 값도 통과할 수 있다. 읽히는 파일은 계정 목록뿐 아니라 설정 파일, 소스 코드, 접속 정보가 든 파일이 될 수 있다."
+    ],
+    "why": [
+      "서버가 읽을 수 있는 파일이면 공격자도 읽을 수 있다. 데이터베이스 비밀번호나 키가 든 설정 파일이 읽히면 파일 하나의 노출이 서비스 전체의 침해로 번진다.",
+      "SQL 인젝션처럼 입력이 데이터가 아니라 동작을 바꾸는 값으로 해석되는 문제다. 막으려면 사용자 값으로 경로를 만들지 않거나, 만든 경로를 [[정규화]]해서 기준 폴더 안인지 확인해야 한다. 뚫리더라도 피해가 작도록 서버를 [[최소 권한]]으로 실행하는 것도 필요하다."
+    ]
+  },
+  "status": "draft",
+  "scenario": {
+    "playerType": "flow",
+    "actors": [
+      {
+        "id": "user",
+        "name": "정상 사용자",
+        "role": "user",
+        "kind": "person",
+        "zone": "client"
+      },
+      {
+        "id": "attacker",
+        "name": "공격자",
+        "role": "attacker",
+        "kind": "attacker",
+        "zone": "outside"
+      },
+      {
+        "id": "server",
+        "name": "파일 다운로드 서버",
+        "role": "server",
+        "kind": "server",
+        "look": "web",
+        "zone": "server",
+        "site": "files.example",
+        "gate": true,
+        "mirrorScreen": true,
+        "screen": {
+          "title": "공개 폴더",
+          "lines": [
+            "/var/www/files/"
+          ]
+        }
+      },
+      {
+        "id": "fs",
+        "name": "서버의 파일 시스템",
+        "role": "database",
+        "kind": "database",
+        "look": "database",
+        "zone": "internal",
+        "site": "/ (루트)"
+      }
+    ],
+    "steps": [
+      {
+        "action": "send",
+        "from": "user",
+        "to": "server",
+        "roundTrip": true,
+        "title": "정상 요청",
+        "label": "GET /download?file=report.pdf",
+        "returnLabel": "report.pdf",
+        "caption": "정상 사용자가 report.pdf를 내려받습니다. 서버는 공개 폴더 /var/www/files/ 뒤에 파일 이름을 붙여 /var/www/files/report.pdf를 읽고 돌려줍니다. 경로는 항상 공개 폴더 안에 머뭅니다.",
+        "effects": [
+          {
+            "type": "rewrite",
+            "target": "server",
+            "screen": {
+              "title": "서버가 읽을 파일",
+              "lines": [
+                "/var/www/files/report.pdf",
+                "(공개 폴더 안)"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "action": "send",
+        "from": "attacker",
+        "to": "server",
+        "title": "파일 이름에 ../ 를 넣음",
+        "label": "GET /download?file=../../etc/passwd",
+        "caption": "공격자는 파일 이름 자리에 ../../etc/passwd를 넣습니다. ../는 한 단계 위 폴더입니다. 서버는 이 값이 파일 이름이라고 믿고 공개 폴더 뒤에 그대로 붙이는데, 값이 폴더 안에 머무는지는 검사하지 않습니다.",
+        "danger": true,
+        "effects": [
+          {
+            "type": "inspect",
+            "at": "server",
+            "contents": [
+              "file = ../../etc/passwd"
+            ],
+            "checks": [
+              {
+                "name": "경로가 공개 폴더 안인가",
+                "result": "검사 안 함",
+                "status": "skip"
+              },
+              {
+                "name": "허용한 파일인가",
+                "result": "검사 안 함",
+                "status": "skip"
+              }
+            ]
+          },
+          {
+            "type": "rewrite",
+            "target": "server",
+            "screen": {
+              "title": "서버가 읽을 파일",
+              "lines": [
+                "/var/www/files/../../etc/passwd",
+                "= /etc/passwd (공개 폴더 밖)"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "action": "send",
+        "from": "server",
+        "to": "fs",
+        "roundTrip": true,
+        "title": "폴더 밖의 파일을 읽음",
+        "label": "read /var/www/files/../../etc/passwd",
+        "returnLabel": "/etc/passwd 내용",
+        "caption": "서버가 합친 경로로 파일을 읽습니다. 운영체제는 ../를 따라 두 단계 위로 올라가 공개 폴더 밖의 /etc/passwd를 엽니다. 서버가 읽을 수 있는 파일이라서 읽기에 성공합니다.",
+        "danger": true
+      },
+      {
+        "action": "send",
+        "from": "server",
+        "to": "attacker",
+        "title": "시스템 파일이 응답으로 나감",
+        "label": "200 OK · 시스템 계정 목록",
+        "caption": "서버는 읽은 내용을 다운로드 응답으로 돌려줍니다. 공격자는 공개하지 않은 시스템 파일을 받았습니다. 같은 방법으로 경로만 바꾸면 설정 파일이나 소스 코드도 읽을 수 있습니다.",
+        "danger": true,
+        "effects": [
+          {
+            "type": "give",
+            "item": "data",
+            "from": "server",
+            "to": "attacker",
+            "label": "/etc/passwd 내용"
+          }
+        ]
+      }
+    ]
+  },
+  "defenses": [
+    {
+      "name": "경로 정규화 후 기준 폴더 확인",
+      "kind": "defense",
+      "description": "합친 경로를 먼저 정규화해서 `..`와 심볼릭 링크를 모두 풀어낸 실제 경로로 바꾸고, ==그 경로가 공개 폴더로 시작하는지 확인합니다==. 폴더 밖이면 파일을 열지 않고 거절합니다. `../`를 지우는 방식은 우회되지만, 완성된 경로를 보는 이 방식은 우회하기 어렵습니다. 폴더 이름의 접두 비교는 `/var/www/files-secret/`도 통과시킬 수 있으므로 폴더 경계(`/`)까지 포함해 비교하는 것이 중요합니다.",
+      "blockedAtStep": 2,
+      "blockedTitle": "정규화한 경로가 공개 폴더 밖",
+      "blockedLabel": "403 · 공개 폴더 밖",
+      "blockedCaption": "서버가 합친 경로를 정규화하자 /etc/passwd가 됩니다. 이 경로는 공개 폴더 /var/www/files/로 시작하지 않으므로 서버는 파일을 열지 않고 거절합니다. 공격자가 ../를 몇 번 쓰거나 어떻게 인코딩해도 완성된 실제 경로를 검사하기 때문에 결과는 같습니다.",
+      "overrides": [
+        {
+          "step": 2,
+          "effects": [
+            {
+              "type": "inspect",
+              "at": "server",
+              "contents": [
+                "file = ../../etc/passwd"
+              ],
+              "checks": [
+                {
+                  "name": "경로가 공개 폴더 안인가",
+                  "result": "정규화하면 /etc/passwd → 폴더 밖",
+                  "status": "fail"
+                },
+                {
+                  "name": "허용한 파일인가",
+                  "result": "확인 전에 거절",
+                  "status": "skip"
+                }
+              ]
+            },
+            {
+              "type": "rewrite",
+              "target": "server",
+              "screen": {
+                "title": "서버가 읽을 파일",
+                "lines": [
+                  "/etc/passwd (정규화한 경로)",
+                  "공개 폴더 밖 → 거절"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "파일 이름 대신 번호만 받기",
+      "kind": "defense",
+      "description": "사용자에게서 파일 이름을 받지 않고 `id=3` 같은 번호만 받습니다. 서버는 번호가 가리키는 파일 이름을 자기 표(허용 목록)에서 찾고, ==표에 없는 값은 거절합니다==. 경로를 만드는 재료가 사용자 값이 아니므로 `../`를 넣을 자리가 없습니다. 파일을 올릴 때는 서버가 직접 정한 이름으로 저장합니다. 번호를 바꿔 남의 파일을 요청하는 문제(IDOR)는 따로 권한 확인으로 막아야 합니다.",
+      "blockedAtStep": 2,
+      "blockedTitle": "허용 목록에 없는 값",
+      "blockedLabel": "400 · 목록에 없음",
+      "blockedCaption": "서버는 파일 이름이 아니라 번호만 받습니다. ../../etc/passwd는 허용 목록에 있는 번호가 아니므로 경로를 만들기도 전에 거절합니다. 사용자 값으로 경로를 만들지 않으니 폴더 밖으로 나갈 방법이 없습니다.",
+      "overrides": [
+        {
+          "step": 1,
+          "title": "번호로 요청",
+          "caption": "정상 사용자가 번호 3을 보내 파일을 요청합니다. 서버는 자기 표에서 3번이 report.pdf임을 찾아 공개 폴더에서 읽어 돌려줍니다. 경로는 서버가 정한 파일 이름으로만 만들어집니다."
+        },
+        {
+          "step": 2,
+          "effects": [
+            {
+              "type": "inspect",
+              "at": "server",
+              "contents": [
+                "id = ../../etc/passwd"
+              ],
+              "checks": [
+                {
+                  "name": "허용 목록에 있는 번호인가",
+                  "result": "목록에 없음 → 거절",
+                  "status": "fail"
+                },
+                {
+                  "name": "경로 만들기",
+                  "result": "하지 않음",
+                  "status": "skip"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "최소 권한으로 실행",
+      "kind": "defense",
+      "description": "웹 서버 프로세스를 전용 계정으로 실행해, 공개 폴더 말고는 읽을 수 없게 합니다. 경로 순회가 뚫려도 읽히는 파일이 공개 폴더 안으로 한정되어 시스템 파일이나 다른 서비스의 설정 파일은 읽히지 않습니다. 접속 정보가 든 설정 파일은 공개 폴더 밖에 두고, 읽기 권한이 필요한 계정에만 줍니다. 뚫리는 것을 막지는 못하지만 피해의 크기를 줄이는 마지막 안전장치입니다."
+    },
+    {
+      "name": "요청 로그와 방화벽 규칙으로 탐지",
+      "kind": "defense",
+      "description": "정상 사용자의 요청에는 파일 이름 자리에 `../`나 `..%2f`, `%2e%2e%2f` 같은 값이 거의 없습니다. 웹 서버 로그나 웹 방화벽(WAF)에서 이런 패턴이 파일 이름 자리에 반복해서 나오는 요청을 찾아 경보를 보냅니다. 같은 출발지가 경로를 바꿔 가며 여러 번 시도한 기록은 공격의 단서입니다. 우회하는 표기가 많아서 탐지는 보조 수단이고, 위의 근본적인 방어를 대신하지 못합니다."
+    }
+  ],
+  "references": [
+    {
+      "title": "OWASP · Path Traversal",
+      "url": "https://owasp.org/www-community/attacks/Path_Traversal"
+    },
+    {
+      "title": "CWE-22 · Improper Limitation of a Pathname to a Restricted Directory",
+      "url": "https://cwe.mitre.org/data/definitions/22.html"
+    },
+    {
+      "title": "PortSwigger Web Security Academy · Path traversal",
+      "url": "https://portswigger.net/web-security/file-path-traversal"
+    }
+  ],
+  "related": [
+    "sql-injection",
+    "idor"
+  ],
+  "figures": [
+    {
+      "part": "how",
+      "id": "path-traversal-escape",
+      "alt": "맨 위의 file=../../etc/passwd 요청이 공개 폴더(회색 상자)로 들어온다(1). 폴더 안에는 report.pdf만 있는데, 붉은 화살표가 ../로 폴더 위로 빠져나가(2) 아래의 /etc/passwd 시스템 파일에 닿는다.",
+      "caption": "파일 이름에 ../ 를 넣은 요청(1)이 공개 폴더 밖으로 빠져나가(2) 시스템 파일에 닿는다."
+    }
+  ]
+}

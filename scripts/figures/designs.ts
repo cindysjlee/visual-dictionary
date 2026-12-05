@@ -280,6 +280,120 @@ const idorIdSwap = (): string[] => [
   text(120, 211, "남의 주문 내용이 보임"),
 ];
 
+/** DNS 질의 과정: 리졸버가 사용자 대신 루트(1)·.com(2)·권한 네임서버(3)에 차례로 묻고, 마지막 서버가 IP 주소를 알려 준다. 정상 흐름이라 모두 중립색 */
+const dnsResolutionChain = (): string[] => {
+  const root = { from: [116, 100], to: [176, 46] } as const;
+  const tld = { from: [116, 106], to: [176, 106] } as const;
+  const auth = { from: [116, 112], to: [176, 166] } as const;
+  return [
+    ...pc(24, 100),
+    text(24, 138, "내 PC"),
+    ...arrow(48, 106, 58, 106),
+    rect(60, 89, 56, 34, 8, "k-box"),
+    text(88, 106, "리졸버"),
+    ...arrow(...root.from, ...root.to),
+    ...tag(...at(along(...root.from, ...root.to, 0.5)), 1),
+    ...arrow(...tld.from, ...tld.to),
+    ...tag(...at(along(...tld.from, ...tld.to, 0.5)), 2),
+    ...arrow(...auth.from, ...auth.to),
+    ...tag(...at(along(...auth.from, ...auth.to, 0.5)), 3),
+    ...server(206, 46),
+    text(206, 16, "루트"),
+    ...server(206, 106),
+    text(206, 76, ".com"),
+    ...server(206, 166),
+    text(206, 136, "권한 서버"),
+    text(200, 198, "IP를 답함"),
+    text(96, 8, "다음에 물을 곳을 알려 줌"),
+    headline("리졸버가 대신 차례로 묻는다"),
+  ];
+};
+
+/** DNS 증폭: 공격자가 출발지를 피해자 주소로 속인 작은 질문을 리졸버에 보내고(1), 리졸버가 큰 응답을 그 주소(피해자)로 보낸다(2) */
+const dnsAmplificationReflect = (): string[] => {
+  const q = { from: [60, 58], to: [92, 92] } as const;
+  const r = { from: [130, 132], to: [182, 166] } as const;
+  return [
+    ...person(34, 32, "attacker", "공격자"),
+    text(44, 112, "작은 질문"),
+    text(44, 128, "출발지=피해자"),
+    rect(92, 94, 56, 34, 8, "k-box"),
+    text(120, 111, "리졸버"),
+    ...server(206, 170, "피해자"),
+    ...arrow(...q.from, ...q.to, "acc"),
+    ...packet(...at(along(...q.from, ...q.to, 0.62))),
+    ...tag(...at(along(...q.from, ...q.to, 0.2)), 1),
+    ...arrow(...r.from, ...r.to, "acc"),
+    ...[0.52, 0.68, 0.84].flatMap((t) => packet(...at(along(...r.from, ...r.to, t)))),
+    ...tag(...at(along(...r.from, ...r.to, 0.2)), 2),
+    text(96, 178, "훨씬 큰 응답"),
+    headline("작은 질문이 큰 응답이 되어 쏟아진다"),
+  ];
+};
+
+/** 포트 스캔: 스캐너가 포트마다 SYN을 보내 오는 응답으로 열림(SYN-ACK)·닫힘(RST)·필터링(무응답)을 구별한다 */
+const portScanProbes = (): string[] => [
+  ...person(32, 104, "attacker", "스캐너"),
+  rect(160, 24, 76, 160, 8, "k-box"),
+  text(198, 12, "서버의 포트"),
+  rect(166, 36, 64, 36, 6, "k-box"),
+  text(198, 54, "80 웹"),
+  rect(166, 86, 64, 36, 6, "k-soft"),
+  text(198, 104, "8080"),
+  rect(166, 136, 64, 36, 6, "k-soft"),
+  text(198, 154, "22 SSH"),
+  ...arrow(66, 54, 158, 54),
+  text(100, 40, "열림 (SYN-ACK)"),
+  ...arrow(66, 104, 158, 104, "ink", true),
+  text(100, 90, "닫힘 (RST)"),
+  ...arrow(66, 154, 158, 154, "ink", true),
+  text(100, 140, "무응답=필터링"),
+  text(100, 196, "포트마다 SYN을 보냄"),
+  headline("응답으로 열린 포트를 알아낸다"),
+];
+
+/** 경로 순회: 파일 이름에 ../ 를 넣어 공개 폴더(점선 안)에서 위로 빠져나가 폴더 밖의 시스템 파일에 닿는다 */
+const pathTraversalEscape = (): string[] => [
+  text(120, 12, "../../etc/passwd 요청"),
+  ...arrow(120, 24, 120, 66),
+  ...tag(90, 45, 1),
+  rect(14, 70, 212, 92, 8, "k-soft"),
+  text(120, 82, "공개 폴더 /var/www/files"),
+  rect(26, 96, 76, 34, 8, "k-box"),
+  text(64, 113, "report.pdf"),
+  text(140, 146, "../ 로 빠져나감"),
+  ...arrow(208, 100, 208, 172, "acc"),
+  ...tag(208, 126, 2),
+  rect(14, 176, 212, 36, 8, "k-boxa"),
+  text(120, 194, "/etc/passwd 시스템 파일"),
+  headline("폴더 밖의 파일까지 읽힌다"),
+];
+
+/** JWT 위조: 서버가 서명을 확인하면 고친 토큰은 거절되고(방어), 확인하지 않으면 role=admin이 그대로 통과한다 */
+const jwtForgerySignature = (): string[] => [
+  rect(14, 8, 212, 70, 8, "k-box"),
+  text(120, 22, "JWT = 헤더.본문.서명"),
+  rect(24, 36, 52, 32, 6, "k-box"),
+  text(50, 52, "헤더"),
+  rect(82, 36, 76, 32, 6, "k-boxa"),
+  text(120, 52, "role=admin"),
+  rect(164, 36, 52, 32, 6, "k-soft"),
+  text(190, 52, "서명"),
+  ...arrow(120, 82, 120, 106, "acc"),
+  ...tag(92, 94, 1),
+  text(176, 94, "고쳐서 보냄"),
+  rect(14, 110, 212, 40, 8, "k-box"),
+  text(120, 124, "서버: 서명 검사"),
+  text(120, 140, "서명이 맞는가?"),
+  ...arrow(62, 154, 62, 178, "def"),
+  ...tag(36, 166, 2),
+  text(62, 192, "맞지 않음 → 거절"),
+  ...arrow(178, 154, 178, 178, "acc"),
+  ...tag(152, 166, 3),
+  text(178, 192, "검사 안 함 → 통과"),
+  headline("서명을 확인해야 위조가 막힌다"),
+];
+
 /** SVG 파일 내용(요소 하나가 한 줄). checkFigureSvg가 요구하는 xmlns·viewBox를 붙인다 */
 export const renderSvg = (d: FigureDesign) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">\n${d.parts.join("\n")}\n</svg>\n`;
 
@@ -296,4 +410,9 @@ export const FIGURES: FigureDesign[] = [
   { id: "page-fault-path", parts: pageFaultPath() },
   { id: "context-switch-states", parts: contextSwitchStates() },
   { id: "idor-id-swap", parts: idorIdSwap() },
+  { id: "dns-resolution-chain", parts: dnsResolutionChain() },
+  { id: "dns-amplification-reflect", parts: dnsAmplificationReflect() },
+  { id: "port-scan-probes", parts: portScanProbes() },
+  { id: "path-traversal-escape", parts: pathTraversalEscape() },
+  { id: "jwt-forgery-signature", parts: jwtForgerySignature() },
 ];

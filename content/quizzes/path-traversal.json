@@ -1,0 +1,102 @@
+{
+  "termId": "path-traversal",
+  "questions": [
+    {
+      "id": "path-traversal-why-opens",
+      "rev": 1,
+      "status": "draft",
+      "kind": "mechanism",
+      "basis": "description.how.3",
+      "stem": "파일 이름으로 `../../etc/passwd`를 보내면 공개 폴더 밖의 파일이 열리는 이유는?",
+      "choices": [
+        {
+          "id": "os-resolves",
+          "text": "합친 경로를 해석하면 위 폴더로 올라가서"
+        },
+        {
+          "id": "admin-login",
+          "text": "공격자가 서버에 관리자 계정으로 로그인해서",
+          "why": "로그인이나 권한 상승과 관계없다. 서버가 읽을 수 있는 파일은 경로 계산만으로 열린다."
+        },
+        {
+          "id": "sql-run",
+          "text": "파일 이름이 SQL 문장으로 실행되어서",
+          "why": "SQL 인젝션과는 다른 문제다. 여기서는 데이터베이스가 아니라 파일 경로의 해석이 문제다."
+        },
+        {
+          "id": "not-encrypted",
+          "text": "서버가 파일을 암호화하지 않고 저장해서",
+          "why": "원인은 저장 방식이 아니라 경로 검사가 없는 것이다. 암호화 여부와 관계없이 경로가 열린다."
+        }
+      ],
+      "answer": "os-resolves",
+      "explanation": "서버는 공개 폴더 뒤에 사용자 값을 그대로 붙이고, ../는 한 단계 위 폴더를 뜻한다. 운영체제가 이 경로를 해석하면 공개 폴더 밖의 파일을 열게 되고, 서버가 그 내용을 응답으로 돌려준다."
+    },
+    {
+      "id": "path-traversal-strip-fails",
+      "rev": 1,
+      "status": "draft",
+      "kind": "concept",
+      "basis": "description.how.4",
+      "stem": "서버가 파일 이름에서 `../`를 한 번 지우는 검사만 하면 경로 순회를 막지 못하는 이유는?",
+      "choices": [
+        {
+          "id": "rebuilds",
+          "text": "지우면 `../`가 되살아나는 값이 있어서"
+        },
+        {
+          "id": "unremovable",
+          "text": "`../`는 문자열이라서 지울 방법이 없어서",
+          "why": "문자열은 쉽게 지울 수 있다. 문제는 지운 결과가 다시 위험한 값이 될 수 있다는 것이다."
+        },
+        {
+          "id": "slow-filter",
+          "text": "검사가 요청 속도를 늦춰 시간 초과가 나서",
+          "why": "검사의 속도는 문제가 아니다. 한 번 지우는 방식 자체가 우회되는 것이 문제다."
+        },
+        {
+          "id": "turn-off",
+          "text": "공격자가 서버의 필터 설정을 끌 수 있어서",
+          "why": "공격자는 서버 설정을 바꾸지 못한다. 필터를 그대로 두고도 값을 바꿔 통과한다."
+        }
+      ],
+      "answer": "rebuilds",
+      "explanation": "`....//`는 `../`를 한 번 지우고 나면 `../`가 다시 만들어지고, `%2e%2e%2f`처럼 인코딩한 값도 통과할 수 있다. 일부 문자열을 지우는 대신 완성된 경로를 정규화해 기준 폴더 안인지 확인해야 한다."
+    },
+    {
+      "id": "path-traversal-canonical-pick",
+      "rev": 1,
+      "status": "draft",
+      "kind": "defense",
+      "basis": "defenses.경로 정규화 후 기준 폴더 확인",
+      "stem": "합친 경로를 실제 경로로 풀어낸 뒤 공개 폴더 안인지 확인하고, 아니면 거절하는 방어는?",
+      "choices": [
+        {
+          "id": "canonicalize",
+          "text": "경로를 정규화해 폴더 안인지 확인",
+          "defense": "path-traversal:경로 정규화 후 기준 폴더 확인"
+        },
+        {
+          "id": "param-query",
+          "text": "파라미터화 쿼리로 SQL과 값을 분리",
+          "why": "파라미터화 쿼리는 SQL 인젝션을 막는 방어다. 파일 경로를 해석하는 문제와 관계없다.",
+          "defense": "sql-injection:파라미터화 쿼리"
+        },
+        {
+          "id": "encode",
+          "text": "출력 인코딩으로 특수 문자를 바꿈",
+          "why": "출력 인코딩은 화면에 보여 줄 때 스크립트가 실행되지 않게 하는 XSS 방어다. 파일 경로와 관계없다.",
+          "defense": "xss:출력 인코딩"
+        },
+        {
+          "id": "csrf-token",
+          "text": "CSRF 토큰으로 요청의 출처를 확인",
+          "why": "CSRF 토큰은 위조된 요청을 막는 방어다. 사용자가 보낸 경로 값을 검사하는 일과 관계없다.",
+          "defense": "csrf:CSRF 토큰"
+        }
+      ],
+      "answer": "canonicalize",
+      "explanation": "합친 경로를 정규화하면 ..와 심볼릭 링크가 모두 풀려 실제로 열릴 파일의 경로가 된다. 그 경로가 공개 폴더로 시작하지 않으면 파일을 열지 않고 거절하므로, ../를 어떻게 쓰거나 인코딩해도 결과가 같다."
+    }
+  ]
+}

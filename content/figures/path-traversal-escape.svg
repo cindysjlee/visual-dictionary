@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
+<text class="k-t" x="120" y="12.5">../../etc/passwd 요청</text>
+<path class="k-flow" d="M120 24L120 55"/>
+<polygon class="k-fill" points="120,66 114.5,55 125.5,55"/>
+<circle class="k-box" cx="90" cy="45" r="11"/>
+<text x="90" y="45.5">1</text>
+<rect class="k-soft" x="14" y="70" width="212" height="92" rx="8"/>
+<text class="k-t" x="120" y="82.5">공개 폴더 /var/www/files</text>
+<rect class="k-box" x="26" y="96" width="76" height="34" rx="8"/>
+<text class="k-t" x="64" y="113.5">report.pdf</text>
+<text class="k-t" x="140" y="146.5">../ 로 빠져나감</text>
+<path class="k-acc" d="M208 100L208 161"/>
+<polygon class="k-accf" points="208,172 202.5,161 213.5,161"/>
+<circle class="k-box" cx="208" cy="126" r="11"/>
+<text x="208" y="126.5">2</text>
+<rect class="k-boxa" x="14" y="176" width="212" height="36" rx="8"/>
+<text class="k-t" x="120" y="194.5">/etc/passwd 시스템 파일</text>
+<text class="k-t" x="120" y="226.5">폴더 밖의 파일까지 읽힌다</text>
+</svg>

@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
+<rect class="k-box" x="2" y="80" width="44" height="28" rx="5"/>
+<path class="k-ink" d="M24 108V118M12 118H36"/>
+<text class="k-t" x="24" y="138.5">내 PC</text>
+<path class="k-flow" d="M48 106L47 106"/>
+<polygon class="k-fill" points="58,106 47,111.5 47,100.5"/>
+<rect class="k-box" x="60" y="89" width="56" height="34" rx="8"/>
+<text class="k-t" x="88" y="106.5">리졸버</text>
+<path class="k-flow" d="M116 100L167.8 53.4"/>
+<polygon class="k-fill" points="176,46 171.5,57.4 164.1,49.3"/>
+<circle class="k-box" cx="146" cy="73" r="11"/>
+<text x="146" y="73.5">1</text>
+<path class="k-flow" d="M116 106L165 106"/>
+<polygon class="k-fill" points="176,106 165,111.5 165,100.5"/>
+<circle class="k-box" cx="146" cy="106" r="11"/>
+<text x="146" y="106.5">2</text>
+<path class="k-flow" d="M116 112L167.8 158.6"/>
+<polygon class="k-fill" points="176,166 164.1,162.7 171.5,154.6"/>
+<circle class="k-box" cx="146" cy="139" r="11"/>
+<text x="146" y="139.5">3</text>
+<rect class="k-box" x="183" y="26" width="46" height="16" rx="5"/>
+<rect class="k-box" x="183" y="48" width="46" height="16" rx="5"/>
+<circle class="k-fill" cx="192" cy="34" r="2"/>
+<circle class="k-fill" cx="192" cy="56" r="2"/>
+<text class="k-t" x="206" y="16.5">루트</text>
+<rect class="k-box" x="183" y="86" width="46" height="16" rx="5"/>
+<rect class="k-box" x="183" y="108" width="46" height="16" rx="5"/>
+<circle class="k-fill" cx="192" cy="94" r="2"/>
+<circle class="k-fill" cx="192" cy="116" r="2"/>
+<text class="k-t" x="206" y="76.5">.com</text>
+<rect class="k-box" x="183" y="146" width="46" height="16" rx="5"/>
+<rect class="k-box" x="183" y="168" width="46" height="16" rx="5"/>
+<circle class="k-fill" cx="192" cy="154" r="2"/>
+<circle class="k-fill" cx="192" cy="176" r="2"/>
+<text class="k-t" x="206" y="136.5">권한 서버</text>
+<text class="k-t" x="200" y="198.5">IP를 답함</text>
+<text class="k-t" x="96" y="8.5">다음에 물을 곳을 알려 줌</text>
+<text class="k-t" x="120" y="226.5">리졸버가 대신 차례로 묻는다</text>
+</svg>

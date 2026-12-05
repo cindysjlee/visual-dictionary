@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
+<rect class="k-box" x="14" y="8" width="212" height="70" rx="8"/>
+<text class="k-t" x="120" y="22.5">JWT = 헤더.본문.서명</text>
+<rect class="k-box" x="24" y="36" width="52" height="32" rx="6"/>
+<text class="k-t" x="50" y="52.5">헤더</text>
+<rect class="k-boxa" x="82" y="36" width="76" height="32" rx="6"/>
+<text class="k-t" x="120" y="52.5">role=admin</text>
+<rect class="k-soft" x="164" y="36" width="52" height="32" rx="6"/>
+<text class="k-t" x="190" y="52.5">서명</text>
+<path class="k-acc" d="M120 82L120 95"/>
+<polygon class="k-accf" points="120,106 114.5,95 125.5,95"/>
+<circle class="k-box" cx="92" cy="94" r="11"/>
+<text x="92" y="94.5">1</text>
+<text class="k-t" x="176" y="94.5">고쳐서 보냄</text>
+<rect class="k-box" x="14" y="110" width="212" height="40" rx="8"/>
+<text class="k-t" x="120" y="124.5">서버: 서명 검사</text>
+<text class="k-t" x="120" y="140.5">서명이 맞는가?</text>
+<path class="k-defl" d="M62 154L62 167"/>
+<polygon class="k-deff" points="62,178 56.5,167 67.5,167"/>
+<circle class="k-box" cx="36" cy="166" r="11"/>
+<text x="36" y="166.5">2</text>
+<text class="k-t" x="62" y="192.5">맞지 않음 → 거절</text>
+<path class="k-acc" d="M178 154L178 167"/>
+<polygon class="k-accf" points="178,178 172.5,167 183.5,167"/>
+<circle class="k-box" cx="152" cy="166" r="11"/>
+<text x="152" y="166.5">3</text>
+<text class="k-t" x="178" y="192.5">검사 안 함 → 통과</text>
+<text class="k-t" x="120" y="226.5">서명을 확인해야 위조가 막힌다</text>
+</svg>

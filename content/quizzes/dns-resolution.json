@@ -1,0 +1,67 @@
+{
+  "termId": "dns-resolution",
+  "questions": [
+    {
+      "id": "dns-resolution-root-answer",
+      "rev": 1,
+      "status": "draft",
+      "kind": "concept",
+      "basis": "description.how.2",
+      "stem": "리졸버가 루트 네임서버에 www.example.com의 주소를 물었을 때 돌아오는 답은?",
+      "choices": [
+        {
+          "id": "referral",
+          "text": ".com 네임서버가 어디인지 알려 주는 위임"
+        },
+        {
+          "id": "ip-address",
+          "text": "www.example.com의 실제 IP 주소",
+          "why": "루트 네임서버는 모든 이름의 주소를 갖고 있지 않다. 맨 위 단계에서는 다음에 물을 곳(.com 네임서버)만 알려 준다."
+        },
+        {
+          "id": "cached",
+          "text": "리졸버가 이전에 저장해 둔 캐시 값",
+          "why": "캐시는 리졸버가 가진 것이지 루트가 주는 답이 아니다. 리졸버는 캐시에 답이 없을 때 루트에 묻는다."
+        },
+        {
+          "id": "ask-browser",
+          "text": "브라우저가 직접 .com에 물으라는 안내",
+          "why": "사용자 대신 끝까지 알아 오는 것은 리졸버의 일이다. 루트가 알려 준 곳에도 리졸버가 이어서 묻는다."
+        }
+      ],
+      "answer": "referral",
+      "explanation": "루트 네임서버는 .com 같은 최상위 도메인을 맡은 네임서버가 어디인지만 알려 주는 위임을 한다. 리졸버는 그 안내를 따라 .com 네임서버, 권한 네임서버 순으로 물어 마지막에 실제 IP 주소를 얻는다."
+    },
+    {
+      "id": "dns-resolution-ttl-expiry",
+      "rev": 1,
+      "status": "draft",
+      "kind": "mechanism",
+      "basis": "description.how.4",
+      "stem": "리졸버 캐시에 저장된 답의 TTL이 끝나면, 같은 이름을 다시 물었을 때 리졸버는 어떻게 하는가?",
+      "choices": [
+        {
+          "id": "ask-again",
+          "text": "저장한 답을 만료로 보고 네임서버에 다시 묻는다"
+        },
+        {
+          "id": "forever",
+          "text": "TTL과 관계없이 저장한 답을 계속 돌려준다",
+          "why": "TTL은 답을 저장해도 되는 시간이다. 그 시간이 지나면 값이 바뀌었을 수 있어서 그대로 쓰지 않는다."
+        },
+        {
+          "id": "wait-push",
+          "text": "네임서버가 새 값을 알려 줄 때까지 기다린다",
+          "why": "리졸버는 네임서버의 알림을 기다리지 않는다. 필요할 때 리졸버가 먼저 묻는다."
+        },
+        {
+          "id": "browser-asks",
+          "text": "사용자의 브라우저가 직접 권한 네임서버에 묻는다",
+          "why": "질의는 리졸버의 일이다. 브라우저는 리졸버에게 한 번 묻고 답을 받을 뿐이다."
+        }
+      ],
+      "answer": "ask-again",
+      "explanation": "TTL은 답을 저장해도 되는 시간이다. 이 시간이 지나면 캐시의 값은 만료되어, 다음에 같은 이름을 물으면 리졸버가 네임서버에 다시 물어 새 값을 받는다. TTL이 짧을수록 변경이 빨리 반영되는 대신 질의가 늘어난다."
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
+<path class="k-boxa" d="M16 54C16 24 52 24 52 54Z"/>
+<circle class="k-boxa" cx="34" cy="17" r="8"/>
+<text class="k-t" x="34" y="70.5">공격자</text>
+<text class="k-t" x="44" y="112.5">작은 질문</text>
+<text class="k-t" x="44" y="128.5">출발지=피해자</text>
+<rect class="k-box" x="92" y="94" width="56" height="34" rx="8"/>
+<text class="k-t" x="120" y="111.5">리졸버</text>
+<rect class="k-box" x="183" y="150" width="46" height="16" rx="5"/>
+<rect class="k-box" x="183" y="172" width="46" height="16" rx="5"/>
+<circle class="k-fill" cx="192" cy="158" r="2"/>
+<circle class="k-fill" cx="192" cy="180" r="2"/>
+<text class="k-t" x="206" y="208.5">피해자</text>
+<path class="k-acc" d="M60 58L84.5 84"/>
+<polygon class="k-accf" points="92,92 80.5,87.8 88.5,80.2"/>
+<rect class="k-box" x="69.8" y="72.1" width="20" height="14" rx="3"/>
+<path class="k-ink" d="M69.8 72.1L79.8 80.1L89.8 72.1"/>
+<circle class="k-box" cx="66.4" cy="64.8" r="11"/>
+<text x="66.4" y="65.3">1</text>
+<path class="k-acc" d="M130 132L172.8 160"/>
+<polygon class="k-accf" points="182,166 169.8,164.6 175.8,155.4"/>
+<rect class="k-box" x="147" y="142.7" width="20" height="14" rx="3"/>
+<path class="k-ink" d="M147 142.7L157 150.7L167 142.7"/>
+<rect class="k-box" x="155.4" y="148.1" width="20" height="14" rx="3"/>
+<path class="k-ink" d="M155.4 148.1L165.4 156.1L175.4 148.1"/>
+<rect class="k-box" x="163.7" y="153.6" width="20" height="14" rx="3"/>
+<path class="k-ink" d="M163.7 153.6L173.7 161.6L183.7 153.6"/>
+<circle class="k-box" cx="140.4" cy="138.8" r="11"/>
+<text x="140.4" y="139.3">2</text>
+<text class="k-t" x="96" y="178.5">훨씬 큰 응답</text>
+<text class="k-t" x="120" y="226.5">작은 질문이 큰 응답이 되어 쏟아진다</text>
+</svg>
