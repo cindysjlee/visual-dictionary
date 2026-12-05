@@ -88,7 +88,8 @@
    - **3D 정상 동작과 진짜 오류의 구분:** GPU 없는 러너는 소프트웨어 렌더링이라 3D 장면이 실패해 2D로 바뀔 수 있다. 앱이 그때 남기는 `console.error`("3D 장면을 띄우지 못해 2D 대체 화면으로 바꿉니다")는 정상 동작이라 **정보로만** 적고, WebGL·GPU 드라이버 소음도 거른다. 그 밖의 콘솔 오류, 페이지 오류, 요청 실패, 화면 요소 없음, 플레이어 조작 실패는 실패다. 2D 화면에서도 같은 `재생`·`다음 단계` 버튼이 있으므로 어느 쪽이든 같은 검사가 통과한다.
    - **재시도 1회:** 첫 시도에 실패하면 30초 뒤 한 번 더 하고, 두 번째도 실패하면 종료 코드 1(워크플로 실패 → GitHub 알림). 두 번째에 통과하면 일시 오류로 보고 통과로 끝난다.
 3. **GitHub 알림 켜기(운영자가 할 일):** GitHub → 프로필 → Settings → Notifications → "Actions" 섹션에서 "Send notifications for failed workflows only"를 켜고 이메일을 선택한다. 정기 실행 실패 알림은 **그 워크플로 파일의 cron을 마지막으로 고친 사용자**에게 간다.
-4. **한계:**
+4. **점검 주소 입력으로 실패 알림 경로 시험:** Actions 탭 → `monitor` → Run workflow에서 `site_url`에 존재하지 않는 도메인(예: `https://monitor-test.invalid`)을 넣어 한 번 돌리면 실패하고 GitHub 실패 알림이 온다(분기마다 시험 권장, 11절). 입력은 `workflow_dispatch`에만 있고 기본값은 운영 주소라 정기 실행은 그대로 운영 주소를 점검한다. 입력은 셸에 직접 넣지 않고 환경변수 `SITE_URL`로만 전달하며, `scripts/site-url.ts`가 `https://호스트` 형식(경로·계정·질의·공백 불가)인지 먼저 검증한다(형식이 맞는 없는 도메인은 통과). 실행 이름이 `monitor (manual) <주소>` / `monitor (scheduled)`이고 요약에도 점검 주소가 적혀, 시험 실행과 실제 장애를 구분한다(운영 주소가 아닌 주소의 실패는 시험이다). 규칙은 `scripts/monitor-workflow.test.ts`가 고정한다.
+5. **한계:**
    - GitHub는 **공개 저장소에 60일 동안 활동(push 등)이 없으면 정기 실행을 자동으로 끈다.** 끈 뒤에는 점검이 멈추고 아무 알림도 없다. 저장소에 가끔 커밋이 있거나, 두 달에 한 번 Actions 탭에서 최근 실행이 있는지 본다(11절 점검표).
    - 정기 실행은 기본 브랜치(main)에서만 돌고, GitHub 부하가 크면 몇 분 늦거나 건너뛸 수 있다.
    - 로그인이 필요한 기능(진행 저장, 노트, 퀴즈 제출)은 볼 수 없다. 그 부분은 API 5xx 경보가 맡는다.
@@ -142,7 +143,7 @@
 2. **AWS Budgets 월 예산 하나 더.** 콘솔: Billing and Cost Management → Budgets → 예산 생성 → 사용자 지정 → 비용 예산 → 월별, 금액은 5 USD 안팎(이 서비스는 월 수 USD, 기존 "제로 지출" 예산은 1 USD 초과 시 알림이라 하나로는 부족) → 알림 임계값 실제 80%·예측 100%, 이메일 → 만들기. Cost Anomaly Detection의 임계값(영향 100 USD·40%)은 이 규모에서는 거의 안 걸리므로 10~20 USD 정도로 낮추는 것을 권한다(콘솔: Billing and Cost Management → Cost Anomaly Detection → 알림 구독 편집).
 3. **GitHub 알림 켜기**(7절 3항).
 4. **알림 경로 시험(구독을 마친 뒤, 배포 뒤에 한 번, 이후 분기마다).** 경보를 일부러 ALARM으로 바꾸는 시험이라 **실행 전에 반드시 먼저 묻는다**(`CLAUDE.md`). 명령: `aws cloudwatch set-alarm-state --alarm-name VisualDictionaryApi-Api5xx --state-value ALARM --state-reason "monitoring test" --profile vd --region ap-northeast-2`. 다음 평가 때(약 1분 안) 지표가 정상이라 자동으로 OK로 돌아가며 복구 메일이 온다. 두 통(ALARM, OK)이 오면 경로는 정상이다.
-   - **2026-12-05 배포 뒤 첫 시험 완료.** 구독 1개 확인(Confirmed, 대기 0)을 읽기 전용으로 확인한 뒤 가장 영향이 적은 `VisualDictionaryApi-CleanupQueueAge` 하나만 시험했다(Api5xx 대신 이 경보를 쓴 이유: 정리 큐 경보라 사용자 요청과 무관). 경보 이력: 15:42:08 OK→ALARM과 SNS 동작 실행 성공, 15:43:27 ALARM→OK(지표가 정상이라 자동 복구, 약 80초)와 SNS 동작 실행 성공. 메일 도착은 운영자가 직접 확인한다. 다음 시험은 분기마다.
+   - **2026-12-05 배포 뒤 첫 시험 완료.** 구독 1개 확인(Confirmed, 대기 0)을 읽기 전용으로 확인한 뒤 가장 영향이 적은 `VisualDictionaryApi-CleanupQueueAge` 하나만 시험했다(Api5xx 대신 이 경보를 쓴 이유: 정리 큐 경보라 사용자 요청과 무관). 경보 이력: 15:42:08 OK→ALARM과 SNS 동작 실행 성공, 15:43:27 ALARM→OK(지표가 정상이라 자동 복구, 약 80초)와 SNS 동작 실행 성공. 메일 도착은 운영자가 직접 확인한다. 다음 시험은 분기마다. GitHub 실패 알림 경로(두 번째 경로)는 7절 4번의 점검 주소 입력으로 같은 주기에 시험한다.
 5. **오래된 BucketDeployment 로그 그룹 보관 기간.** `/aws/lambda/VisualDictionaryWeb-CustomCDKBucketDeployment…`(약 1.5MB, 무기한)은 CDK 스택이 만든 것이 아니라 Lambda가 자동으로 만든 그룹이라 이번 변경에서 설정하지 않았다(웹 스택을 건드리지 않기 위해). 콘솔: CloudWatch → 로그 그룹 → 해당 그룹 → 작업 → 보존 설정 편집 → 2주. 같은 효과의 명령은 `aws logs put-retention-policy --log-group-name <그룹 이름> --retention-in-days 14`(운영 설정을 바꾸는 명령이라 사용자 승인 뒤).
 6. **월 1회 점검표(5분):** Actions 탭 `monitor` 최근 실행이 15분 간격으로 있는지(60일 비활동 확인) / 대시보드 경보 상태가 전부 OK인지 / `npm run check:aws` 통과와 "SNS 구독" 줄 / 확인되지 않은 5xx가 `5xx-list`에 쌓여 있는지.
 
