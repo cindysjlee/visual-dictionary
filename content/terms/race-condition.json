@@ -256,7 +256,9 @@
     }
   ],
   "related": [
-    "deadlock"
+    "deadlock",
+    "mutex-semaphore",
+    "process-thread"
   ],
   "figures": [
     {

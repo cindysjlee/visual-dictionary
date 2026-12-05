@@ -3,9 +3,10 @@
     "id": "network",
     "category": "network",
     "title": "네트워크",
-    "why": "연결이 어떻게 맺어지는지 먼저 보고, 그 연결을 꽉 채워 막는 공격과 암호화를 벗기는 공격으로 넘어간다.",
+    "why": "연결이 어떻게 맺어지는지 먼저 보고, 그 연결을 훑는 정찰과 꽉 채워 막는 공격, 암호화를 벗기는 공격으로 넘어간다.",
     "steps": [
       "tcp-handshake",
+      "port-scan",
       "syn-flood",
       "ssl-stripping"
     ]
@@ -14,10 +15,11 @@
     "id": "web",
     "category": "web-security",
     "title": "웹 공격",
-    "why": "스크립트 삽입으로 시작해, 훔친 쿠키로 행세하는 공격을 거쳐, 쿠키가 자동으로 실려 가는 점을 노리는 공격까지 이어진다.",
+    "why": "스크립트 삽입으로 시작해, 훔친 쿠키로 행세하는 공격과 토큰을 위조하는 공격을 거쳐, 쿠키가 자동으로 실려 가는 점을 노리는 공격까지 이어진다.",
     "steps": [
       "xss",
       "session-hijacking",
+      "jwt-forgery",
       "csrf"
     ]
   },
@@ -25,11 +27,47 @@
     "id": "os",
     "category": "os",
     "title": "운영체제",
-    "why": "프로세스가 번갈아 도는 방식을 알아야, 그 사이에서 생기는 경쟁 상태와 서로 기다리는 데드락이 이해된다.",
+    "why": "프로세스와 스레드의 차이에서 출발해, 번갈아 도는 방식과 그 사이에서 생기는 경쟁 상태·데드락을 보고, 이를 다루는 뮤텍스로 마무리한다.",
     "steps": [
+      "process-thread",
       "context-switch",
       "race-condition",
-      "deadlock"
+      "deadlock",
+      "mutex-semaphore"
+    ]
+  },
+  {
+    "id": "dns",
+    "category": "network",
+    "title": "DNS",
+    "why": "이름이 주소로 바뀌는 과정을 먼저 보고, 그 답을 속이는 공격과 응답을 부풀려 피해자에게 쏘는 공격을 차례로 본다.",
+    "steps": [
+      "dns-resolution",
+      "dns-spoofing",
+      "dns-amplification"
+    ]
+  },
+  {
+    "id": "input",
+    "category": "web-security",
+    "title": "입력 믿기와 유출",
+    "why": "입력을 그대로 믿은 서버가 쿼리와 파일 경로에서 뚫리는 모습을 보고, 데이터가 새어 나가도 비밀번호를 지키는 저장법으로 마무리한다.",
+    "steps": [
+      "sql-injection",
+      "path-traversal",
+      "password-hashing"
+    ]
+  },
+  {
+    "id": "memory",
+    "category": "runtime",
+    "title": "메모리 안전",
+    "why": "함수가 쓰는 호출 스택에서 출발해, 스택이 넘치는 문제와 버퍼를 넘겨 쓰는 문제, 해제한 메모리를 쓰는 문제를 차례로 본다.",
+    "steps": [
+      "call-stack",
+      "stack-overflow",
+      "buffer-overflow",
+      "use-after-free"
     ]
   }
 ]

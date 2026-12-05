@@ -324,7 +324,9 @@
     }
   ],
   "related": [
-    "csrf"
+    "csrf",
+    "path-traversal",
+    "jwt-forgery"
   ],
   "figures": [
     {

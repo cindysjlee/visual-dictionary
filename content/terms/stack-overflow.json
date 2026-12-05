@@ -400,7 +400,8 @@
     }
   ],
   "related": [
-    "call-stack"
+    "call-stack",
+    "buffer-overflow"
   ],
   "figures": [
     {

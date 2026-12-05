@@ -203,7 +203,9 @@
     }
   ],
   "related": [
-    "tcp-handshake"
+    "tcp-handshake",
+    "port-scan",
+    "dns-amplification"
   ],
   "figures": [
     {

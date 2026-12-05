@@ -1,7 +1,7 @@
-// 추천 학습 경로(색인 /terms 왼쪽, docs/05): 처음이라면 이 순서로 읽는 길 3개. 경로 데이터는 지연 로드(/content/paths.json, 홈 묶음에 넣지 않는다)이고,
+// 추천 학습 경로(색인 /terms 왼쪽, docs/05): 처음이라면 이 순서로 읽는 길들. 경로 데이터는 지연 로드(/content/paths.json, 홈 묶음에 넣지 않는다)이고,
 // 색인과 함께 도착한 뒤에 그려진다(HomePage가 둘을 같이 기다려 늦게 와서 아래가 밀리는 일이 없다).
 // 경로 하나 = 분야 색 괘선이 위에 걸린 "한 쪽"(카드). 단계는 읽는 순서대로 나열한 ol이고 실 하나가 마디(번호)를 꿴다.
-// 완독한 용어는 번호 마디가 完 도장으로 바뀌고(로그인했을 때만), 쪽 머리에 "n/3 완독"이 붙는다
+// 완독한 용어는 번호 마디가 完 도장으로 바뀌고(로그인했을 때만), 쪽 머리에 "n/전체 완독"이 붙는다
 import { Link } from "react-router";
 import type { IndexEntry, LearningPath } from "@app/content-schema";
 import { Seal, sealLabel } from "../dictionary/Seal.tsx";
