@@ -3,6 +3,7 @@
 // CloudFront 동작·함수·오류 페이지·CSP, Cognito 사용자 풀·앱 클라이언트, CI 배포 역할(신뢰 정책·권한), 고아 정리 권한·일정·경보. ARN은 계정 ID가 들어 있어 출력하지 않는다
 import { execFileSync } from "node:child_process";
 import { CSP, LOGIN_DOMAIN_PREFIX, SITE_ORIGIN } from "../infra/lib/csp.ts";
+import { assertCallAllowed } from "./check-aws-calls.ts";
 
 const OAUTH_CALLBACK = `${SITE_ORIGIN}/auth/callback`;
 const OAUTH_LOGOUT = `${SITE_ORIGIN}/`;
@@ -13,9 +14,10 @@ const REGION = "ap-northeast-2";
 // CI(GitHub Actions)는 OIDC로 받은 환경 자격 증명을 쓴다. 로컬은 프로필 vd
 const profileArgs = process.env.CI ? [] : ["--profile", process.env.AWS_PROFILE ?? "vd"];
 
-/** 읽기 전용 AWS CLI 호출. 명령 이름이 describe·get·list로 시작하지 않으면 거부한다 */
+/** 읽기 전용 AWS CLI 호출. 명령 이름이 describe·get·list로 시작하지 않거나, scripts/check-aws-calls.ts 표에 분류되지 않았거나, CI에서 로컬 전용 호출에 닿으면 거부한다 */
 function aws<T = Record<string, unknown>>(service: string, command: string, ...args: string[]): T {
   if (!/^(describe|get|list)-/.test(command)) throw new Error(`읽기 전용이 아닌 명령: ${service} ${command}`);
+  assertCallAllowed(service, command, !!process.env.CI);
   const out = execFileSync("aws", [service, command, ...args, "--region", REGION, ...profileArgs, "--output", "json"], {
     encoding: "utf8",
     stdio: ["ignore", "pipe", "pipe"],
