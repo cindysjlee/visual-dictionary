@@ -138,7 +138,7 @@ else {
         : `주의    SNS 구독: 확인된 구독 0개 (대기 ${subs.length}개). 경보가 울려도 누구에게도 알림이 가지 않는다. docs/12 "운영자가 할 일" 참고`,
     );
   }
-  const queries = aws<{ queryDefinitions: { name: string }[] }>("logs", "describe-query-definitions", "--query-definition-name-prefix", "VisualDictionaryApi/").queryDefinitions.map((q) => q.name);
+  const queries = aws<{ queryDefinitions: { name: string }[] }>("logs", "describe-query-definitions", "--query-definition-name-prefix", "VisualDictionaryApi").queryDefinitions.map((q) => q.name);
   check(
     same(sorted(queries), sorted(["VisualDictionaryApi/5xx-list", "VisualDictionaryApi/route-status-counts", "VisualDictionaryApi/error-name-counts"])),
     `저장된 Logs Insights 쿼리 ${queries.length}개: ${sorted(queries).join(", ")}`,
