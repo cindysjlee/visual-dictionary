@@ -175,6 +175,22 @@
 
 공개 전환 때 할 일: `paths.json` 위치 제안(dns-resolution→dns-spoofing→dns-amplification 새 DNS 경로, port-scan은 tcp-handshake 뒤, jwt-forgery는 session-hijacking 뒤, path-traversal은 sql-injection과 새 입력 신뢰 경로), 기존 용어(dns-spoofing 등)에서 새 용어로 `related` 추가, `quiz-ids.json` 장부 기록, API `TERM_IDS` 갱신(CI 배포).
 
+### 새 용어 5개의 출처 — 묶음 2 (CH-101, 12-05, 모두 draft)
+
+| 용어 | 분야 | 관련 용어 | 출처(`references`) | 약한 부분 |
+| --- | --- | --- | --- | --- |
+| password-hashing | 웹 보안 | sql-injection, session-hijacking | OWASP Password Storage Cheat Sheet, NIST SP 800-63B, RFC 9106, CWE-759, CWE-916 | 수치(Argon2id 등 설정)는 OWASP·RFC 9106에 있는 값만 썼다. NIST 페이지는 800-63-3 본문 |
+| buffer-overflow | 런타임 | call-stack, stack-overflow, use-after-free | OWASP Buffer Overflow, CWE-120, CWE-121, Microsoft DEP, CISA 메모리 안전 안내, AddressSanitizer 문서 | 개념 수준만(공격 절차·셸코드·우회 기법 없음) |
+| use-after-free | 런타임 | buffer-overflow, call-stack | CWE-416, OWASP, AddressSanitizer 문서, Rust Book(소유권) | "C++ 스마트 포인터" 서술은 직접 확인한 출처가 없다(공개 전 확인) |
+| mutex-semaphore | 운영체제 | race-condition, deadlock, priority-inversion | POSIX pthread_mutex_lock·sem_wait·sem_post, OSTEP 세마포어·동시성 문제 | 없음 |
+| process-thread | 운영체제 | context-switch, race-condition, mutex-semaphore | OSTEP 스레드 소개, POSIX fork·pipe | "한 스레드의 치명적 오류가 프로세스 전체를 멈춘다"는 일반 지식이라 직접 인용한 출처가 없다 |
+
+퀴즈는 용어당 3문제(합계 15, draft). 파일당 최대 8문제라는 스키마 한도 안에서 사용자 지시의 "12문제"는 묶음 1의 12문제 기준이었고, 이번 묶음은 용어당 3문제로 맞췄다. 정답 위치는 파일마다 0~3번이 고르게 나오게 두었다. 방어 고르기 문제 3개(password-hashing·buffer-overflow·use-after-free)의 오답은 공개 용어의 방어 이름이다.
+
+password-hashing 장면: 공격자와 대입 컴퓨터를 따로 두면 같은 구역에서 22% 겹치고, 화면판이 있는 행위자가 둘이면 `mirrorScreen` 라벨이 카메라 밖에서 가려져서, 공격자 자신을 `kind: server`·`look: laptop`(화면판 있음)으로 두고 `mirrorScreen`은 쓰지 않았다.
+
+공개 전환 때 할 일(묶음 1·2 합쳐 10개): `paths.json` 위치 제안(mutex-semaphore는 race-condition·deadlock 뒤, process-thread는 context-switch 앞, buffer-overflow·use-after-free는 stack-overflow 뒤의 새 메모리 안전 경로, password-hashing은 sql-injection 또는 session-hijacking 뒤), 기존 용어의 `related` 추가(stack-overflow·call-stack→buffer-overflow, deadlock·race-condition→mutex-semaphore, context-switch→process-thread, sql-injection→password-hashing), `content/quiz-ids.json` 장부 등록, API `TERM_IDS` 갱신(CI 배포).
+
 ### 새 어휘가 필요해 데이터로 나타내지 못한 것 (2차 초안 7개를 쓰며 확인)
 
 새 어휘는 사용자와 먼저 상의한다. 아래는 지금 어휘로는 화면에서 표현하지 못해 자막과 화면판 글자로 대신한 것이다.

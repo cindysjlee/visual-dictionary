@@ -87,7 +87,7 @@ docs/                     설계 문서
 - **전체 회귀·보안 점검**: 2026-12-01 동결 점검을 했다(CH-96: axe 전 화면 위반 0, Lighthouse 모바일 홈 66·색인 70·3D 용어 55·퀴즈 65, `npm audit --omit=dev` 0건, `dist`·CSP·이력 비밀 검사 이상 없음, verify 612·E2E 642·drafts 653). push 뒤 `smoke:prod`·`check:aws`는 다시 돌린다. **기능 동결 중**(사용자 지시 12-01): 새 기능·새 용어 없이 버그 수정·문서·발표 준비만 한다.
 - **기능 동결**: 마감 4~5일 전. 그 뒤에는 버그 수정·문서·발표 준비만 한다. **동결 예외 두 가지를 12-02에 처리했다(CH-97, 로컬 커밋, push 대기): 모바일 헤더(한 줄 유지, 좁은 화면 로그인·로그아웃 아이콘)와 첫 화면 개선(입구 [CSRF부터 보기]·[학습 경로 보기], 좁은 화면 정리, 完 도장 설명을 뒤로, 로그인 전 표지 제거, "3D" 문구 정리와 공유 미리보기 문구 일치)**. 그 밖의 기능·용어 추가는 하지 않는다.
 - **운영 감시 체계**(CH-99, 12-05): **배포 완료(12-05, API 스택, 경보 20개·SNS 주제·대시보드·저장 쿼리 3개), 이메일 구독 확인, 알림 경로 시험 완료**(`docs/12` 11절). 로컬 커밋만 있고 **push 전이다**. 남은 일: push 뒤 CI를 끝까지 보고 `monitor` 워크플로를 한 번 수동 실행해 통과 확인. 사람이 할 일: AWS Budgets 월 예산·GitHub 알림 설정·예전 BucketDeployment 로그 그룹 보존 기간(`docs/12` 11절). `OrphanSweepNotRun`은 처음 26시간은 INSUFFICIENT_DATA일 수 있다. 경보 경로 시험(`set-alarm-state`)은 분기마다, 실행 전에 먼저 묻는다.
-- **새 용어 묶음 1(12-05, CH-100)**: 초안 5개(dns-resolution·dns-amplification·port-scan·path-traversal·jwt-forgery, 퀴즈 12문제 draft)가 로컬 커밋됨, push·공개 전환 안 함. 묶음 2는 사용자가 "다음"이라고 할 때 시작. 공개 전환 때 할 일은 docs/04 "새 용어 5개의 출처".
+- **새 용어 묶음 1(12-05, CH-100)**: 초안 5개(dns-resolution·dns-amplification·port-scan·path-traversal·jwt-forgery, 퀴즈 12문제 draft)가 로컬 커밋됨, push·공개 전환 안 함. **묶음 2(CH-101)**: 초안 5개(password-hashing·buffer-overflow·use-after-free·mutex-semaphore·process-thread, 퀴즈 15문제 draft)도 로컬 커밋됨, push·공개 전환 안 함. 공개 전환 때 할 일은 docs/04 "새 용어 5개의 출처"(묶음 1·2).
 - **발표 준비**.
 - **실제 휴대폰 확인**: 390px 에뮬레이션이 아니라 실제 기기에서 용어 쪽·그림·완독 표시.
 - **운영 로그인(Cognito·구글) 후 /terms 확인**: 배포 뒤 사람이 실제 계정으로 로그인해 용어 색인·완독 표시를 본다(smoke:auth·smoke:progress는 실제 배포에서 돌리기 전에 사용자에게 먼저 묻는다).
