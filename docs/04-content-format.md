@@ -163,7 +163,7 @@
 - 한 방어가 여러 공격을 막는 경우(SameSite 쿠키: CSRF·클릭재킹, HTTPS: ARP·DNS·세션 하이재킹)는 `content/quiz-overlaps.json`에 묶어 두고, 방어 고르기 문제의 오답으로 쓰지 못하게 검사한다.
 - AI가 쓴 문제는 `draft`로 두고 사람이 검수한 뒤에만 `published`로 바꾼다. 배포 빌드에는 공개 용어의 공개 문제만 들어간다.
 
-### 새 용어 5개의 출처 (CH-100, 12-05, 모두 draft)
+### 새 용어 5개의 출처 — 묶음 1 (CH-100, 12-05 작성, 12-06 공개 전환 CH-103)
 
 | 용어 | 분야 | 관련 용어 | 출처(`references`) | 약한 부분 |
 | --- | --- | --- | --- | --- |
@@ -173,9 +173,9 @@
 | path-traversal | 웹 보안 | sql-injection, idor | OWASP Path Traversal, CWE-22, PortSwigger | "입력 검증" 용어가 없어 관련 용어를 인젝션·IDOR로 둠 |
 | jwt-forgery | 웹 보안 | session-hijacking, idor | RFC 7519, RFC 8725(3.1·3.5·3.8~3.10 확인), OWASP JWT Cheat Sheet for Java, PortSwigger | `alg: none`은 개념 수준으로만 다룸 |
 
-공개 전환 때 할 일: `paths.json` 위치 제안(dns-resolution→dns-spoofing→dns-amplification 새 DNS 경로, port-scan은 tcp-handshake 뒤, jwt-forgery는 session-hijacking 뒤, path-traversal은 sql-injection과 새 입력 신뢰 경로), 기존 용어(dns-spoofing 등)에서 새 용어로 `related` 추가, `quiz-ids.json` 장부 기록, API `TERM_IDS` 갱신(CI 배포).
+공개 전환(CH-103, 12-06)에서 한 일은 묶음 2 뒤의 정리 문단에 합쳐 적었다.
 
-### 새 용어 5개의 출처 — 묶음 2 (CH-101, 12-05, 모두 draft)
+### 새 용어 5개의 출처 — 묶음 2 (CH-101, 12-05 작성, CH-102 출처 점검, 12-06 공개 전환 CH-103)
 
 | 용어 | 분야 | 관련 용어 | 출처(`references`) | 약한 부분 |
 | --- | --- | --- | --- | --- |
@@ -189,7 +189,7 @@
 
 password-hashing 장면(CH-101): 공격자와 대입 컴퓨터를 따로 두면 같은 구역에서 22% 겹치고, 화면판이 있는 행위자가 둘이면 `mirrorScreen` 라벨이 카메라 밖에서 가려져서, 공격자 자신을 `kind: server`·`look: laptop`(화면판 있음)으로 두고 `mirrorScreen`은 쓰지 않았다.
 
-공개 전환 때 할 일(묶음 1·2 합쳐 10개): `paths.json` 위치 제안(mutex-semaphore는 race-condition·deadlock 뒤, process-thread는 context-switch 앞, buffer-overflow·use-after-free는 stack-overflow 뒤의 새 메모리 안전 경로, password-hashing은 sql-injection 또는 session-hijacking 뒤), 기존 용어의 `related` 추가(stack-overflow·call-stack→buffer-overflow, deadlock·race-condition→mutex-semaphore, context-switch→process-thread, sql-injection→password-hashing), `content/quiz-ids.json` 장부 등록, API `TERM_IDS` 갱신(CI 배포).
+**공개 전환 결과(CH-103, 12-06, 묶음 1·2 합쳐 10개):** 용어 10개와 퀴즈 27문제를 published로 올리고 `published-ids.json`·`quiz-ids.json`에 기록했으며, `quiz-overlaps.json`에 겹치는 방어 묶음 5개(least-privilege·allowlist-base-dir·memory-safe-language·rate-limit·detection-monitoring)를 더했다. `paths.json`은 6개(기존 3개에 port-scan·jwt-forgery·process-thread·mutex-semaphore를 끼우고, DNS·입력 믿기와 유출·메모리 안전을 새로 만듦. 메모리 안전은 call-stack으로 시작해 buffer-overflow가 호출 스택을 알고 읽게 했다). 기존 용어 11개의 `related`에 새 용어를 연결했다. API `TERM_IDS`는 `infra/bin/app.ts`가 published 용어에서 만들므로 30개가 자동으로 들어가고 CI 배포(API가 웹보다 먼저)로 나간다. 좁은 화면(360·390·430px) 이름표는 `tests/e2e/scene-narrow.e2e.ts`가 보며, process-thread의 행위자 이름을 줄여 해결했다(알려진 한계: 기존 공개 dns-spoofing·page-fault는 좁은 폭에서 일부 이름표가 숨어 테스트에서 제외, 고치지 않음).
 
 ### 새 어휘가 필요해 데이터로 나타내지 못한 것 (2차 초안 7개를 쓰며 확인)
 
