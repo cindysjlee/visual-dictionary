@@ -112,7 +112,8 @@ const EXPECTED_ALARMS = 20;
 const alarmNames = find(apiRes, "AWS::CloudWatch::Alarm").map((r) => r.PhysicalResourceId);
 check(alarmNames.length === EXPECTED_ALARMS, `경보 ${alarmNames.length}개 (기대 ${EXPECTED_ALARMS})`);
 type MetricAlarm = { AlarmName: string; StateValue: string; AlarmActions?: string[]; OKActions?: string[] };
-const described = aws<{ MetricAlarms: MetricAlarm[] }>("cloudwatch", "describe-alarms", "--alarm-name-prefix", "VisualDictionaryApi-", "--max-records", "100").MetricAlarms.filter((a) => alarmNames.includes(a.AlarmName));
+// 이름을 지정해 조회한다: CI 역할은 alarm:VisualDictionaryApi-* 리소스에만 DescribeAlarms가 있어 접두 목록 조회(alarm:* 필요)는 거부된다(역할을 넓히지 않는다)
+const described = aws<{ MetricAlarms: MetricAlarm[] }>("cloudwatch", "describe-alarms", "--alarm-names", ...alarmNames).MetricAlarms;
 check(described.length === alarmNames.length, `경보 조회: ${described.length}/${alarmNames.length}개`);
 const inAlarm = described.filter((a) => a.StateValue === "ALARM");
 check(!inAlarm.length, `경보 상태: ALARM ${inAlarm.length}개${inAlarm.length ? ` (${inAlarm.map((a) => a.AlarmName).join(", ")})` : ""}, 나머지 OK 또는 데이터 부족`);
