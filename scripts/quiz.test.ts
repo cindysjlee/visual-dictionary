@@ -83,7 +83,7 @@ describe("실제 content/quizzes", () => {
     const published = all.filter((q) => q.status === "published").map((q) => q.id).sort();
     expect(published.length).toBe(44); // 공개 용어 20개(csrf는 문 1·2만, 나머지 19개는 2~3문제)
     const drafts = all.filter((q) => q.status === "draft").map((q) => q.id);
-    // 검수 전인 것: csrf 문 3과, 새 draft 용어 5개(CH-100)의 문제 12개. 새 draft를 넣으면 이 줄과 아래 장부 검사를 의도적으로 고친다
+    // 검수 전인 것: csrf 문 3과, 새 draft 용어 10개(CH-100·101)의 문제 27개. 새 draft를 넣으면 이 줄과 아래 장부 검사를 의도적으로 고친다
     expect([...drafts].sort()).toEqual(
       [
         "csrf-token-where",
@@ -99,6 +99,21 @@ describe("실제 content/quizzes", () => {
         "path-traversal-why-opens",
         "port-scan-firewall-pick",
         "port-scan-rst-meaning",
+        "password-hashing-same-hash",
+        "password-hashing-salt-table",
+        "password-hashing-slow-salt-pick",
+        "buffer-overflow-no-length-check",
+        "buffer-overflow-vs-stack-overflow",
+        "buffer-overflow-canary-pick",
+        "use-after-free-pointer-left",
+        "use-after-free-wrong-data",
+        "use-after-free-null-pick",
+        "mutex-semaphore-owner-count",
+        "mutex-semaphore-zero-wait",
+        "mutex-semaphore-lock-order",
+        "process-thread-shared",
+        "process-thread-switch-cost",
+        "process-thread-ipc",
       ].sort(),
     );
     expect(new Set([...published, ...drafts]).size).toBe(all.length); // 모든 문제는 published 아니면 draft이고 겹치지 않는다
