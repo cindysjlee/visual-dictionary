@@ -169,7 +169,12 @@
 ## 13. 변경할 때 지킬 것
 
 - 경보를 더하거나 빼면 `infra/test/monitoring.test.ts`(경보 20개), `scripts/check-aws.ts`(`EXPECTED_ALARMS`), 이 문서 4절·12절을 함께 고친다.
-- 새 경보 이름은 `VisualDictionaryApi-` 접두사를 유지한다(CI 역할의 경보 읽기 범위, `check:aws`가 CI에서도 경보를 확인).
+- 새 경보 이름은 `VisualDictionaryApi-` 접두사를 유지한다(CI 역할의 경보 읽기 범위가 `alarm:VisualDictionaryApi-*`다).
+- **`check:aws`의 CI 호출 범위(2026-12-05 CI 실패로 정리).** CI 역할(`VisualDictionaryCi`)은 읽기 전용이고 이 점검을 위해 **넓히지 않는다**. 호출을 추가할 때는 아래를 지킨다.
+  - **경보는 이름을 지정해 조회한다**(`describe-alarms --alarm-names <스택 리소스에서 얻은 20개>`). 접두 목록 조회(`--alarm-name-prefix`)는 `alarm:*` 권한이 필요해 CI 역할에서 AccessDenied였다(CI 47491214180).
+  - CI에서 실행하는 호출은 전부 `infra/lib/ci-stack.ts`의 읽기 문장 안이다: CloudFormation(DescribeStacks·ListStackResources·DescribeChangeSet, `VisualDictionary*` 스택), API Gateway GET(이 API), DynamoDB(DescribeTable·DescribeTimeToLive), SQS GetQueueAttributes, CloudWatch DescribeAlarms, Lambda GetFunctionConfiguration, IAM(Lambda 역할의 ListAttachedRolePolicies·ListRolePolicies·GetRolePolicy), Logs DescribeLogGroups, CloudFront(GetDistributionConfig·DescribeFunction·GetResponseHeadersPolicy), Cognito(DescribeUserPool·DescribeUserPoolClient).
+  - **로컬 전용(CI에서는 건너뛰고 "건너뜀" 줄을 출력):** ① SNS 주제 정책·구독 수(`sns:GetTopicAttributes`·`ListSubscriptionsByTopic`)·저장된 Logs Insights 쿼리(`logs:DescribeQueryDefinitions`)·대시보드(`cloudwatch:GetDashboard`) — 이 값들을 읽는 권한이 CI 역할에 없고, 구독 상태는 운영자 계정에서만 의미가 있다. ② 고아 정리 일정(`scheduler:GetSchedule`·`ListSchedules`, Scheduler 역할의 `iam:GetRole`) — CI 역할에 Scheduler 읽기가 없다. ③ CI 역할 자신의 신뢰·권한 검사(`iam:GetRole` 등) — CI 역할은 자기 역할을 읽지 않는다. 이 항목들은 로컬 `npm run check:aws`와 배포 직후 사람이 보는 결과로만 확인한다.
+  - 확인 방법: 읽기 전용 `aws iam simulate-principal-policy`(CI 역할 ARN, 액션, 리소스)로 허용 여부를 보되, **`logs:DescribeLogGroups`는 시뮬레이터가 항상 거부로 답한다(실제 CI에서는 통과)**. 그 항목은 CI 실행 로그의 "로그 보존" 줄로 확인한다.
 - 기존 경보 2개(정리 DLQ, 고아 정리 오류)는 **이름을 새로 정하지 않는다**(이름은 만든 뒤 못 바꿔서 교체가 된다). 설명만 바꾼다.
 - 경보 설명(`alarmDescription`)과 다른 AWS 리소스 설명은 영어(비ASCII가 있으면 `cdk diff`가 매번 변경을 낸다, 단위 테스트가 막는다).
 - 배포는 API 스택 변경 세트의 Action·Replacement 표와 보안 diff를 확인한 뒤 "승인"을 받는다(`CLAUDE.md` 배포 승인 규칙). 스테이지(`DefaultStage`)가 변경 대상에 들어 있으면 이상 신호다(CH-90).
