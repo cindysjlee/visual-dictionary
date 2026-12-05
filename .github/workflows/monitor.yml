@@ -4,13 +4,23 @@
 # 일시 오류에 알림이 폭주하지 않게 두 점검 모두 재시도 1회를 둔다(smoke는 30초 뒤 한 번 더, 브라우저 점검은 스크립트 안에서 30초 뒤 한 번 더)
 # 한계: GitHub는 저장소에 60일 동안 활동이 없으면 정기 실행(schedule)을 자동으로 끈다(공개 저장소). 정기 실행은 기본 브랜치에서만 돌고, 부하가 크면 몇 분 늦거나 건너뛸 수 있다
 # 외부 액션은 커밋 해시로 고정하고(deploy.yml과 같은 해시), pull_request_target은 쓰지 않는다
+# 점검 주소 입력(수동 실행 전용): 일부러 존재하지 않는 주소(예: https://monitor-test.invalid)로 돌려 GitHub 실패 알림 경로를 시험할 수 있다.
+#   입력은 셸에 직접 넣지 않고 환경변수 SITE_URL로만 전달하며(스크립트가 이미 읽는 값), 실행 전에 scripts/site-url.ts가 https://호스트 형식인지 검증한다.
+#   정기 실행은 입력이 없어 운영 주소(기본값)를 점검한다. 실행 이름과 요약에 점검 주소가 보여 시험 실행과 실제 장애를 구분한다.
 name: monitor
+run-name: monitor ${{ github.event_name == 'workflow_dispatch' && format('(manual) {0}', inputs.site_url) || '(scheduled)' }}
 
 on:
   schedule:
     # 15분마다. 정각을 피해 7분부터(정각에 실행이 몰려 늦어지는 것을 줄인다)
     - cron: "7,22,37,52 * * * *"
   workflow_dispatch:
+    inputs:
+      site_url:
+        description: "점검 주소(https://호스트). 기본값은 운영 주소. 실패 알림 시험은 존재하지 않는 도메인을 넣는다"
+        required: false
+        default: "https://d1y3rvak3nd08u.cloudfront.net"
+        type: string
 
 permissions:
   contents: read
@@ -26,6 +36,10 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: read
+    env:
+      # 정기 실행(schedule)은 inputs가 비어 있어 뒤의 기본 주소가 쓰인다. smoke:prod·monitor-browser가 SITE_URL을 읽는다
+      SITE_URL: ${{ inputs.site_url || 'https://d1y3rvak3nd08u.cloudfront.net' }}
+      EVENT_NAME: ${{ github.event_name }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -35,6 +49,16 @@ jobs:
         with:
           node-version: 24
           cache: npm
+
+      # 점검 주소 형식 검증(https://호스트가 아니면 실패). 존재하지 않는 도메인은 형식이 맞으면 통과한다. 통과한 값만 요약에 적는다
+      - name: 점검 주소 확인
+        run: |
+          node scripts/site-url.ts
+          {
+            echo "### monitor"
+            echo "- 점검 주소: \`$SITE_URL\`"
+            echo "- 실행 방식: $EVENT_NAME"
+          } >> "$GITHUB_STEP_SUMMARY"
 
       # 설치 스크립트 없이(deploy.yml과 같음). Playwright 패키지가 필요하다
       - name: 설치
