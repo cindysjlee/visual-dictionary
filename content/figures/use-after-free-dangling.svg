@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
+<rect class="k-box" x="20" y="21" width="44" height="30" rx="8"/>
+<text x="42" y="36.5">p</text>
+<path class="k-flow" d="M66 36L91 36"/>
+<polygon class="k-fill" points="102,36 91,41.5 91,30.5"/>
+<circle class="k-box" cx="84" cy="18" r="11"/>
+<text x="84" y="18.5">1</text>
+<rect class="k-box" x="106" y="18" width="122" height="36" rx="8"/>
+<text class="k-t" x="167" y="36.5">객체 사용 중</text>
+<rect class="k-box" x="20" y="79" width="44" height="30" rx="8"/>
+<text x="42" y="94.5">p</text>
+<path class="k-soft" d="M66 94L91 94"/>
+<polygon class="k-fill" points="102,94 91,99.5 91,88.5"/>
+<circle class="k-box" cx="84" cy="76" r="11"/>
+<text x="84" y="76.5">2</text>
+<rect class="k-soft" x="106" y="76" width="122" height="36" rx="8"/>
+<text class="k-t" x="167" y="94.5">해제됨 (빈 칸)</text>
+<text class="k-t" x="120" y="126.5">p는 옛 주소를 그대로 가짐</text>
+<rect class="k-box" x="20" y="157" width="44" height="30" rx="8"/>
+<text x="42" y="172.5">p</text>
+<path class="k-acc" d="M66 172L91 172"/>
+<polygon class="k-accf" points="102,172 91,177.5 91,166.5"/>
+<circle class="k-box" cx="84" cy="154" r="11"/>
+<text x="84" y="154.5">3</text>
+<rect class="k-boxa" x="106" y="154" width="122" height="36" rx="8"/>
+<text class="k-t" x="167" y="172.5">새 객체 들어옴</text>
+<text class="k-t" x="120" y="202.5">p는 남의 데이터를 가리킴</text>
+<text class="k-t" x="120" y="226.5">해제된 주소를 계속 쓴다</text>
+</svg>

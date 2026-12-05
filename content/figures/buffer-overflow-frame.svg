@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
+<rect class="k-boxa" x="8" y="39" width="64" height="34" rx="8"/>
+<text class="k-t" x="40" y="56.5">긴 입력</text>
+<path class="k-acc" d="M74 56L91 56"/>
+<polygon class="k-accf" points="102,56 91,61.5 91,50.5"/>
+<circle class="k-box" cx="88" cy="38" r="11"/>
+<text x="88" y="38.5">1</text>
+<rect class="k-box" x="106" y="32" width="122" height="40" rx="8"/>
+<text class="k-t" x="167" y="52.5">버퍼 8칸</text>
+<rect class="k-boxa" x="106" y="82" width="122" height="40" rx="8"/>
+<text class="k-t" x="167" y="102.5">옆의 값 (덮어씀)</text>
+<rect class="k-boxa" x="106" y="132" width="122" height="40" rx="8"/>
+<text class="k-t" x="167" y="152.5">반환 주소 (덮어씀)</text>
+<path class="k-acc" d="M92 84L92 141"/>
+<polygon class="k-accf" points="92,152 86.5,141 97.5,141"/>
+<circle class="k-box" cx="70" cy="118" r="11"/>
+<text x="70" y="118.5">2</text>
+<text class="k-t" x="120" y="192.5">함수가 끝나면 이 주소로 이동</text>
+<text class="k-t" x="120" y="226.5">옆 칸과 돌아갈 주소를 덮어쓴다</text>
+</svg>

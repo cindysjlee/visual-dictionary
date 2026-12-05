@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
+<rect class="k-soft" x="8" y="6" width="224" height="108" rx="10"/>
+<text class="k-t" x="120" y="18.5">프로세스 A (주소 공간 하나)</text>
+<rect class="k-boxa" x="18" y="28" width="204" height="30" rx="8"/>
+<text class="k-t" x="120" y="43.5">코드·힙 (스레드가 함께 씀)</text>
+<rect class="k-box" x="18" y="73" width="96" height="30" rx="8"/>
+<text class="k-t" x="66" y="88.5">스레드1 스택</text>
+<rect class="k-box" x="126" y="73" width="96" height="30" rx="8"/>
+<text class="k-t" x="174" y="88.5">스레드2 스택</text>
+<rect class="k-soft" x="8" y="134" width="100" height="70" rx="10"/>
+<text class="k-t" x="58" y="146.5">프로세스 B</text>
+<rect class="k-box" x="16" y="165" width="84" height="30" rx="8"/>
+<text class="k-t" x="58" y="180.5">자기 메모리</text>
+<path class="k-flow" d="M110 176L127 176"/>
+<polygon class="k-fill" points="138,176 127,181.5 127,170.5"/>
+<rect class="k-box" x="140" y="161" width="84" height="30" rx="8"/>
+<text class="k-t" x="182" y="176.5">OS 파이프</text>
+<path class="k-flow" d="M182 160L182 129"/>
+<polygon class="k-fill" points="182,118 187.5,129 176.5,129"/>
+<text class="k-t" x="120" y="226.5">스레드는 공유, 프로세스는 분리</text>
+</svg>

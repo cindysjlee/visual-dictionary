@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
+<rect class="k-soft" x="10" y="6" width="220" height="84" rx="10"/>
+<text class="k-t" x="120" y="20.5">뮤텍스 (열쇠 1개)</text>
+<rect class="k-box" x="22" y="37" width="80" height="30" rx="8"/>
+<text class="k-t" x="62" y="52.5">A가 쥠</text>
+<rect class="k-boxa" x="138" y="37" width="80" height="30" rx="8"/>
+<text class="k-t" x="178" y="52.5">B 대기</text>
+<text class="k-t" x="120" y="78.5">푸는 것도 A만 한다</text>
+<rect class="k-soft" x="10" y="100" width="220" height="100" rx="10"/>
+<text class="k-t" x="120" y="114.5">세마포어 (허가증 2장)</text>
+<rect class="k-box" x="14" y="135" width="64" height="30" rx="8"/>
+<text class="k-t" x="46" y="150.5">A 사용</text>
+<rect class="k-box" x="88" y="135" width="64" height="30" rx="8"/>
+<text class="k-t" x="120" y="150.5">B 사용</text>
+<rect class="k-boxa" x="162" y="135" width="64" height="30" rx="8"/>
+<text class="k-t" x="194" y="150.5">C 대기</text>
+<text class="k-t" x="120" y="184.5">남은 허가증 수만 센다</text>
+<text class="k-t" x="120" y="226.5">뮤텍스는 소유자, 세마포어는 개수</text>
+</svg>

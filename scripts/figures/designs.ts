@@ -394,6 +394,94 @@ const jwtForgerySignature = (): string[] => [
   headline("서명을 확인해야 위조가 막힌다"),
 ];
 
+
+/** 비밀번호 저장: 솔트가 없으면 같은 비밀번호가 같은 해시(한 번에 풀림), 솔트가 있으면 사용자마다 해시가 다르다 */
+const passwordHashingSalt = (): string[] => [
+  rect(10, 6, 220, 92, 10, "k-soft"),
+  text(120, 20, "솔트 없음: 해시가 같다"),
+  ...cell(62, 54, "kim: 해시 A", "acc", 96, 34),
+  ...cell(178, 54, "lee: 해시 A", "acc", 96, 34),
+  text(120, 84, "하나 풀면 둘 다 풀림"),
+  rect(10, 108, 220, 92, 10, "k-soft"),
+  text(120, 122, "솔트 있음: 해시가 다르다"),
+  ...cell(62, 156, "s1+해시 B", "ink", 96, 34),
+  ...cell(178, 156, "s2+해시 C", "ink", 96, 34),
+  text(120, 186, "사용자마다 따로 대입"),
+  headline("솔트가 있어야 한 번에 안 풀린다"),
+];
+
+/** 버퍼 오버플로: 긴 입력(1)이 버퍼를 넘쳐 옆의 값과 반환 주소를 덮어쓴다(2) */
+const bufferOverflowFrame = (): string[] => [
+  ...cell(40, 56, "긴 입력", "acc", 64, 34),
+  ...arrow(74, 56, 102, 56, "acc"),
+  ...tag(88, 38, 1),
+  rect(106, 32, 122, 40, 8, "k-box"),
+  text(167, 52, "버퍼 8칸"),
+  rect(106, 82, 122, 40, 8, "k-boxa"),
+  text(167, 102, "옆의 값 (덮어씀)"),
+  rect(106, 132, 122, 40, 8, "k-boxa"),
+  text(167, 152, "반환 주소 (덮어씀)"),
+  ...arrow(92, 84, 92, 152, "acc"),
+  ...tag(70, 118, 2),
+  text(120, 192, "함수가 끝나면 이 주소로 이동"),
+  headline("옆 칸과 돌아갈 주소를 덮어쓴다"),
+];
+
+/** Use-After-Free: 객체 사용(1) → 해제되고 p만 남음(2) → 같은 칸에 새 객체가 들어와 p가 남의 데이터를 가리킴(3) */
+const useAfterFreeDangling = (): string[] => [
+  ...cell(42, 36, "p", "ink", 44, 30),
+  ...arrow(66, 36, 102, 36),
+  ...tag(84, 18, 1),
+  rect(106, 18, 122, 36, 8, "k-box"),
+  text(167, 36, "객체 사용 중"),
+  ...cell(42, 94, "p", "ink", 44, 30),
+  ...arrow(66, 94, 102, 94, "ink", true),
+  ...tag(84, 76, 2),
+  rect(106, 76, 122, 36, 8, "k-soft"),
+  text(167, 94, "해제됨 (빈 칸)"),
+  text(120, 126, "p는 옛 주소를 그대로 가짐"),
+  ...cell(42, 172, "p", "ink", 44, 30),
+  ...arrow(66, 172, 102, 172, "acc"),
+  ...tag(84, 154, 3),
+  rect(106, 154, 122, 36, 8, "k-boxa"),
+  text(167, 172, "새 객체 들어옴"),
+  text(120, 202, "p는 남의 데이터를 가리킴"),
+  headline("해제된 주소를 계속 쓴다"),
+];
+
+/** 뮤텍스와 세마포어: 열쇠 1개는 소유자만 쥐고 풀고, 허가증은 남은 수만 센다 */
+const mutexSemaphoreCount = (): string[] => [
+  rect(10, 6, 220, 84, 10, "k-soft"),
+  text(120, 20, "뮤텍스 (열쇠 1개)"),
+  ...cell(62, 52, "A가 쥠", "ink", 80, 30),
+  ...cell(178, 52, "B 대기", "acc", 80, 30),
+  text(120, 78, "푸는 것도 A만 한다"),
+  rect(10, 100, 220, 100, 10, "k-soft"),
+  text(120, 114, "세마포어 (허가증 2장)"),
+  ...cell(46, 150, "A 사용", "ink", 64, 30),
+  ...cell(120, 150, "B 사용", "ink", 64, 30),
+  ...cell(194, 150, "C 대기", "acc", 64, 30),
+  text(120, 184, "남은 허가증 수만 센다"),
+  headline("뮤텍스는 소유자, 세마포어는 개수"),
+];
+
+/** 프로세스와 스레드: 한 프로세스의 스레드는 메모리를 함께 쓰고 스택만 따로 가진다. 다른 프로세스와는 OS 통로로만 통신 */
+const processThreadSpace = (): string[] => [
+  rect(8, 6, 224, 108, 10, "k-soft"),
+  text(120, 18, "프로세스 A (주소 공간 하나)"),
+  rect(18, 28, 204, 30, 8, "k-boxa"),
+  text(120, 43, "코드·힙 (스레드가 함께 씀)"),
+  ...cell(66, 88, "스레드1 스택", "ink", 96, 30),
+  ...cell(174, 88, "스레드2 스택", "ink", 96, 30),
+  rect(8, 134, 100, 70, 10, "k-soft"),
+  text(58, 146, "프로세스 B"),
+  ...cell(58, 180, "자기 메모리", "ink", 84, 30),
+  ...arrow(110, 176, 138, 176),
+  ...cell(182, 176, "OS 파이프", "ink", 84, 30),
+  ...arrow(182, 160, 182, 118),
+  headline("스레드는 공유, 프로세스는 분리"),
+];
+
 /** SVG 파일 내용(요소 하나가 한 줄). checkFigureSvg가 요구하는 xmlns·viewBox를 붙인다 */
 export const renderSvg = (d: FigureDesign) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">\n${d.parts.join("\n")}\n</svg>\n`;
 
@@ -415,4 +503,9 @@ export const FIGURES: FigureDesign[] = [
   { id: "port-scan-probes", parts: portScanProbes() },
   { id: "path-traversal-escape", parts: pathTraversalEscape() },
   { id: "jwt-forgery-signature", parts: jwtForgerySignature() },
+  { id: "password-hashing-salt", parts: passwordHashingSalt() },
+  { id: "buffer-overflow-frame", parts: bufferOverflowFrame() },
+  { id: "use-after-free-dangling", parts: useAfterFreeDangling() },
+  { id: "mutex-semaphore-count", parts: mutexSemaphoreCount() },
+  { id: "process-thread-space", parts: processThreadSpace() },
 ];
