@@ -4,7 +4,7 @@
     {
       "id": "mutex-semaphore-owner-count",
       "rev": 1,
-      "status": "draft",
+      "status": "published",
       "kind": "concept",
       "basis": "description.how.2",
       "stem": "뮤텍스와 세마포어의 가장 중요한 차이로 맞는 것은?",
@@ -35,7 +35,7 @@
     {
       "id": "mutex-semaphore-zero-wait",
       "rev": 1,
-      "status": "draft",
+      "status": "published",
       "kind": "mechanism",
       "basis": "description.how.3",
       "stem": "값이 0인 세마포어에 wait()를 부른 스레드는 어떻게 되는가?",
@@ -66,7 +66,7 @@
     {
       "id": "mutex-semaphore-lock-order",
       "rev": 1,
-      "status": "draft",
+      "status": "published",
       "kind": "mechanism",
       "basis": "defenses.락을 잡는 순서 정하기",
       "stem": "락이 둘 이상일 때 모든 스레드가 같은 순서로 락을 잡게 하면 막을 수 있는 문제는?",

@@ -28,7 +28,7 @@
       "이름이 비슷한 스택 오버플로는 호출이 너무 깊어 스택이 가득 차는 오류다. 버퍼 오버플로는 버퍼 밖에 쓰는 취약점이라 서로 다르다."
     ]
   },
-  "status": "draft",
+  "status": "published",
   "scenario": {
     "playerType": "flow",
     "actors": [

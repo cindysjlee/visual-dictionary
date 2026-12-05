@@ -4,7 +4,7 @@
     {
       "id": "process-thread-shared",
       "rev": 1,
-      "status": "draft",
+      "status": "published",
       "kind": "concept",
       "basis": "description.how.2",
       "stem": "같은 프로세스 안의 두 스레드가 함께 쓰는 것은?",
@@ -35,7 +35,7 @@
     {
       "id": "process-thread-switch-cost",
       "rev": 1,
-      "status": "draft",
+      "status": "published",
       "kind": "mechanism",
       "basis": "description.how.4",
       "stem": "스레드 사이의 전환이 프로세스 사이의 전환보다 하는 일이 적은 이유는?",
@@ -66,7 +66,7 @@
     {
       "id": "process-thread-ipc",
       "rev": 1,
-      "status": "draft",
+      "status": "published",
       "kind": "concept",
       "basis": "description.how.3",
       "stem": "서로 다른 프로세스가 데이터를 주고받는 방법으로 맞는 것은?",

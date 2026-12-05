@@ -358,7 +358,7 @@ async function splitByQuiz(page: Page, request: { get: (url: string) => Promise<
   const index = (await (await request.get("/content/index.json")).json()) as { id: string; quiz?: { count: number } }[];
   let withQuiz = index.filter((t) => t.quiz).map((t) => t.id);
   let without = index.filter((t) => !t.quiz).map((t) => t.id);
-  expect(withQuiz.length).toBeGreaterThan(0); // 공개 문제가 있는 용어 전부(지금은 공개 용어 20개)
+  expect(withQuiz.length).toBeGreaterThan(0); // 공개 문제가 있는 용어 전부(지금은 공개 용어 30개)
   if (without.length === 0) {
     const id = withQuiz[0]!;
     await removeQuizOf(page, id);

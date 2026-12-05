@@ -27,7 +27,7 @@
       "SYN 플러드는 서버의 대기열을 채우지만 이 공격은 서버 앞의 회선을 채운다. 그래서 서버 설정만으로는 막기 어렵고, 리졸버 운영자와 망 사업자, 피해자가 각자 맡은 자리에서 막아야 한다."
     ]
   },
-  "status": "draft",
+  "status": "published",
   "scenario": {
     "playerType": "flow",
     "actors": [

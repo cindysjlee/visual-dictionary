@@ -4,7 +4,7 @@
     {
       "id": "use-after-free-pointer-left",
       "rev": 1,
-      "status": "draft",
+      "status": "published",
       "kind": "mechanism",
       "basis": "description.how.2",
       "stem": "프로그램이 free(p)로 메모리를 해제한 직후, 포인터 p에는 무엇이 남아 있는가?",
@@ -35,7 +35,7 @@
     {
       "id": "use-after-free-wrong-data",
       "rev": 1,
-      "status": "draft",
+      "status": "published",
       "kind": "mechanism",
       "basis": "description.how.3",
       "stem": "해제된 메모리를 가리키던 포인터로 값을 읽었을 때 엉뚱한 데이터가 나올 수 있는 이유는?",
@@ -66,7 +66,7 @@
     {
       "id": "use-after-free-null-pick",
       "rev": 1,
-      "status": "draft",
+      "status": "published",
       "kind": "defense",
       "basis": "defenses.해제 직후 포인터 비우기",
       "stem": "해제한 직후 포인터를 NULL로 바꿔 두고, 쓰기 전에 NULL인지 확인해 오류로 처리하는 방어는?",

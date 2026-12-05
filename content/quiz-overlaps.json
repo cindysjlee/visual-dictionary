@@ -12,5 +12,32 @@
   "cookie-flags": [
     "xss:HttpOnly 쿠키",
     "session-hijacking:HTTPS + Secure 쿠키"
+  ],
+  "least-privilege": [
+    "path-traversal:최소 권한으로 실행",
+    "sql-injection:보조 방어: 입력 검증·최소 권한"
+  ],
+  "allowlist-base-dir": [
+    "ssrf:허용 목록·내부 주소 차단",
+    "path-traversal:경로 정규화 후 기준 폴더 확인",
+    "path-traversal:파일 이름 대신 번호만 받기"
+  ],
+  "memory-safe-language": [
+    "buffer-overflow:메모리 안전 언어와 안전한 라이브러리",
+    "use-after-free:소유권 규칙과 메모리 안전 언어"
+  ],
+  "rate-limit": [
+    "dns-amplification:응답 속도 제한과 응답 크기 줄이기",
+    "password-hashing:비밀번호 규칙과 로그인 시도 제한"
+  ],
+  "detection-monitoring": [
+    "dns-amplification:피해 쪽 탐지와 완화",
+    "jwt-forgery:검증 실패 로그 감시",
+    "password-hashing:유출 대비와 탐지",
+    "path-traversal:요청 로그와 방화벽 규칙으로 탐지",
+    "port-scan:스캔 탐지",
+    "buffer-overflow:개발 단계의 탐지와 운영 감시",
+    "use-after-free:개발 단계의 탐지(ASan·퍼징)",
+    "use-after-free:운영 중 감시"
   ]
 }

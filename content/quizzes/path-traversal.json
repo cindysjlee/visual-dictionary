@@ -4,7 +4,7 @@
     {
       "id": "path-traversal-why-opens",
       "rev": 1,
-      "status": "draft",
+      "status": "published",
       "kind": "mechanism",
       "basis": "description.how.3",
       "stem": "파일 이름으로 `../../etc/passwd`를 보내면 공개 폴더 밖의 파일이 열리는 이유는?",
@@ -35,7 +35,7 @@
     {
       "id": "path-traversal-strip-fails",
       "rev": 1,
-      "status": "draft",
+      "status": "published",
       "kind": "concept",
       "basis": "description.how.4",
       "stem": "서버가 파일 이름에서 `../`를 한 번 지우는 검사만 하면 경로 순회를 막지 못하는 이유는?",
@@ -66,7 +66,7 @@
     {
       "id": "path-traversal-canonical-pick",
       "rev": 1,
-      "status": "draft",
+      "status": "published",
       "kind": "defense",
       "basis": "defenses.경로 정규화 후 기준 폴더 확인",
       "stem": "합친 경로를 실제 경로로 풀어낸 뒤 공개 폴더 안인지 확인하고, 아니면 거절하는 방어는?",

@@ -4,7 +4,7 @@
     {
       "id": "dns-resolution-root-answer",
       "rev": 1,
-      "status": "draft",
+      "status": "published",
       "kind": "concept",
       "basis": "description.how.2",
       "stem": "리졸버가 루트 네임서버에 www.example.com의 주소를 물었을 때 돌아오는 답은?",
@@ -35,7 +35,7 @@
     {
       "id": "dns-resolution-ttl-expiry",
       "rev": 1,
-      "status": "draft",
+      "status": "published",
       "kind": "mechanism",
       "basis": "description.how.4",
       "stem": "리졸버 캐시에 저장된 답의 TTL이 끝나면, 같은 이름을 다시 물었을 때 리졸버는 어떻게 하는가?",

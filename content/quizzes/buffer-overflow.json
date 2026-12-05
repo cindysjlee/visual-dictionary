@@ -4,7 +4,7 @@
     {
       "id": "buffer-overflow-no-length-check",
       "rev": 1,
-      "status": "draft",
+      "status": "published",
       "kind": "mechanism",
       "basis": "description.how.3",
       "stem": "길이를 확인하지 않고 복사하는 함수가 버퍼보다 긴 입력을 받으면 어떤 일이 생기는가?",
@@ -35,7 +35,7 @@
     {
       "id": "buffer-overflow-vs-stack-overflow",
       "rev": 1,
-      "status": "draft",
+      "status": "published",
       "kind": "concept",
       "basis": "description.why.3",
       "stem": "스택 오버플로와 버퍼 오버플로의 차이를 바르게 설명한 것은?",
@@ -66,7 +66,7 @@
     {
       "id": "buffer-overflow-canary-pick",
       "rev": 1,
-      "status": "draft",
+      "status": "published",
       "kind": "defense",
       "basis": "defenses.스택 카나리",
       "stem": "함수가 끝나기 전에 버퍼와 반환 주소 사이의 무작위 값이 바뀌었는지 확인해, 덮어쓰기를 알아내는 방어는?",

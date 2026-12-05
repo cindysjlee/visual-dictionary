@@ -4,7 +4,7 @@
     {
       "id": "jwt-forgery-payload-readable",
       "rev": 1,
-      "status": "draft",
+      "status": "published",
       "kind": "concept",
       "basis": "description.how.2",
       "stem": "로그인 토큰(JWT)의 본문에 든 role 값을 사용자가 읽고 바꿀 수 있는 이유는?",
@@ -35,7 +35,7 @@
     {
       "id": "jwt-forgery-alg-none",
       "rev": 1,
-      "status": "draft",
+      "status": "published",
       "kind": "mechanism",
       "basis": "description.how.3",
       "stem": "JWT 위조에서 공격자가 헤더의 alg를 none으로 바꾸는 이유는?",
@@ -66,7 +66,7 @@
     {
       "id": "jwt-forgery-verify-pick",
       "rev": 1,
-      "status": "draft",
+      "status": "published",
       "kind": "defense",
       "basis": "defenses.서명 검증과 서버가 정한 알고리즘만 허용",
       "stem": "토큰 헤더의 alg를 믿지 않고 서버가 정한 알고리즘으로 서명을 검증해, 위조 토큰을 거절하는 방어는?",

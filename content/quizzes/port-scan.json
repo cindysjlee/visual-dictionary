@@ -4,7 +4,7 @@
     {
       "id": "port-scan-rst-meaning",
       "rev": 1,
-      "status": "draft",
+      "status": "published",
       "kind": "mechanism",
       "basis": "description.how.2",
       "stem": "포트 스캔에서 SYN을 보냈더니 RST가 돌아왔다. 그 포트는 어떤 상태인가?",
@@ -35,7 +35,7 @@
     {
       "id": "port-scan-firewall-pick",
       "rev": 1,
-      "status": "draft",
+      "status": "published",
       "kind": "defense",
       "basis": "defenses.필요한 포트만 허용하는 방화벽",
       "stem": "서비스에 꼭 필요한 포트만 열어 두고, 나머지 포트로 온 SYN은 응답 없이 버리게 하는 방어는?",

@@ -4,7 +4,7 @@
     {
       "id": "dns-amplification-why-victim",
       "rev": 1,
-      "status": "draft",
+      "status": "published",
       "kind": "mechanism",
       "basis": "description.how.3",
       "stem": "DNS 증폭 공격에서 큰 응답이 공격자가 아니라 피해자에게 도착하는 이유는?",
@@ -35,7 +35,7 @@
     {
       "id": "dns-amplification-close-resolver",
       "rev": 1,
-      "status": "draft",
+      "status": "published",
       "kind": "defense",
       "basis": "defenses.열린 리졸버 닫기",
       "stem": "리졸버가 내부 사용자의 질문에만 재귀 질의로 답하게 해서, 반사 공격에 쓰이지 않게 하는 방어는?",

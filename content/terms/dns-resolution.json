@@ -27,7 +27,7 @@
       "캐시 덕분에 네임서버가 매번 답하지 않아도 된다. 하지만 캐시에 틀린 값이 들어가면 TTL이 끝날 때까지 그 리졸버를 쓰는 모든 사용자가 같은 오답을 받는다. 기본 DNS에는 답이 진짜인지 확인하는 장치가 없어서 DNS 스푸핑 같은 공격이 이 자리를 노린다."
     ]
   },
-  "status": "draft",
+  "status": "published",
   "scenario": {
     "playerType": "flow",
     "actors": [
@@ -89,7 +89,7 @@
       },
       {
         "id": "authns",
-        "name": "example.com의 권한 네임서버",
+        "name": "example.com 권한 서버",
         "role": "server",
         "kind": "server",
         "look": "web",
