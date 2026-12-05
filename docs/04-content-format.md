@@ -163,6 +163,18 @@
 - 한 방어가 여러 공격을 막는 경우(SameSite 쿠키: CSRF·클릭재킹, HTTPS: ARP·DNS·세션 하이재킹)는 `content/quiz-overlaps.json`에 묶어 두고, 방어 고르기 문제의 오답으로 쓰지 못하게 검사한다.
 - AI가 쓴 문제는 `draft`로 두고 사람이 검수한 뒤에만 `published`로 바꾼다. 배포 빌드에는 공개 용어의 공개 문제만 들어간다.
 
+### 새 용어 5개의 출처 (CH-100, 12-05, 모두 draft)
+
+| 용어 | 분야 | 관련 용어 | 출처(`references`) | 약한 부분 |
+| --- | --- | --- | --- | --- |
+| dns-resolution | 네트워크 | dns-spoofing | RFC 1034, RFC 1035, RFC 9499 | 없음. 지역 이름·주소는 문서용 예시(192.0.2.10) |
+| dns-amplification | 네트워크 | dns-resolution, syn-flood | CISA TA13-088A, RFC 5358, RFC 2827, RFC 8482 | CISA 글에서 구체적 증폭 배율은 인용하지 않음(수치는 환경마다 다름) |
+| port-scan | 네트워크 | tcp-handshake, syn-flood | Nmap 포트 스캔 기법 문서, RFC 9293, NIST SP 800-115 | 제품 문서라 중립 출처 보강 필요 |
+| path-traversal | 웹 보안 | sql-injection, idor | OWASP Path Traversal, CWE-22, PortSwigger | "입력 검증" 용어가 없어 관련 용어를 인젝션·IDOR로 둠 |
+| jwt-forgery | 웹 보안 | session-hijacking, idor | RFC 7519, RFC 8725(3.1·3.5·3.8~3.10 확인), OWASP JWT Cheat Sheet for Java, PortSwigger | `alg: none`은 개념 수준으로만 다룸 |
+
+공개 전환 때 할 일: `paths.json` 위치 제안(dns-resolution→dns-spoofing→dns-amplification 새 DNS 경로, port-scan은 tcp-handshake 뒤, jwt-forgery는 session-hijacking 뒤, path-traversal은 sql-injection과 새 입력 신뢰 경로), 기존 용어(dns-spoofing 등)에서 새 용어로 `related` 추가, `quiz-ids.json` 장부 기록, API `TERM_IDS` 갱신(CI 배포).
+
 ### 새 어휘가 필요해 데이터로 나타내지 못한 것 (2차 초안 7개를 쓰며 확인)
 
 새 어휘는 사용자와 먼저 상의한다. 아래는 지금 어휘로는 화면에서 표현하지 못해 자막과 화면판 글자로 대신한 것이다.
