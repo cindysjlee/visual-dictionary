@@ -1,0 +1,270 @@
+{
+  "id": "mutex-semaphore",
+  "name": "뮤텍스와 세마포어",
+  "englishName": "Mutex and Semaphore",
+  "aliases": [
+    "상호 배제 락",
+    "카운팅 세마포어",
+    "이진 세마포어",
+    "Mutual Exclusion"
+  ],
+  "category": "os",
+  "summary": "뮤텍스는 한 번에 한 스레드만 임계 구역에 들이고, 세마포어는 남은 개수를 세어 그만큼만 들이는 동기화 도구",
+  "description": {
+    "definition": "뮤텍스는 한 번에 한 [[스레드]]만 [[임계 구역]]에 들이고, 세마포어는 남은 개수를 세어 그만큼만 들이는 동기화 도구다.",
+    "analogy": [
+      "한 칸짜리 화장실에는 열쇠가 하나 있다. 열쇠를 가져간 사람만 쓸 수 있고, 나올 때 열쇠를 돌려주는 사람도 그 사람이다. 다른 사람이 대신 열쇠를 돌려놓는 것은 규칙이 아니다. 열쇠에는 누가 가져갔는지가 기록된다.",
+      "주차 칸이 2개인 주차장에는 입장권이 2장 있다. 들어갈 때 한 장을 받고 나갈 때 반납하며, 세 번째 차는 입장권이 돌아올 때까지 기다린다. 입장권에는 주인이 없고, 남은 장수만 중요하다. 다른 사람이 반납해도 기다리던 차는 들어간다.",
+      "실제로는 입장권을 기다리는 쪽이 잠들었다가 반납 신호에 깨어난다는 점이 다르다."
+    ],
+    "how": [
+      "여러 스레드가 같은 값을 고치면 [[경쟁 상태]]가 생긴다. 이를 막으려면 그 값을 건드리는 코드를 한 번에 하나의 스레드만 실행하게 해야 하고, 이때 쓰는 기본 도구가 뮤텍스다. 스레드는 들어가기 전에 `lock()`을, 나온 뒤에 `unlock()`을 부른다.",
+      "==뮤텍스에는 소유자가 있다==. 잠근 스레드가 소유자가 되고, 풀 수 있는 것도 원칙적으로 그 스레드뿐이다. POSIX에서 소유하지 않은 스레드가 풀면 기본 뮤텍스는 동작이 정해져 있지 않고, 오류 검사형 뮤텍스는 오류를 돌려준다.",
+      "세마포어는 정수 값 하나를 가진다. `wait()`(P)는 값이 0보다 크면 하나 줄이고 통과하며, 값이 0이면 값이 생길 때까지 기다린다. `post()`(V)는 값을 하나 올리고, 기다리는 스레드가 있으면 하나를 깨운다. 초깃값이 곧 동시에 들어갈 수 있는 수다. 연결 2개를 나눠 쓰면 초깃값은 2다.",
+      "값 1로 시작하는 세마포어는 뮤텍스처럼 쓸 수 있고, 이를 이진 세마포어라 부른다(OSTEP). 다만 세마포어는 소유자를 따지지 않는다. 그래서 한 스레드가 `wait()`로 끝나기를 기다리고 다른 스레드가 `post()`로 알리는 식의 순서 맞추기에도 쓴다."
+    ],
+    "why": [
+      "둘 다 동시에 일어나는 접근을 조율하지만 목적이 다르다. 뮤텍스는 '이 구역은 한 번에 나만 쓴다'(상호 배제)이고, 세마포어는 '남은 몫이 몇 개인가'(개수 세기와 신호 전달)다. 소유자를 정해 한 스레드가 잠그고 푸는 보호에는 뮤텍스가 맞다. 자원이 여러 개이거나 다른 스레드의 알림을 기다려야 하면 세마포어가 맞다.",
+      "락을 잘못 쓰면 서로 상대의 락을 기다리며 영원히 멈추는 [[데드락]]이 생긴다. 또 낮은 우선순위 스레드가 쥔 락을 높은 우선순위 스레드가 기다리다 중간 우선순위 스레드에게 밀리는 우선순위 역전도 생긴다. 소유자가 있는 뮤텍스는 이 문제에 우선순위 상속 같은 대책을 쓸 수 있다."
+    ]
+  },
+  "status": "draft",
+  "scenario": {
+    "playerType": "flow",
+    "actors": [
+      {
+        "id": "ta",
+        "name": "스레드 A",
+        "role": "user",
+        "kind": "person",
+        "zone": "client"
+      },
+      {
+        "id": "tb",
+        "name": "스레드 B",
+        "role": "user",
+        "kind": "person",
+        "zone": "client"
+      },
+      {
+        "id": "tc",
+        "name": "스레드 C",
+        "role": "user",
+        "kind": "person",
+        "zone": "client"
+      },
+      {
+        "id": "mutex",
+        "name": "뮤텍스 (열쇠 1개)",
+        "role": "server",
+        "kind": "server",
+        "look": "web",
+        "zone": "server",
+        "site": "공유 카운터 보호",
+        "slots": {
+          "label": "열쇠",
+          "size": 1
+        }
+      },
+      {
+        "id": "sem",
+        "name": "세마포어 (허가증 2장)",
+        "role": "server",
+        "kind": "server",
+        "look": "web",
+        "zone": "server",
+        "site": "DB 연결 2개",
+        "slots": {
+          "label": "허가증",
+          "size": 2
+        }
+      }
+    ],
+    "steps": [
+      {
+        "action": "send",
+        "from": "ta",
+        "to": "mutex",
+        "title": "A가 뮤텍스를 잠금",
+        "label": "lock() · 소유자 A",
+        "caption": "스레드 A가 공유 카운터를 고치기 전에 뮤텍스를 잠급니다. 열쇠가 하나뿐이라 선반의 칸이 찹니다. 뮤텍스는 잠근 스레드 A를 소유자로 기억합니다. 이 임계 구역 안에는 한 번에 한 스레드만 들어갑니다.",
+        "effects": [
+          {
+            "type": "occupy",
+            "target": "mutex",
+            "count": 1,
+            "label": "열쇠"
+          }
+        ]
+      },
+      {
+        "action": "send",
+        "from": "tb",
+        "to": "mutex",
+        "title": "B는 기다림",
+        "label": "lock() · 대기",
+        "caption": "스레드 B도 같은 카운터를 고치려고 뮤텍스를 잠그려 하지만, 열쇠를 A가 가지고 있어 기다립니다. B는 열쇠가 돌아올 때까지 잠들어 CPU를 쓰지 않습니다. 두 스레드가 동시에 카운터를 고치는 경쟁 상태가 이렇게 막힙니다.",
+        "danger": true,
+        "effects": [
+          {
+            "type": "occupy",
+            "target": "mutex",
+            "refused": true,
+            "reason": "소유자 A · 대기"
+          }
+        ]
+      },
+      {
+        "action": "send",
+        "from": "ta",
+        "to": "mutex",
+        "title": "A가 뮤텍스를 풂",
+        "label": "unlock() · 소유자만",
+        "caption": "A가 카운터 수정을 마치고 뮤텍스를 풉니다. 뮤텍스는 잠근 스레드가 풀어야 하며, 다른 스레드가 대신 풀면 POSIX 기본 뮤텍스에서는 동작이 정해져 있지 않습니다. 열쇠가 돌아왔으니 기다리던 B가 깨어나 잠글 수 있습니다.",
+        "effects": [
+          {
+            "type": "vacate",
+            "target": "mutex",
+            "count": 1
+          }
+        ]
+      },
+      {
+        "action": "send",
+        "from": "ta",
+        "to": "sem",
+        "title": "A가 허가증을 받음",
+        "label": "wait() · 값 2→1",
+        "caption": "이번에는 DB 연결을 2개까지 동시에 쓸 수 있는 세마포어입니다. 처음 값은 2입니다. 스레드 A가 wait()를 부르면 값이 0보다 커서 하나 줄이고 바로 통과합니다. 허가증 한 장이 쓰이는 중입니다.",
+        "effects": [
+          {
+            "type": "occupy",
+            "target": "sem",
+            "count": 1,
+            "label": "허가증"
+          }
+        ]
+      },
+      {
+        "action": "send",
+        "from": "tb",
+        "to": "sem",
+        "title": "B도 허가증을 받음",
+        "label": "wait() · 값 1→0",
+        "caption": "스레드 B도 wait()를 부르고, 값이 1이라 하나 줄여 통과합니다. 두 스레드가 동시에 연결을 쓰고 있고 허가증은 이제 남지 않았습니다. 뮤텍스와 달리 세마포어는 이렇게 여러 스레드를 한꺼번에 들입니다.",
+        "effects": [
+          {
+            "type": "occupy",
+            "target": "sem",
+            "count": 1,
+            "label": "허가증"
+          }
+        ]
+      },
+      {
+        "action": "send",
+        "from": "tc",
+        "to": "sem",
+        "title": "C는 허가증이 없어 기다림",
+        "label": "wait() · 값 0, 대기",
+        "caption": "스레드 C가 wait()를 부르지만 값이 0이라 통과하지 못합니다. C는 허가증이 돌아올 때까지 잠들어 기다립니다. 남은 몫이 없으면 기다린다는 것이 세마포어의 핵심입니다.",
+        "danger": true,
+        "effects": [
+          {
+            "type": "occupy",
+            "target": "sem",
+            "refused": true,
+            "reason": "허가증 없음 · 대기"
+          }
+        ]
+      },
+      {
+        "action": "send",
+        "from": "ta",
+        "to": "sem",
+        "title": "A가 허가증을 돌려줌",
+        "label": "post() · 값 올림",
+        "caption": "A가 연결 사용을 마치고 post()를 부릅니다. 값이 올라가면서 기다리던 C를 깨웁니다. 세마포어는 소유자를 따지지 않아서, 기다리는 쪽과 알리는 쪽이 서로 다른 스레드여도 됩니다.",
+        "effects": [
+          {
+            "type": "vacate",
+            "target": "sem",
+            "count": 1
+          }
+        ]
+      },
+      {
+        "action": "send",
+        "from": "tc",
+        "to": "sem",
+        "title": "C가 깨어나 허가증을 받음",
+        "label": "wait() 통과 · 값 1→0",
+        "caption": "깨어난 C가 허가증을 받아 연결을 쓰기 시작합니다. 이렇게 세마포어는 몫이 날 때까지 기다리게 하다가 하나가 돌아오면 하나만 들여보냅니다. 값이 0 아래로 내려가지 않는 한 동시에 쓰는 수는 처음 정한 2를 넘지 않습니다.",
+        "effects": [
+          {
+            "type": "occupy",
+            "target": "sem",
+            "count": 1,
+            "label": "허가증"
+          }
+        ]
+      }
+    ]
+  },
+  "defenses": [
+    {
+      "name": "락을 잡는 순서 정하기",
+      "kind": "solution",
+      "description": "락이 둘 이상이면 모든 스레드가 같은 순서로 잡도록 정합니다. 예를 들어 락이 L1과 L2뿐이면 언제나 L1을 먼저 잡게 해서 서로 상대의 락을 기다리는 순환 대기가 생기지 않게 합니다(OSTEP). 락 순서를 바꿀 수 없는 코드에서는 이 규칙을 문서와 리뷰로 지킵니다."
+    },
+    {
+      "name": "우선순위 상속 뮤텍스",
+      "kind": "solution",
+      "description": "POSIX는 뮤텍스에 우선순위 상속(`PTHREAD_PRIO_INHERIT`)을 지정할 수 있게 합니다(지원하는 시스템에서). ==높은 우선순위 스레드를 막고 있는 락 소유자가 그 스레드의 우선순위를 임시로 물려받아 빨리 실행되게 합니다==. 뮤텍스는 소유자가 있어 누구에게 우선순위를 줄지 알 수 있지만, 소유자를 따지지 않는 세마포어는 이런 대책을 쓰기 어렵습니다. 기본값은 상속 없음(PTHREAD_PRIO_NONE)입니다."
+    },
+    {
+      "name": "기다림에 제한 두기(trylock·timedlock)",
+      "kind": "solution",
+      "description": "락을 무한정 기다리지 않고, 잡히지 않으면 바로 돌아오는 `pthread_mutex_trylock()`이나 시간 제한이 있는 `pthread_mutex_timedlock()`을 씁니다. 락을 못 잡은 스레드가 쥔 락을 풀고 다시 시도하게 하면 서로를 영원히 기다리는 데드락을 피할 수 있습니다. 대신 다시 시도하는 코드와 시간 초과 처리를 직접 작성해야 합니다."
+    }
+  ],
+  "references": [
+    {
+      "title": "POSIX.1-2017 · pthread_mutex_lock (소유자와 unlock 규칙)",
+      "url": "https://pubs.opengroup.org/onlinepubs/9699919799/functions/pthread_mutex_lock.html"
+    },
+    {
+      "title": "POSIX.1-2017 · sem_wait, sem_trywait",
+      "url": "https://pubs.opengroup.org/onlinepubs/9699919799/functions/sem_wait.html"
+    },
+    {
+      "title": "POSIX.1-2017 · sem_post",
+      "url": "https://pubs.opengroup.org/onlinepubs/9699919799/functions/sem_post.html"
+    },
+    {
+      "title": "POSIX.1-2017 · pthread_mutexattr_getprotocol (우선순위 상속)",
+      "url": "https://pubs.opengroup.org/onlinepubs/9699919799/functions/pthread_mutexattr_getprotocol.html"
+    },
+    {
+      "title": "OSTEP · Semaphores",
+      "url": "https://pages.cs.wisc.edu/~remzi/OSTEP/threads-sema.pdf"
+    },
+    {
+      "title": "OSTEP · Common Concurrency Problems",
+      "url": "https://pages.cs.wisc.edu/~remzi/OSTEP/threads-bugs.pdf"
+    }
+  ],
+  "related": [
+    "race-condition",
+    "deadlock",
+    "priority-inversion"
+  ],
+  "figures": [
+    {
+      "part": "how",
+      "id": "mutex-semaphore-count",
+      "alt": "위쪽 칸은 뮤텍스: 자물쇠 하나와 열쇠 1개, 스레드 A가 쥐면 B는 기다리고 푸는 것도 A만 한다. 아래쪽 칸은 세마포어: 허가증 2장을 스레드 A와 B가 받고, 스레드 C는 기다리는 붉은 상자로 보인다.",
+      "caption": "뮤텍스는 열쇠 하나를 소유자만 쥐고 풀고, 세마포어는 남은 허가증 수만 센다. 허가증이 없으면 기다린다."
+    }
+  ]
+}
