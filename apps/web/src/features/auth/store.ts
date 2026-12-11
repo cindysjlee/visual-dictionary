@@ -2,6 +2,7 @@
 import { useSyncExternalStore } from "react";
 import { importAuthClient, type AuthClient, type SignInResult } from "./client.ts";
 import { authError } from "./errors.ts";
+import { hasStoredSession } from "./session.ts";
 
 export type AuthState = { status: "loading" } | { status: "anon" } | { status: "user"; email: string; provider: "email" | "google" } | { status: "unavailable" };
 
@@ -27,9 +28,10 @@ async function refresh() {
   set(user ? { status: "user", email: user.email, provider: user.provider } : { status: "anon" });
 }
 
-/** 앱 시작 때 한 번(Layout). 저장된 토큰으로 로그인 상태를 읽는다 */
+/** 앱 시작 때 한 번(Layout). 저장된 토큰으로 로그인 상태를 읽는다. 저장된 로그인이 없으면 인증 구현(Amplify, 약 40KB gzip)을 받지 않고 바로 비로그인이다(로그인·가입·콜백 화면은 필요할 때 받는다) */
 export function startAuth() {
   if (state.status !== "loading") return;
+  if (!hasStoredSession()) return set({ status: "anon" });
   refresh().catch(() => set({ status: "unavailable" }));
 }
 

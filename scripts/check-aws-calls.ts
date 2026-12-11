@@ -27,6 +27,7 @@ export const CI_CALLS: Record<string, string> = {
 };
 
 export const LOCAL_ONLY_CALLS: Record<string, string> = {
+  "dynamodb describe-continuous-backups": "dynamodb:DescribeContinuousBackups", // 학습 기록 테이블의 시점 복구(PITR) 확인(docs/13)
   "sns get-topic-attributes": "sns:GetTopicAttributes",
   "sns list-subscriptions-by-topic": "sns:ListSubscriptionsByTopic",
   "logs describe-query-definitions": "logs:DescribeQueryDefinitions",

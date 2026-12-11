@@ -10,8 +10,9 @@
     <link rel="manifest" href="/manifest.json" />
     <meta name="theme-color" content="#f2f4f7" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#13161e" media="(prefers-color-scheme: dark)" />
-    <!-- 링크 미리보기(메신저·SNS): 이 크롤러들은 JS를 돌리지 않아 모든 주소가 아래 기본값(사이트 소개 + 직접 그린 og-image.png 1200×630)을 보인다.
-         og:image는 절대 주소여야 한다(배포 주소가 바뀌면 여기를 고친다). og:url은 두지 않는다: 모든 주소가 같은 HTML이라 하나로 못 박으면 용어 링크가 첫 화면으로 합쳐진다 -->
+    <!-- 링크 미리보기(메신저·SNS): 이 크롤러들은 JS를 돌리지 않아 이 파일의 기본값(사이트 소개 + 직접 그린 og-image.png 1200×630)을 보인다.
+         용어 주소(/terms/<id>)는 빌드가 만드는 dist/share/<id>.html(scripts/build-term-share.ts)이 제목·설명·og:url만 바꿔 대신 내보낸다.
+         og:image는 절대 주소여야 한다(배포 주소가 바뀌면 여기를 고친다). 이 기본 HTML에는 og:url을 두지 않는다: 모든 화면 주소가 같은 HTML이라 하나로 못 박으면 링크가 첫 화면으로 합쳐진다 -->
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="시각화 사전" />
     <meta property="og:locale" content="ko_KR" />

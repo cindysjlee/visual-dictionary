@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "dev": "node ../../scripts/build-index.ts --include-drafts && vite",
-    "build": "node ../../scripts/build-index.ts && tsc -p tsconfig.json && vite build",
+    "build": "node ../../scripts/build-index.ts && tsc -p tsconfig.json && vite build && node ../../scripts/build-term-share.ts",
     "build:e2e": "node ../../scripts/build-index.ts && tsc -p tsconfig.json && vite build --mode e2e --outDir dist-e2e",
     "preview": "vite preview"
   },

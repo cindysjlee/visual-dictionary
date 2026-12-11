@@ -5,12 +5,12 @@ import { App } from "aws-cdk-lib";
 import { Match, Template } from "aws-cdk-lib/assertions";
 import { describe, expect, it } from "vitest";
 import { nonAscii } from "./non-ascii.ts";
-import { CSP, INVALIDATION_PATHS, SPA_ROUTER_CODE, WebStack } from "../lib/web-stack.ts";
+import { CSP, INVALIDATION_PATHS, spaRouterCode, WebStack } from "../lib/web-stack.ts";
 
 const distPath = mkdtempSync(join(tmpdir(), "dist-"));
 writeFileSync(join(distPath, "index.html"), "<!doctype html>");
 const auth = { region: "ap-northeast-2", userPoolId: "ap-northeast-2_test", userPoolClientId: "testclient", oauthDomain: "test.auth.ap-northeast-2.amazoncognito.com" };
-const template = Template.fromStack(new WebStack(new App(), "Test", { distPath, auth, apiDomain: "abc123.execute-api.ap-northeast-2.amazonaws.com" }));
+const template = Template.fromStack(new WebStack(new App(), "Test", { distPath, auth, apiDomain: "abc123.execute-api.ap-northeast-2.amazonaws.com", termIds: ["csrf", "xss"] }));
 
 describe("WebStack", () => {
   it("버킷은 비공개·SSE-S3", () => {
@@ -49,11 +49,16 @@ describe("WebStack", () => {
     });
   });
 
-  it("SPA 라우팅 함수: 확장자 없는 화면 주소만 /index.html로", () => {
-    const handler = new Function(`${SPA_ROUTER_CODE}; return handler;`)() as (e: { request: { uri: string } }) => { uri: string };
+  it("SPA 라우팅 함수: 공개 용어 주소는 /share/<id>.html, 그 밖의 확장자 없는 화면 주소는 /index.html로", () => {
+    const handler = new Function(`${spaRouterCode(["csrf", "xss"])}; return handler;`)() as (e: { request: { uri: string } }) => { uri: string };
     const route = (uri: string) => handler({ request: { uri } }).uri;
     expect(route("/")).toBe("/index.html");
-    expect(route("/terms/csrf")).toBe("/index.html");
+    expect(route("/terms/csrf")).toBe("/share/csrf.html");
+    expect(route("/terms/xss")).toBe("/share/xss.html");
+    expect(route("/terms/no-such")).toBe("/index.html"); // 없는 용어는 앱이 "없는 용어"로 처리
+    expect(route("/terms")).toBe("/index.html");
+    expect(route("/auth/csrf")).toBe("/index.html");
+    expect(route("/share/csrf.html")).toBe("/share/csrf.html");
     expect(route("/auth/login")).toBe("/index.html");
     expect(route("/me")).toBe("/index.html");
     expect(route("/assets/index-abc.js")).toBe("/assets/index-abc.js");
@@ -110,17 +115,17 @@ describe("WebStack", () => {
     });
     template.hasResourceProperties("Custom::CDKBucketDeployment", {
       Exclude: ["*"],
-      Include: ["index.html", "config.json", "content/*"],
+      Include: ["index.html", "config.json", "content/*", "share/*"],
       Prune: true,
       SystemMetadata: { "cache-control": "no-cache" },
       DistributionId: Match.anyValue(),
       DistributionPaths: INVALIDATION_PATHS,
     });
     template.hasResourceProperties("Custom::CDKBucketDeployment", {
-      Exclude: ["assets/*", "index.html", "config.json", "content/*"],
+      Exclude: ["assets/*", "index.html", "config.json", "content/*", "share/*"],
       SystemMetadata: { "cache-control": "public, max-age=3600" },
     });
-    expect(INVALIDATION_PATHS).toEqual(expect.arrayContaining(["/index.html", "/config.json", "/content/*"]));
+    expect(INVALIDATION_PATHS).toEqual(expect.arrayContaining(["/index.html", "/config.json", "/content/*", "/share/*"]));
   });
 
   it("index.html·콘텐츠는 해시 파일이 올라간 뒤에 바뀐다", () => {

@@ -23,7 +23,7 @@ import type { Construct } from "constructs";
 import { CSP } from "./csp.ts";
 
 /** 배포 때 CloudFront에서 비우는 경로. "/"는 기본 루트 객체(index.html)의 캐시 키가 따로라서 함께 넣는다. 해시 파일은 이름이 바뀌므로 비울 필요가 없다 */
-export const INVALIDATION_PATHS = ["/", "/index.html", "/config.json", "/content/*"];
+export const INVALIDATION_PATHS = ["/", "/index.html", "/config.json", "/content/*", "/share/*"];
 
 export { COGNITO_ORIGIN, CSP } from "./csp.ts";
 
@@ -31,16 +31,21 @@ export { COGNITO_ORIGIN, CSP } from "./csp.ts";
 /** oauthDomain: 구글 로그인용 Cognito 로그인 도메인의 호스트 이름(https:// 없이, Amplify oauth.domain 형식) */
 export type WebAuthConfig = { region: string; userPoolId: string; userPoolClientId: string; oauthDomain: string };
 /** apiDomain: /api/*를 보낼 API Gateway 도메인(ApiStack). 같은 출처라 CSP connect-src와 CORS를 바꾸지 않는다 */
-export type WebStackProps = StackProps & { distPath: string; auth: WebAuthConfig; apiDomain: string };
+export type WebStackProps = StackProps & { distPath: string; auth: WebAuthConfig; apiDomain: string; termIds: readonly string[] };
 
 /**
  * SPA 라우팅(CloudFront Function, viewer-request, 기본 동작): 마지막 경로 조각에 확장자(.)가 없는 화면 주소만 /index.html로 바꾼다.
  * 그래서 없는 /assets·/content 파일은 진짜 404가 되고, /api/*는 다른 동작이라 여기 오지 않는다(403·404 → index.html 대체 응답 대신, 6단계)
  */
-export const SPA_ROUTER_CODE = `function handler(event) {
+export const spaRouterCode = (termIds: readonly string[]) => `function handler(event) {
   var request = event.request;
-  var last = request.uri.split("/").pop();
-  if (last.indexOf(".") === -1) request.uri = "/index.html";
+  var parts = request.uri.split("/");
+  var last = parts[parts.length - 1];
+  if (last.indexOf(".") !== -1) return request;
+  var ids = ${JSON.stringify(termIds)};
+  // published term pages get a static share HTML (link previews); other page paths get index.html
+  if (parts.length === 3 && parts[1] === "terms" && ids.indexOf(last) !== -1) request.uri = "/share/" + last + ".html";
+  else request.uri = "/index.html";
   return request;
 }`;
 
@@ -65,7 +70,7 @@ export class WebStack extends Stack {
     });
 
     const spaRouter = new CfFunction(this, "SpaRouter", {
-      code: FunctionCode.fromInline(SPA_ROUTER_CODE),
+      code: FunctionCode.fromInline(spaRouterCode(props.termIds)),
       runtime: FunctionRuntime.JS_2_0,
       comment: "SPA routing: only extensionless page paths to /index.html", // 확장자 없는 화면 주소만 index.html로. AWS 리소스 설명은 영어(CLAUDE.md)
     });
@@ -110,7 +115,7 @@ export class WebStack extends Stack {
       sources: [...source, Source.jsonData("config.json", props.auth)],
       destinationBucket: bucket,
       exclude: ["*"],
-      include: ["index.html", "config.json", "content/*"],
+      include: ["index.html", "config.json", "content/*", "share/*"],
       cacheControl: [CacheControl.noCache()],
       distribution,
       distributionPaths: INVALIDATION_PATHS,
@@ -120,7 +125,7 @@ export class WebStack extends Stack {
     new BucketDeployment(this, "DeployRest", {
       sources: source,
       destinationBucket: bucket,
-      exclude: ["assets/*", "index.html", "config.json", "content/*"],
+      exclude: ["assets/*", "index.html", "config.json", "content/*", "share/*"],
       cacheControl: [CacheControl.setPublic(), CacheControl.maxAge(Duration.hours(1))],
     });
 

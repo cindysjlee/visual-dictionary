@@ -122,6 +122,12 @@ check(!inAlarm.length, `경보 상태: ALARM ${inAlarm.length}개${inAlarm.lengt
 const noAction = described.filter((a) => a.AlarmActions?.length !== 1 || a.OKActions?.length !== 1 || !a.AlarmActions[0]!.endsWith(`:${OPS_TOPIC_NAME}`) || !a.OKActions[0]!.endsWith(`:${OPS_TOPIC_NAME}`));
 check(!noAction.length, `경보 알림 동작: 전부 ALARM·OK가 주제 ${OPS_TOPIC_NAME} 하나${noAction.length ? ` / 빠진 경보: ${noAction.map((a) => a.AlarmName).join(", ")}` : ""}`);
 // 아래 읽기는 CI 역할에 없다(이 검사를 위해 역할을 넓히지 않는다): SNS 주제·구독 수, 저장 쿼리, 대시보드
+// 학습 기록 테이블 시점 복구(PITR, docs/13): 로컬에서만 읽는다(CI 역할에 DescribeContinuousBackups가 없다)
+if (process.env.CI) console.log("건너뜀  학습 기록 시점 복구(PITR) 확인(CI 역할은 읽지 않음)");
+else {
+  const pitr = aws<{ ContinuousBackupsDescription: { PointInTimeRecoveryDescription?: { PointInTimeRecoveryStatus: string; RecoveryPeriodInDays?: number } } }>("dynamodb", "describe-continuous-backups", "--table-name", apiOut.TableName!).ContinuousBackupsDescription.PointInTimeRecoveryDescription;
+  check(pitr?.PointInTimeRecoveryStatus === "ENABLED" && pitr.RecoveryPeriodInDays === 35, `학습 기록 시점 복구(PITR): ${pitr?.PointInTimeRecoveryStatus ?? "없음"} (보관 ${pitr?.RecoveryPeriodInDays ?? "-"}일, 기대 35)`);
+}
 if (process.env.CI) console.log("건너뜀  SNS 주제·저장 쿼리·대시보드(CI 역할은 읽지 않음)");
 else {
   const topicArn = find(apiRes, "AWS::SNS::Topic")[0]?.PhysicalResourceId;

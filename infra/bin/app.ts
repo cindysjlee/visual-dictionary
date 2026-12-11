@@ -27,6 +27,7 @@ new WebStack(app, "VisualDictionaryWeb", {
   env,
   auth: { region: env.region, userPoolId: auth.userPool.userPoolId, userPoolClientId: auth.client.userPoolClientId, oauthDomain: new URL(LOGIN_ORIGIN).host },
   apiDomain: api.apiDomain,
+  termIds, // 용어 주소 /terms/<id>를 링크 미리보기용 /share/<id>.html로 보낼 목록
   // npm run deploy가 npm run build를 먼저 실행하므로 published 용어만 들어간다
   distPath: fileURLToPath(new URL("../../apps/web/dist", import.meta.url)),
 });

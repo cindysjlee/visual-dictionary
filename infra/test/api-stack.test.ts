@@ -41,6 +41,13 @@ describe("ApiStack", () => {
     });
   });
 
+  it("학습 기록 테이블만 시점 복구(PITR)가 켜져 있다(최근 본 용어는 임시 기록)", () => {
+    const tables = Object.values(t.findResources("AWS::DynamoDB::Table")) as { Properties: { TimeToLiveSpecification?: unknown; PointInTimeRecoverySpecification?: { PointInTimeRecoveryEnabled: boolean; RecoveryPeriodInDays?: number } } }[];
+    const withPitr = tables.filter((x) => x.Properties.PointInTimeRecoverySpecification?.PointInTimeRecoveryEnabled === true);
+    expect(withPitr).toHaveLength(1);
+    expect(withPitr[0]!.Properties.PointInTimeRecoverySpecification!.RecoveryPeriodInDays).toBe(35);
+  });
+
   it("모든 경로에 JWT 인가(Cognito 발급자, 웹 클라이언트 대상)", () => {
     t.hasResourceProperties("AWS::ApiGatewayV2::Authorizer", {
       AuthorizerType: "JWT",

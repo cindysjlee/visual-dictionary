@@ -41,6 +41,8 @@ export class ApiStack extends Stack {
       timeToLiveAttribute: "ttl",
       deletionProtection: true,
       removalPolicy: RemovalPolicy.RETAIN,
+      // 시점 복구(PITR): 잘못된 삭제·덮어쓰기를 최근 35일 안의 한 시점으로 되돌린다(docs/13). 최근 본 용어 테이블은 30일 뒤 사라지는 임시 기록이라 켜지 않는다
+      pointInTimeRecoverySpecification: { pointInTimeRecoveryEnabled: true, recoveryPeriodInDays: 35 },
     });
 
     // 최근 본 용어(7단계): 같은 키 구조, 다시 보면 덮어쓰고 30일 뒤 TTL로 사라진다
