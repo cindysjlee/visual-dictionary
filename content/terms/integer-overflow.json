@@ -2,7 +2,11 @@
   "id": "integer-overflow",
   "name": "정수 오버플로",
   "englishName": "Integer Overflow",
-  "aliases": ["정수 넘침", "Integer Wraparound", "산술 오버플로"],
+  "aliases": [
+    "정수 넘침",
+    "Integer Wraparound",
+    "산술 오버플로"
+  ],
   "category": "runtime",
   "summary": "정수 계산 결과가 자료형이 표현할 수 있는 범위를 넘어 처음 값으로 되돌아가, 작은 값이 되어 버리는 오류로 메모리 크기 계산에 쓰이면 버퍼 오버플로로 이어진다",
   "description": {
@@ -50,7 +54,13 @@
         "zone": "server",
         "gate": true,
         "site": "32비트 크기 계산",
-        "screen": { "title": "메모리 크기 계산", "lines": ["크기 = 수량 × 16", "아직 요청 없음"] },
+        "screen": {
+          "title": "메모리 크기 계산",
+          "lines": [
+            "크기 = 수량 × 16",
+            "아직 요청 없음"
+          ]
+        },
         "mirrorScreen": true
       }
     ],
@@ -63,7 +73,17 @@
         "label": "수량 = 3",
         "caption": "정상 사용자가 항목 3개를 보냅니다. 프로그램은 3 × 16 = 48바이트를 확보하고 항목 3개를 복사합니다. 48은 범위 안이어서 계산과 확보한 크기가 맞습니다.",
         "effects": [
-          { "type": "rewrite", "target": "prog", "screen": { "title": "메모리 크기 계산", "lines": ["수량 3 × 16 = 48바이트", "확보 48바이트 · 정상"] } }
+          {
+            "type": "rewrite",
+            "target": "prog",
+            "screen": {
+              "title": "메모리 크기 계산",
+              "lines": [
+                "수량 3 × 16 = 48바이트",
+                "확보 48바이트 · 정상"
+              ]
+            }
+          }
         ]
       },
       {
@@ -78,10 +98,30 @@
           {
             "type": "inspect",
             "at": "prog",
-            "contents": ["수량: 268,435,457", "항목 크기: 16바이트"],
-            "checks": [{ "name": "곱이 32비트 범위 안인가", "result": "검사 안 함 · 그대로 계산", "status": "skip" }]
+            "contents": [
+              "수량: 268,435,457",
+              "항목 크기: 16바이트"
+            ],
+            "checks": [
+              {
+                "name": "곱이 32비트 범위 안인가",
+                "result": "검사 안 함 · 그대로 계산",
+                "status": "skip"
+              }
+            ]
           },
-          { "type": "rewrite", "target": "prog", "screen": { "title": "메모리 크기 계산", "lines": ["268,435,457 × 16", "= 4,294,967,312", "32비트 최대를 넘음"] } }
+          {
+            "type": "rewrite",
+            "target": "prog",
+            "screen": {
+              "title": "메모리 크기 계산",
+              "lines": [
+                "268,435,457 × 16",
+                "= 4,294,967,312",
+                "32비트 최대를 넘음"
+              ]
+            }
+          }
         ]
       },
       {
@@ -93,7 +133,17 @@
         "caption": "4,294,967,312는 32비트로 표현할 수 없어서 넘친 부분이 버려지고 16이 됩니다. 프로그램은 오류를 알리지 않고 이 값을 크기로 씁니다. 필요한 크기는 40억 바이트가 넘는데 16바이트만 확보합니다.",
         "danger": true,
         "effects": [
-          { "type": "rewrite", "target": "prog", "screen": { "title": "메모리 크기 계산", "lines": ["계산 결과가 16으로 되돌아감", "16바이트만 확보함"] } }
+          {
+            "type": "rewrite",
+            "target": "prog",
+            "screen": {
+              "title": "메모리 크기 계산",
+              "lines": [
+                "계산 결과가 16으로 되돌아감",
+                "16바이트만 확보함"
+              ]
+            }
+          }
         ]
       },
       {
@@ -105,7 +155,18 @@
         "caption": "프로그램은 확보한 크기가 아니라 처음 받은 수량만큼 항목을 복사합니다. 16바이트짜리 버퍼 뒤의 메모리가 수많은 항목으로 덮어 쓰입니다. 정수 계산의 오류가 버퍼 오버플로로 이어졌습니다.",
         "danger": true,
         "effects": [
-          { "type": "rewrite", "target": "prog", "screen": { "title": "메모리 크기 계산", "lines": ["확보한 곳: 16바이트", "복사하는 양: 수량만큼", "버퍼 밖 메모리를 덮어씀"] } }
+          {
+            "type": "rewrite",
+            "target": "prog",
+            "screen": {
+              "title": "메모리 크기 계산",
+              "lines": [
+                "확보한 곳: 16바이트",
+                "복사하는 양: 수량만큼",
+                "버퍼 밖 메모리를 덮어씀"
+              ]
+            }
+          }
         ]
       }
     ]
@@ -126,10 +187,29 @@
             {
               "type": "inspect",
               "at": "prog",
-              "contents": ["수량: 268,435,457", "항목 크기: 16바이트"],
-              "checks": [{ "name": "곱이 32비트 범위 안인가", "result": "넘침 → 요청 거절", "status": "fail" }]
+              "contents": [
+                "수량: 268,435,457",
+                "항목 크기: 16바이트"
+              ],
+              "checks": [
+                {
+                  "name": "곱이 32비트 범위 안인가",
+                  "result": "넘침 → 요청 거절",
+                  "status": "fail"
+                }
+              ]
             },
-            { "type": "rewrite", "target": "prog", "screen": { "title": "메모리 크기 계산", "lines": ["수량이 너무 큼", "계산하지 않고 거절"] } }
+            {
+              "type": "rewrite",
+              "target": "prog",
+              "screen": {
+                "title": "메모리 크기 계산",
+                "lines": [
+                  "수량이 너무 큼",
+                  "계산하지 않고 거절"
+                ]
+              }
+            }
           ]
         }
       ]
@@ -146,8 +226,26 @@
     }
   ],
   "references": [
-    { "title": "CWE-190 · Integer Overflow or Wraparound", "url": "https://cwe.mitre.org/data/definitions/190.html" },
-    { "title": "CERT C · INT30-C. Ensure that unsigned integer operations do not wrap", "url": "https://wiki.sei.cmu.edu/confluence/display/c/INT30-C.+Ensure+that+unsigned+integer+operations+do+not+wrap" }
+    {
+      "title": "CWE-190 · Integer Overflow or Wraparound",
+      "url": "https://cwe.mitre.org/data/definitions/190.html"
+    },
+    {
+      "title": "CERT C · INT30-C. Ensure that unsigned integer operations do not wrap",
+      "url": "https://wiki.sei.cmu.edu/confluence/display/c/INT30-C.+Ensure+that+unsigned+integer+operations+do+not+wrap"
+    }
   ],
-  "related": ["buffer-overflow", "stack-overflow", "use-after-free"]
+  "related": [
+    "buffer-overflow",
+    "stack-overflow",
+    "use-after-free"
+  ],
+  "figures": [
+    {
+      "part": "how",
+      "id": "integer-overflow-wrap",
+      "alt": "위에 268435457 × 16이 있고, 실제 곱 4294967312는 32비트 최댓값 4294967295를 넘어 한 바퀴 돌아 남는 값 16(붉은 상자)이 된다. 그래서 16바이트만 확보하고 많이 복사해 넘친다.",
+      "caption": "곱한 값이 32비트 칸에 안 들어가면 한 바퀴 돌아 작은 값 16이 되어, 16바이트만 확보한 채 많은 양을 복사하게 된다."
+    }
+  ]
 }

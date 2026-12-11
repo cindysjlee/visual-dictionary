@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
+<rect class="k-box" x="25" y="11" width="190" height="30" rx="8"/>
+<text class="k-t" x="120" y="26.5">268435457 × 16</text>
+<path class="k-flow" d="M120 44L120 59"/>
+<polygon class="k-fill" points="120,70 114.5,59 125.5,59"/>
+<text class="k-t" x="120" y="84.5">32비트 최대 4294967295</text>
+<text class="k-t" x="120" y="102.5">실제 곱: 4294967312</text>
+<path class="k-flow" d="M120 112L120 129"/>
+<polygon class="k-fill" points="120,140 114.5,129 125.5,129"/>
+<text class="k-t" x="188" y="128.5">넘쳐서 돈다</text>
+<rect class="k-boxa" x="60" y="143" width="120" height="30" rx="8"/>
+<text class="k-t" x="120" y="158.5">남는 값: 16</text>
+<text class="k-t" x="120" y="190.5">16바이트만 확보하고</text>
+<text class="k-t" x="120" y="208.5">많이 복사해 넘침</text>
+<text class="k-t" x="120" y="226.5">넘치면 작은 값이 된다</text>
+</svg>

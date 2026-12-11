@@ -2,7 +2,12 @@
   "id": "command-injection",
   "name": "명령어 인젝션",
   "englishName": "OS Command Injection",
-  "aliases": ["OS 명령 삽입", "커맨드 인젝션", "셸 인젝션", "Command Injection"],
+  "aliases": [
+    "OS 명령 삽입",
+    "커맨드 인젝션",
+    "셸 인젝션",
+    "Command Injection"
+  ],
   "category": "web-security",
   "summary": "사용자 입력이 서버가 실행하는 운영체제 명령에 그대로 이어 붙을 때, 공격자가 명령을 덧붙여 서버에서 원하는 명령을 실행하게 만드는 공격",
   "description": {
@@ -50,7 +55,12 @@
         "zone": "server",
         "gate": true,
         "site": "ping.example",
-        "screen": { "title": "서버가 만든 명령", "lines": ["아직 요청 없음"] },
+        "screen": {
+          "title": "서버가 만든 명령",
+          "lines": [
+            "아직 요청 없음"
+          ]
+        },
         "mirrorScreen": true
       },
       {
@@ -60,7 +70,12 @@
         "kind": "server",
         "look": "database",
         "zone": "internal",
-        "screen": { "title": "셸", "lines": ["명령을 기다리는 중"] },
+        "screen": {
+          "title": "셸",
+          "lines": [
+            "명령을 기다리는 중"
+          ]
+        },
         "mirrorScreen": true
       }
     ],
@@ -73,7 +88,16 @@
         "label": "host = 8.8.8.8",
         "caption": "정상 사용자가 확인하고 싶은 주소를 보냅니다. 서버는 입력을 ping 명령 뒤에 이어 붙여 한 줄로 만들고, 이 한 줄은 주소 하나에 대한 ping 한 개일 뿐입니다.",
         "effects": [
-          { "type": "rewrite", "target": "web", "screen": { "title": "서버가 만든 명령", "lines": ["ping -c 1 8.8.8.8"] } }
+          {
+            "type": "rewrite",
+            "target": "web",
+            "screen": {
+              "title": "서버가 만든 명령",
+              "lines": [
+                "ping -c 1 8.8.8.8"
+              ]
+            }
+          }
         ]
       },
       {
@@ -88,10 +112,28 @@
           {
             "type": "inspect",
             "at": "web",
-            "contents": ["입력: 8.8.8.8; ls"],
-            "checks": [{ "name": "입력이 주소 형식인가", "result": "검사 안 함 · 그대로 사용", "status": "skip" }]
+            "contents": [
+              "입력: 8.8.8.8; ls"
+            ],
+            "checks": [
+              {
+                "name": "입력이 주소 형식인가",
+                "result": "검사 안 함 · 그대로 사용",
+                "status": "skip"
+              }
+            ]
           },
-          { "type": "rewrite", "target": "web", "screen": { "title": "서버가 만든 명령", "lines": ["ping -c 1 8.8.8.8; ls", "입력이 명령에 그대로 붙음"] } }
+          {
+            "type": "rewrite",
+            "target": "web",
+            "screen": {
+              "title": "서버가 만든 명령",
+              "lines": [
+                "ping -c 1 8.8.8.8; ls",
+                "입력이 명령에 그대로 붙음"
+              ]
+            }
+          }
         ]
       },
       {
@@ -103,7 +145,17 @@
         "caption": "서버가 만든 한 줄을 셸에 넘깁니다. 셸은 세미콜론을 명령의 구분자로 읽고, 앞의 ping과 뒤의 ls를 차례로 실행합니다. 공격자가 붙인 명령이 서버의 권한으로 실행되었습니다.",
         "danger": true,
         "effects": [
-          { "type": "rewrite", "target": "shell", "screen": { "title": "셸", "lines": ["ping 실행", "ls 실행 (공격자의 명령)"] } }
+          {
+            "type": "rewrite",
+            "target": "shell",
+            "screen": {
+              "title": "셸",
+              "lines": [
+                "ping 실행",
+                "ls 실행 (공격자의 명령)"
+              ]
+            }
+          }
         ]
       },
       {
@@ -142,10 +194,28 @@
             {
               "type": "inspect",
               "at": "web",
-              "contents": ["입력: 8.8.8.8; ls"],
-              "checks": [{ "name": "입력이 주소 형식인가", "result": "세미콜론 포함 → 거절", "status": "fail" }]
+              "contents": [
+                "입력: 8.8.8.8; ls"
+              ],
+              "checks": [
+                {
+                  "name": "입력이 주소 형식인가",
+                  "result": "세미콜론 포함 → 거절",
+                  "status": "fail"
+                }
+              ]
             },
-            { "type": "rewrite", "target": "web", "screen": { "title": "서버가 만든 명령", "lines": ["입력 거절", "명령을 만들지 않음"] } }
+            {
+              "type": "rewrite",
+              "target": "web",
+              "screen": {
+                "title": "서버가 만든 명령",
+                "lines": [
+                  "입력 거절",
+                  "명령을 만들지 않음"
+                ]
+              }
+            }
           ]
         }
       ]
@@ -162,7 +232,18 @@
         {
           "step": 3,
           "effects": [
-            { "type": "rewrite", "target": "shell", "screen": { "title": "프로그램 실행", "lines": ["ping에 인자 1개 전달", "인자: 8.8.8.8; ls", "잘못된 주소라는 오류만 남"] } }
+            {
+              "type": "rewrite",
+              "target": "shell",
+              "screen": {
+                "title": "프로그램 실행",
+                "lines": [
+                  "ping에 인자 1개 전달",
+                  "인자: 8.8.8.8; ls",
+                  "잘못된 주소라는 오류만 남"
+                ]
+              }
+            }
           ]
         }
       ]
@@ -174,9 +255,30 @@
     }
   ],
   "references": [
-    { "title": "OWASP · Command Injection", "url": "https://owasp.org/www-community/attacks/Command_Injection" },
-    { "title": "OWASP · OS Command Injection Defense Cheat Sheet", "url": "https://cheatsheetseries.owasp.org/cheatsheets/OS_Command_Injection_Defense_Cheat_Sheet.html" },
-    { "title": "CWE-78 · OS Command Injection", "url": "https://cwe.mitre.org/data/definitions/78.html" }
+    {
+      "title": "OWASP · Command Injection",
+      "url": "https://owasp.org/www-community/attacks/Command_Injection"
+    },
+    {
+      "title": "OWASP · OS Command Injection Defense Cheat Sheet",
+      "url": "https://cheatsheetseries.owasp.org/cheatsheets/OS_Command_Injection_Defense_Cheat_Sheet.html"
+    },
+    {
+      "title": "CWE-78 · OS Command Injection",
+      "url": "https://cwe.mitre.org/data/definitions/78.html"
+    }
   ],
-  "related": ["sql-injection", "path-traversal", "ssrf"]
+  "related": [
+    "sql-injection",
+    "path-traversal",
+    "ssrf"
+  ],
+  "figures": [
+    {
+      "part": "how",
+      "id": "command-injection-split",
+      "alt": "위에 입력 8.8.8.8; ls(붉은 상자)가 있고, 셸이 세미콜론에서 나눠 의도한 명령 ping 8.8.8.8과 덧붙은 명령 ls(붉은 상자)가 된다. 둘 다 서버 권한으로 실행된다고 적혀 있다.",
+      "caption": "입력에 세미콜론과 다른 명령이 붙으면 셸이 거기서 나눠, 의도한 명령과 덧붙은 명령을 모두 서버 권한으로 실행한다."
+    }
+  ]
 }

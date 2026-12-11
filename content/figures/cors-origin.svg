@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
+<rect class="k-boxa" x="10" y="21" width="92" height="30" rx="8"/>
+<text class="k-t" x="56" y="36.5">evil.example</text>
+<text class="k-t" x="56" y="60.5">스크립트</text>
+<rect class="k-box" x="138" y="21" width="92" height="30" rx="8"/>
+<text class="k-t" x="184" y="36.5">bank.example</text>
+<text class="k-t" x="184" y="60.5">은행 API</text>
+<path class="k-flow" d="M104 30L125 30"/>
+<polygon class="k-fill" points="136,30 125,35.5 125,24.5"/>
+<circle class="k-box" cx="120" cy="14" r="11"/>
+<text x="120" y="14.5">1</text>
+<text class="k-t" x="120" y="100.5">요청은 그대로 도착</text>
+<path class="k-flow" d="M184 74L184 117"/>
+<polygon class="k-fill" points="184,128 178.5,117 189.5,117"/>
+<circle class="k-box" cx="210" cy="100" r="11"/>
+<text x="210" y="100.5">2</text>
+<rect class="k-boxa" x="14" y="134" width="212" height="36" rx="8"/>
+<text class="k-t" x="120" y="152.5">허용 헤더: evil 출처</text>
+<path class="k-acc" d="M56 174L56 85"/>
+<polygon class="k-accf" points="56,74 61.5,85 50.5,85"/>
+<circle class="k-box" cx="34" cy="108" r="11"/>
+<text x="34" y="108.5">3</text>
+<text class="k-t" x="120" y="190.5">허용 헤더가 있어 읽힘</text>
+<text class="k-t" x="120" y="226.5">허용을 잘못 열면 읽힌다</text>
+</svg>

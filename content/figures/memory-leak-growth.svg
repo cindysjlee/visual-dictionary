@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
+<path class="k-ink" d="M30 190H222M30 190V24"/>
+<rect class="k-box" x="40" y="160" width="22" height="30" rx="3"/>
+<rect class="k-box" x="72" y="140" width="22" height="50" rx="3"/>
+<rect class="k-box" x="104" y="118" width="22" height="72" rx="3"/>
+<rect class="k-box" x="136" y="92" width="22" height="98" rx="3"/>
+<rect class="k-boxa" x="168" y="62" width="22" height="128" rx="3"/>
+<path class="k-soft" d="M30 40H222"/>
+<text class="k-t" x="180" y="32.5">메모리 한도</text>
+<text class="k-t" x="120" y="206.5">시간이 갈수록 요청이 쌓임</text>
+<text class="k-t" x="94" y="76.5">해제 안 한 양</text>
+<text class="k-t" x="120" y="226.5">돌려주지 않아 계속 쌓인다</text>
+</svg>

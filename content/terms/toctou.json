@@ -2,7 +2,11 @@
   "id": "toctou",
   "name": "TOCTOU 경쟁 상태",
   "englishName": "Time-of-check to Time-of-use",
-  "aliases": ["TOCTOU", "검사 시점과 사용 시점 사이의 경쟁", "time-of-check time-of-use"],
+  "aliases": [
+    "TOCTOU",
+    "검사 시점과 사용 시점 사이의 경쟁",
+    "time-of-check time-of-use"
+  ],
   "category": "os",
   "summary": "대상을 검사한 시점과 실제로 쓰는 시점 사이의 틈에 공격자가 대상을 바꿔치기해, 검사를 통과한 것과 다른 것을 쓰게 만드는 경쟁 상태 취약점",
   "description": {
@@ -34,7 +38,13 @@
         "kind": "server",
         "look": "laptop",
         "zone": "client",
-        "screen": { "title": "프로그램", "lines": ["요청한 파일을 읽어 줌", "/tmp/report"] },
+        "screen": {
+          "title": "프로그램",
+          "lines": [
+            "요청한 파일을 읽어 줌",
+            "/tmp/report"
+          ]
+        },
         "mirrorScreen": true
       },
       {
@@ -52,7 +62,13 @@
         "look": "database",
         "zone": "server",
         "gate": true,
-        "screen": { "title": "/tmp/report", "lines": ["공격자 본인의 파일", "읽기 가능"] },
+        "screen": {
+          "title": "/tmp/report",
+          "lines": [
+            "공격자 본인의 파일",
+            "읽기 가능"
+          ]
+        },
         "mirrorScreen": true
       }
     ],
@@ -68,8 +84,17 @@
           {
             "type": "inspect",
             "at": "fs",
-            "contents": ["파일 이름: /tmp/report", "주인: 요청한 사용자"],
-            "checks": [{ "name": "사용자가 읽을 수 있는 파일인가", "result": "읽을 수 있음 · 통과", "status": "ok" }]
+            "contents": [
+              "파일 이름: /tmp/report",
+              "주인: 요청한 사용자"
+            ],
+            "checks": [
+              {
+                "name": "사용자가 읽을 수 있는 파일인가",
+                "result": "읽을 수 있음 · 통과",
+                "status": "ok"
+              }
+            ]
           }
         ]
       },
@@ -82,7 +107,17 @@
         "caption": "프로그램이 검사를 마치고 파일을 열기 직전의 짧은 틈에, 공격자가 /tmp/report라는 이름을 사용자가 읽을 수 없는 비공개 파일에 연결해 바꿔치기합니다. 이름은 그대로인데 가리키는 파일이 달라졌습니다.",
         "danger": true,
         "effects": [
-          { "type": "rewrite", "target": "fs", "screen": { "title": "/tmp/report", "lines": ["이름이 바뀌어 연결됨", "비공개 파일을 가리킴"] } }
+          {
+            "type": "rewrite",
+            "target": "fs",
+            "screen": {
+              "title": "/tmp/report",
+              "lines": [
+                "이름이 바뀌어 연결됨",
+                "비공개 파일을 가리킴"
+              ]
+            }
+          }
         ]
       },
       {
@@ -94,7 +129,17 @@
         "caption": "프로그램은 방금 검사를 통과한 이름이라 믿고 같은 이름으로 파일을 엽니다. 이름이 가리키는 파일이 바뀌었다는 사실은 알지 못하고, 높은 권한으로 비공개 파일을 엽니다.",
         "danger": true,
         "effects": [
-          { "type": "rewrite", "target": "app", "screen": { "title": "프로그램", "lines": ["비공개 파일을 열었음", "검사는 이미 끝났다고 믿음"] } }
+          {
+            "type": "rewrite",
+            "target": "app",
+            "screen": {
+              "title": "프로그램",
+              "lines": [
+                "비공개 파일을 열었음",
+                "검사는 이미 끝났다고 믿음"
+              ]
+            }
+          }
         ]
       },
       {
@@ -124,10 +169,29 @@
             {
               "type": "inspect",
               "at": "fs",
-              "contents": ["열린 핸들이 가리키는 파일", "주인: 다른 사용자(비공개)"],
-              "checks": [{ "name": "열린 파일이 사용자의 것인가", "result": "아님 → 거절", "status": "fail" }]
+              "contents": [
+                "열린 핸들이 가리키는 파일",
+                "주인: 다른 사용자(비공개)"
+              ],
+              "checks": [
+                {
+                  "name": "열린 파일이 사용자의 것인가",
+                  "result": "아님 → 거절",
+                  "status": "fail"
+                }
+              ]
             },
-            { "type": "rewrite", "target": "app", "screen": { "title": "프로그램", "lines": ["열린 파일이 사용자 것이 아님", "읽지 않고 오류 처리"] } }
+            {
+              "type": "rewrite",
+              "target": "app",
+              "screen": {
+                "title": "프로그램",
+                "lines": [
+                  "열린 파일이 사용자 것이 아님",
+                  "읽지 않고 오류 처리"
+                ]
+              }
+            }
           ]
         }
       ]
@@ -144,8 +208,26 @@
     }
   ],
   "references": [
-    { "title": "CWE-367 · Time-of-check Time-of-use (TOCTOU) Race Condition", "url": "https://cwe.mitre.org/data/definitions/367.html" },
-    { "title": "Linux man-pages · access(2) (검사와 열기 사이의 틈 경고)", "url": "https://man7.org/linux/man-pages/man2/access.2.html" }
+    {
+      "title": "CWE-367 · Time-of-check Time-of-use (TOCTOU) Race Condition",
+      "url": "https://cwe.mitre.org/data/definitions/367.html"
+    },
+    {
+      "title": "Linux man-pages · access(2) (검사와 열기 사이의 틈 경고)",
+      "url": "https://man7.org/linux/man-pages/man2/access.2.html"
+    }
   ],
-  "related": ["race-condition", "path-traversal", "mutex-semaphore"]
+  "related": [
+    "race-condition",
+    "path-traversal",
+    "mutex-semaphore"
+  ],
+  "figures": [
+    {
+      "part": "how",
+      "id": "toctou-gap",
+      "alt": "위에서 아래로 세 단계가 있다. 검사: 내 파일인가(1), 붉은 칸의 틈에서 공격자가 링크를 내 파일에서 남의 파일로 바꾼다, 사용: 남의 파일을 연다(2).",
+      "caption": "검사(1)와 사용(2) 사이의 틈에 공격자가 대상을 바꾸면, 검사한 파일과 실제로 쓰는 파일이 달라진다."
+    }
+  ]
 }

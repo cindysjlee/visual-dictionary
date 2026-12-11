@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
+<rect class="k-box" x="25" y="11" width="190" height="30" rx="8"/>
+<text class="k-t" x="120" y="26.5">검사: 내 파일인가?</text>
+<circle class="k-box" cx="24" cy="26" r="11"/>
+<text x="24" y="26.5">1</text>
+<path class="k-flow" d="M120 44L120 63"/>
+<polygon class="k-fill" points="120,74 114.5,63 125.5,63"/>
+<rect class="k-boxa" x="14" y="78" width="212" height="52" rx="8"/>
+<text class="k-t" x="120" y="94.5">틈: 공격자가 링크를 바꿈</text>
+<text class="k-t" x="120" y="114.5">내 파일 → 남의 파일</text>
+<path class="k-flow" d="M120 134L120 153"/>
+<polygon class="k-fill" points="120,164 114.5,153 125.5,153"/>
+<rect class="k-boxa" x="25" y="167" width="190" height="30" rx="8"/>
+<text class="k-t" x="120" y="182.5">사용: 남의 파일을 엶</text>
+<circle class="k-box" cx="24" cy="182" r="11"/>
+<text x="24" y="182.5">2</text>
+<text class="k-t" x="120" y="226.5">검사한 것과 쓰는 것이 다르다</text>
+</svg>

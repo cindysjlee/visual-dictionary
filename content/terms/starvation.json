@@ -2,7 +2,12 @@
   "id": "starvation",
   "name": "기아 상태",
   "englishName": "Starvation",
-  "aliases": ["기아", "기근", "Starvation", "무한 대기"],
+  "aliases": [
+    "기아",
+    "기근",
+    "Starvation",
+    "무한 대기"
+  ],
   "category": "os",
   "summary": "어떤 작업이 필요한 자원을 계속 받지 못한 채, 다른 작업들에게 순서가 밀려 끝없이 기다리는 상태",
   "description": {
@@ -27,10 +32,31 @@
   "scenario": {
     "playerType": "lock",
     "actors": [
-      { "id": "a", "name": "A (짧은 작업)", "role": "process", "kind": "thread" },
-      { "id": "b", "name": "B (짧은 작업)", "role": "process", "kind": "thread" },
-      { "id": "c", "name": "C (긴 작업)", "role": "process", "kind": "thread" },
-      { "id": "printer", "name": "프린터", "role": "resource", "kind": "resource", "look": "printer" }
+      {
+        "id": "a",
+        "name": "A (짧은 작업)",
+        "role": "process",
+        "kind": "thread"
+      },
+      {
+        "id": "b",
+        "name": "B (짧은 작업)",
+        "role": "process",
+        "kind": "thread"
+      },
+      {
+        "id": "c",
+        "name": "C (긴 작업)",
+        "role": "process",
+        "kind": "thread"
+      },
+      {
+        "id": "printer",
+        "name": "프린터",
+        "role": "resource",
+        "kind": "resource",
+        "look": "printer"
+      }
     ],
     "steps": [
       {
@@ -90,7 +116,13 @@
         "label": "A가 다시 사용",
         "caption": "그 사이 A가 새 짧은 작업으로 다시 요청하고, 규칙은 이번에도 짧은 작업을 고릅니다. 짧은 작업이 계속 들어오는 한 C의 차례는 오지 않습니다. 프린터는 계속 일하는데 C만 끝없이 기다립니다.",
         "danger": true,
-        "effects": [{ "type": "stamp", "label": "기아 상태", "tone": "attack" }]
+        "effects": [
+          {
+            "type": "stamp",
+            "label": "기아 상태",
+            "tone": "attack"
+          }
+        ]
       }
     ]
   },
@@ -134,9 +166,31 @@
     }
   ],
   "references": [
-    { "title": "OSTEP · Scheduling: The Multi-Level Feedback Queue (굶는 긴 작업과 우선순위 부스트)", "url": "https://pages.cs.wisc.edu/~remzi/OSTEP/cpu-sched-mlfq.pdf" },
-    { "title": "OSTEP · Locks (티켓 락과 공정성)", "url": "https://pages.cs.wisc.edu/~remzi/OSTEP/threads-locks.pdf" },
-    { "title": "Wikipedia · Starvation (computer science)", "url": "https://en.wikipedia.org/wiki/Starvation_(computer_science)" }
+    {
+      "title": "OSTEP · Scheduling: The Multi-Level Feedback Queue (굶는 긴 작업과 우선순위 부스트)",
+      "url": "https://pages.cs.wisc.edu/~remzi/OSTEP/cpu-sched-mlfq.pdf"
+    },
+    {
+      "title": "OSTEP · Locks (티켓 락과 공정성)",
+      "url": "https://pages.cs.wisc.edu/~remzi/OSTEP/threads-locks.pdf"
+    },
+    {
+      "title": "Wikipedia · Starvation (computer science)",
+      "url": "https://en.wikipedia.org/wiki/Starvation_(computer_science)"
+    }
   ],
-  "related": ["deadlock", "priority-inversion", "context-switch", "mutex-semaphore"]
+  "related": [
+    "deadlock",
+    "priority-inversion",
+    "context-switch",
+    "mutex-semaphore"
+  ],
+  "figures": [
+    {
+      "part": "how",
+      "id": "starvation-queue",
+      "alt": "위에 자원 하나(프린터)를 A가 쓰고 있다. 아래 대기줄에 짧은 작업 B와 D, 긴 작업 C(붉은 상자)가 서 있고, 짧은 것이 계속 앞지르므로 C는 영영 못 받는다고 적혀 있다.",
+      "caption": "짧은 작업이 계속 먼저 자원을 받아 가서, 줄에 선 긴 작업 C는 차례를 받지 못한다."
+    }
+  ]
 }

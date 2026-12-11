@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
+<text class="k-t" x="120" y="14.5">자원 하나 (프린터)</text>
+<rect class="k-box" x="80" y="28" width="80" height="28" rx="8"/>
+<text class="k-t" x="120" y="42.5">A 실행</text>
+<text class="k-t" x="120" y="66.5">끝나면 또 짧은 작업</text>
+<rect class="k-soft" x="14" y="82" width="212" height="76" rx="8"/>
+<text class="k-t" x="120" y="94.5">대기줄</text>
+<rect class="k-box" x="20" y="113" width="60" height="30" rx="8"/>
+<text class="k-t" x="50" y="128.5">B 짧음</text>
+<rect class="k-box" x="88" y="113" width="60" height="30" rx="8"/>
+<text class="k-t" x="118" y="128.5">D 짧음</text>
+<rect class="k-boxa" x="153" y="113" width="70" height="30" rx="8"/>
+<text class="k-t" x="188" y="128.5">C 긴 작업</text>
+<text class="k-t" x="120" y="176.5">짧은 것이 계속 앞지름</text>
+<text class="k-t" x="120" y="194.5">C는 영영 못 받음</text>
+<text class="k-t" x="120" y="226.5">한 작업만 계속 밀린다</text>
+</svg>

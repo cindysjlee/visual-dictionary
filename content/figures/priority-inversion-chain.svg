@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
+<rect class="k-boxa" x="14" y="15" width="96" height="30" rx="8"/>
+<text class="k-t" x="62" y="30.5">H (높음)</text>
+<text class="k-t" x="62" y="54.5">락을 기다림</text>
+<path class="k-flow" d="M62 62L62 81"/>
+<polygon class="k-fill" points="62,92 56.5,81 67.5,81"/>
+<rect class="k-box" x="14" y="97" width="96" height="30" rx="8"/>
+<text class="k-t" x="62" y="112.5">L (낮음)</text>
+<text class="k-t" x="62" y="136.5">락을 쥐고 있음</text>
+<rect class="k-box" x="130" y="97" width="96" height="30" rx="8"/>
+<text class="k-t" x="178" y="112.5">M (중간)</text>
+<text class="k-t" x="178" y="136.5">CPU를 차지함</text>
+<path class="k-acc" d="M150 112L125 112"/>
+<polygon class="k-accf" points="114,112 125,106.5 125,117.5"/>
+<text class="k-t" x="150" y="84.5">L을 밀어냄</text>
+<rect class="k-soft" x="14" y="156" width="212" height="38" rx="8"/>
+<text class="k-t" x="120" y="169.5">L이 못 달려 락을 못 풂</text>
+<text class="k-t" x="120" y="185.5">그래서 H가 M보다 늦어짐</text>
+<text class="k-t" x="120" y="226.5">낮은 쪽이 높은 쪽을 막는다</text>
+</svg>

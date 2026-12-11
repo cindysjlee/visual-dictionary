@@ -2,7 +2,10 @@
   "id": "priority-inversion",
   "name": "우선순위 역전",
   "englishName": "Priority Inversion",
-  "aliases": ["우선순위 뒤바뀜", "priority inversion"],
+  "aliases": [
+    "우선순위 뒤바뀜",
+    "priority inversion"
+  ],
   "category": "os",
   "summary": "우선순위가 높은 작업이 낮은 작업이 쥔 락을 기다리는 사이, 락이 필요 없는 중간 우선순위 작업이 끼어들어 높은 작업이 오래 막히는 현상",
   "description": {
@@ -27,11 +30,38 @@
   "scenario": {
     "playerType": "lock",
     "actors": [
-      { "id": "low", "name": "L (낮음)", "role": "process", "kind": "thread" },
-      { "id": "mid", "name": "M (중간)", "role": "process", "kind": "thread" },
-      { "id": "high", "name": "H (높음)", "role": "process", "kind": "thread" },
-      { "id": "lock", "name": "공유 락", "role": "resource", "kind": "resource", "look": "scanner" },
-      { "id": "cpu", "name": "CPU", "role": "resource", "kind": "resource", "look": "memory" }
+      {
+        "id": "low",
+        "name": "L (낮음)",
+        "role": "process",
+        "kind": "thread"
+      },
+      {
+        "id": "mid",
+        "name": "M (중간)",
+        "role": "process",
+        "kind": "thread"
+      },
+      {
+        "id": "high",
+        "name": "H (높음)",
+        "role": "process",
+        "kind": "thread"
+      },
+      {
+        "id": "lock",
+        "name": "공유 락",
+        "role": "resource",
+        "kind": "resource",
+        "look": "scanner"
+      },
+      {
+        "id": "cpu",
+        "name": "CPU",
+        "role": "resource",
+        "kind": "resource",
+        "look": "memory"
+      }
     ],
     "steps": [
       {
@@ -101,7 +131,13 @@
         "label": "L이 CPU 대기",
         "caption": "L은 락을 놓으려면 CPU를 받아 남은 작업을 해야 하는데, M이 CPU를 쓰고 있어 받지 못합니다. L이 락을 놓지 못하니 H도 계속 기다립니다. 가장 높은 H가 중간 우선순위 M에게 밀려 멈춘 것이고, M이 CPU를 언제 내놓을지 알 수 없어서 기다림이 끝없이 길어질 수 있습니다.",
         "danger": true,
-        "effects": [{ "type": "stamp", "label": "우선순위 역전", "tone": "attack" }]
+        "effects": [
+          {
+            "type": "stamp",
+            "label": "우선순위 역전",
+            "tone": "attack"
+          }
+        ]
       }
     ]
   },
@@ -158,9 +194,31 @@
     }
   ],
   "references": [
-    { "title": "Wikipedia · Priority inversion", "url": "https://en.wikipedia.org/wiki/Priority_inversion" },
-    { "title": "Linux 커널 문서 · RT-mutex 설계(우선순위 상속)", "url": "https://docs.kernel.org/locking/rt-mutex-design.html" },
-    { "title": "Glenn Reeves · What really happened on Mars? (Mars Pathfinder, JPL)", "url": "https://www.cs.unc.edu/~anderson/teach/comp790/papers/mars_pathfinder_long_version.html" }
+    {
+      "title": "Wikipedia · Priority inversion",
+      "url": "https://en.wikipedia.org/wiki/Priority_inversion"
+    },
+    {
+      "title": "Linux 커널 문서 · RT-mutex 설계(우선순위 상속)",
+      "url": "https://docs.kernel.org/locking/rt-mutex-design.html"
+    },
+    {
+      "title": "Glenn Reeves · What really happened on Mars? (Mars Pathfinder, JPL)",
+      "url": "https://www.cs.unc.edu/~anderson/teach/comp790/papers/mars_pathfinder_long_version.html"
+    }
   ],
-  "related": ["deadlock", "race-condition", "mutex-semaphore", "context-switch"]
+  "related": [
+    "deadlock",
+    "race-condition",
+    "mutex-semaphore",
+    "context-switch"
+  ],
+  "figures": [
+    {
+      "part": "how",
+      "id": "priority-inversion-chain",
+      "alt": "위쪽에 H(높음)가 락을 기다리고, 아래에 락을 쥔 L(낮음)과 CPU를 차지한 M(중간)이 있다. 붉은 화살표로 M이 L을 밀어내고, 아래 칸에 L이 못 달려 락을 못 풀어 H가 M보다 늦어진다고 적혀 있다.",
+      "caption": "H는 L이 쥔 락을 기다리는데, M이 CPU를 차지해 L이 달리지 못한다. 그래서 L이 락을 풀지 못하고, 높은 H가 중간 M보다 늦어진다."
+    }
+  ]
 }

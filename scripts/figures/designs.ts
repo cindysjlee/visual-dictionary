@@ -482,6 +482,167 @@ const processThreadSpace = (): string[] => [
   headline("스레드는 공유, 프로세스는 분리"),
 ];
 
+/** 우선순위 역전: 낮은 L이 락을 쥔 채 밀려나고, 락을 기다리는 높은 H는 중간 M보다 늦어진다 */
+const priorityInversionChain = (): string[] => [
+  ...cell(62, 30, "H (높음)", "acc", 96, 30),
+  text(62, 54, "락을 기다림"),
+  ...arrow(62, 62, 62, 92),
+  ...cell(62, 112, "L (낮음)", "ink", 96, 30),
+  text(62, 136, "락을 쥐고 있음"),
+  ...cell(178, 112, "M (중간)", "ink", 96, 30),
+  text(178, 136, "CPU를 차지함"),
+  ...arrow(150, 112, 114, 112, "acc"),
+  text(150, 84, "L을 밀어냄"),
+  rect(14, 156, 212, 38, 8, "k-soft"),
+  text(120, 169, "L이 못 달려 락을 못 풂"),
+  text(120, 185, "그래서 H가 M보다 늦어짐"),
+  headline("낮은 쪽이 높은 쪽을 막는다"),
+];
+
+/** 시스템 콜: 사용자 모드의 프로그램은 장치에 직접 못 닿고, 커널에 맡겨 요청한다 */
+const systemCallModes = (): string[] => [
+  rect(10, 6, 220, 62, 10, "k-soft"),
+  text(120, 18, "사용자 모드"),
+  ...cell(120, 46, "일반 프로그램", "ink", 112, 28),
+  rect(10, 90, 220, 112, 10, "k-soft"),
+  text(190, 102, "커널 모드"),
+  ...cell(62, 138, "커널", "ink", 70, 28),
+  ...cell(178, 168, "디스크", "ink", 70, 28),
+  ...arrow(100, 62, 84, 124),
+  ...tag(76, 92, 1),
+  text(150, 78, "시스템 콜"),
+  ...arrow(88, 150, 146, 164),
+  ...tag(124, 140, 2),
+  headline("장치는 커널만 만진다"),
+];
+
+/** TOCTOU: 검사와 사용 사이의 틈에 공격자가 대상을 바꿔 치운다 */
+const toctouGap = (): string[] => [
+  ...cell(120, 26, "검사: 내 파일인가?", "ink", 190, 30),
+  ...tag(24, 26, 1),
+  ...arrow(120, 44, 120, 74),
+  rect(14, 78, 212, 52, 8, "k-boxa"),
+  text(120, 94, "틈: 공격자가 링크를 바꿈"),
+  text(120, 114, "내 파일 → 남의 파일"),
+  ...arrow(120, 134, 120, 164),
+  ...cell(120, 182, "사용: 남의 파일을 엶", "acc", 190, 30),
+  ...tag(24, 182, 2),
+  headline("검사한 것과 쓰는 것이 다르다"),
+];
+
+/** 기아 상태: 짧은 작업이 계속 먼저 들어가 긴 작업 C는 차례가 오지 않는다 */
+const starvationQueue = (): string[] => [
+  text(120, 14, "자원 하나 (프린터)"),
+  ...cell(120, 42, "A 실행", "ink", 80, 28),
+  text(120, 66, "끝나면 또 짧은 작업"),
+  rect(14, 82, 212, 76, 8, "k-soft"),
+  text(120, 94, "대기줄"),
+  ...cell(50, 128, "B 짧음", "ink", 60, 30),
+  ...cell(118, 128, "D 짧음", "ink", 60, 30),
+  ...cell(188, 128, "C 긴 작업", "acc", 70, 30),
+  text(120, 176, "짧은 것이 계속 앞지름"),
+  text(120, 194, "C는 영영 못 받음"),
+  headline("한 작업만 계속 밀린다"),
+];
+
+/** 정수 오버플로: 곱이 32비트 칸에 안 들어가면 한 바퀴 돌아 작은 값이 되고, 작은 공간만 얻는다 */
+const integerOverflowWrap = (): string[] => [
+  ...cell(120, 26, "268435457 × 16", "ink", 190, 30),
+  ...arrow(120, 44, 120, 70),
+  text(120, 84, "32비트 최대 4294967295"),
+  text(120, 102, "실제 곱: 4294967312"),
+  ...arrow(120, 112, 120, 140),
+  text(188, 128, "넘쳐서 돈다"),
+  ...cell(120, 158, "남는 값: 16", "acc", 120, 30),
+  text(120, 190, "16바이트만 확보하고"),
+  text(120, 208, "많이 복사해 넘침"),
+  headline("넘치면 작은 값이 된다"),
+];
+
+/** 이중 해제: 같은 블록이 가용 목록에 두 번 올라가 서로 다른 두 요청에 내어진다 */
+const doubleFreeList = (): string[] => [
+  ...cell(56, 24, "free(p)", "ink", 80, 28),
+  ...arrow(98, 24, 128, 24),
+  ...cell(186, 24, "목록: 블록", "ink", 92, 28),
+  ...tag(20, 50, 1),
+  ...cell(56, 82, "free(p) 또 호출", "acc", 100, 28),
+  ...arrow(110, 82, 128, 82, "acc"),
+  ...cell(186, 82, "목록: 블록 2번", "acc", 92, 28),
+  ...tag(20, 108, 2),
+  rect(14, 122, 212, 70, 8, "k-soft"),
+  ...cell(60, 148, "요청 A", "ink", 64, 26),
+  ...cell(180, 148, "요청 B", "ink", 64, 26),
+  ...arrow(60, 162, 96, 176, "acc"),
+  ...arrow(180, 162, 144, 176, "acc"),
+  ...cell(120, 180, "같은 블록", "acc", 80, 22),
+  headline("한 블록을 둘이 쓰게 된다"),
+];
+
+/** 메모리 누수: 요청마다 조금씩 돌려주지 않아 쓰는 양이 한도에 닿는다 */
+const memoryLeakGrowth = (): string[] => [
+  path("M30 190H222M30 190V24", "k-ink"),
+  rect(40, 160, 22, 30, 3, "k-box"),
+  rect(72, 140, 22, 50, 3, "k-box"),
+  rect(104, 118, 22, 72, 3, "k-box"),
+  rect(136, 92, 22, 98, 3, "k-box"),
+  rect(168, 62, 22, 128, 3, "k-boxa"),
+  path("M30 40H222", "k-soft"),
+  text(180, 32, "메모리 한도"),
+  text(120, 206, "시간이 갈수록 요청이 쌓임"),
+  text(94, 76, "해제 안 한 양"),
+  headline("돌려주지 않아 계속 쌓인다"),
+];
+
+/** 명령어 인젝션: 입력의 세미콜론에서 셸이 명령을 둘로 나눠 둘 다 실행한다 */
+const commandInjectionSplit = (): string[] => [
+  ...cell(120, 26, "입력: 8.8.8.8; ls", "acc", 170, 30),
+  ...arrow(120, 44, 120, 74),
+  text(120, 90, "셸이 ; 에서 나눔"),
+  ...cell(62, 130, "ping 8.8.8.8", "ink", 100, 30),
+  ...cell(178, 130, "ls", "acc", 84, 30),
+  ...arrow(100, 100, 74, 114),
+  ...arrow(140, 100, 168, 114, "acc"),
+  text(62, 156, "의도한 명령"),
+  text(178, 156, "덧붙은 명령"),
+  rect(14, 172, 212, 28, 8, "k-soft"),
+  text(120, 186, "둘 다 서버 권한으로 실행"),
+  headline("입력이 명령이 된다"),
+];
+
+/** CORS: 요청은 도착하지만, 서버가 출처를 허용해야 스크립트가 응답을 읽는다 */
+const corsOrigin = (): string[] => [
+  ...cell(56, 36, "evil.example", "acc", 92, 30),
+  text(56, 60, "스크립트"),
+  ...cell(184, 36, "bank.example", "ink", 92, 30),
+  text(184, 60, "은행 API"),
+  ...arrow(104, 30, 136, 30),
+  ...tag(120, 14, 1),
+  text(120, 100, "요청은 그대로 도착"),
+  ...arrow(184, 74, 184, 128),
+  ...tag(210, 100, 2),
+  rect(14, 134, 212, 36, 8, "k-boxa"),
+  text(120, 152, "허용 헤더: evil 출처"),
+  ...arrow(56, 174, 56, 74, "acc"),
+  ...tag(34, 108, 3),
+  text(120, 190, "허용 헤더가 있어 읽힘"),
+  headline("허용을 잘못 열면 읽힌다"),
+];
+
+/** 슬로로리스: 느린 연결이 동시 연결 칸을 모두 차지해 정상 사용자가 거절된다 */
+const slowlorisSlots = (): string[] => [
+  text(120, 14, "웹 서버: 동시 연결 칸"),
+  ...[0, 1, 2, 3, 4, 5].flatMap((i) => [rect(20 + i * 35, 26, 30, 30, 5, "k-boxa")]),
+  text(120, 72, "6칸 모두 느린 연결"),
+  ...person(50, 120, "attacker"),
+  text(50, 164, "공격자"),
+  ...arrow(76, 118, 110, 90, "acc"),
+  text(150, 108, "헤더를 조금씩"),
+  ...person(190, 150, "user"),
+  text(190, 194, "정상 사용자"),
+  xmark(150, 150),
+  headline("칸이 차서 새 연결은 거절"),
+];
+
 /** SVG 파일 내용(요소 하나가 한 줄). checkFigureSvg가 요구하는 xmlns·viewBox를 붙인다 */
 export const renderSvg = (d: FigureDesign) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">\n${d.parts.join("\n")}\n</svg>\n`;
 
@@ -508,4 +669,14 @@ export const FIGURES: FigureDesign[] = [
   { id: "use-after-free-dangling", parts: useAfterFreeDangling() },
   { id: "mutex-semaphore-count", parts: mutexSemaphoreCount() },
   { id: "process-thread-space", parts: processThreadSpace() },
+  { id: "priority-inversion-chain", parts: priorityInversionChain() },
+  { id: "system-call-modes", parts: systemCallModes() },
+  { id: "toctou-gap", parts: toctouGap() },
+  { id: "starvation-queue", parts: starvationQueue() },
+  { id: "integer-overflow-wrap", parts: integerOverflowWrap() },
+  { id: "double-free-list", parts: doubleFreeList() },
+  { id: "memory-leak-growth", parts: memoryLeakGrowth() },
+  { id: "command-injection-split", parts: commandInjectionSplit() },
+  { id: "cors-origin", parts: corsOrigin() },
+  { id: "slowloris-slots", parts: slowlorisSlots() },
 ];

@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
+<text class="k-t" x="120" y="14.5">웹 서버: 동시 연결 칸</text>
+<rect class="k-boxa" x="20" y="26" width="30" height="30" rx="5"/>
+<rect class="k-boxa" x="55" y="26" width="30" height="30" rx="5"/>
+<rect class="k-boxa" x="90" y="26" width="30" height="30" rx="5"/>
+<rect class="k-boxa" x="125" y="26" width="30" height="30" rx="5"/>
+<rect class="k-boxa" x="160" y="26" width="30" height="30" rx="5"/>
+<rect class="k-boxa" x="195" y="26" width="30" height="30" rx="5"/>
+<text class="k-t" x="120" y="72.5">6칸 모두 느린 연결</text>
+<path class="k-boxa" d="M32 142C32 112 68 112 68 142Z"/>
+<circle class="k-boxa" cx="50" cy="105" r="8"/>
+<text class="k-t" x="50" y="164.5">공격자</text>
+<path class="k-acc" d="M76 118L101.5 97"/>
+<polygon class="k-accf" points="110,90 105,101.2 98,92.7"/>
+<text class="k-t" x="150" y="108.5">헤더를 조금씩</text>
+<path class="k-box" d="M172 172C172 142 208 142 208 172Z"/>
+<circle class="k-box" cx="190" cy="135" r="8"/>
+<text class="k-t" x="190" y="194.5">정상 사용자</text>
+<path class="k-acc" d="M142 142L158 158M158 142L142 158"/>
+<text class="k-t" x="120" y="226.5">칸이 차서 새 연결은 거절</text>
+</svg>
