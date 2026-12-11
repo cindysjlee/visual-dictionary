@@ -289,11 +289,7 @@
       "url": "https://clang.llvm.org/docs/AddressSanitizer.html"
     }
   ],
-  "related": [
-    "call-stack",
-    "stack-overflow",
-    "use-after-free"
-  ],
+  "related": ["call-stack", "stack-overflow", "use-after-free", "integer-overflow"],
   "figures": [
     {
       "part": "how",

@@ -1,0 +1,268 @@
+{
+  "id": "system-call",
+  "name": "시스템 콜",
+  "englishName": "System Call",
+  "aliases": [
+    "시스템 호출",
+    "syscall",
+    "커널 호출"
+  ],
+  "category": "os",
+  "summary": "일반 프로그램이 파일 읽기·메모리 요청처럼 운영체제만 할 수 있는 일을 커널에 부탁하는 정해진 입구로, 호출하면 CPU가 커널 모드로 바뀌었다가 돌아온다",
+  "description": {
+    "definition": "프로그램이 파일 읽기처럼 운영체제만 할 수 있는 일을 [[커널]]에 부탁하는, 미리 정해진 입구다.",
+    "analogy": [
+      "은행 고객은 금고에 직접 들어갈 수 없다. 대신 창구에 요청서를 내면 직원이 신분과 권한을 확인한 뒤 금고에서 꺼내 전달해 준다. 고객은 금고 안에서 무슨 일이 일어나는지 몰라도 결과만 받는다.",
+      "창구는 정해진 몇 곳뿐이어서 고객이 금고 문으로 마음대로 뛰어들 수 없다. 이 창구가 시스템 콜이다.",
+      "실제로는 직원이 아니라 CPU가 하드웨어로 신분(모드)을 바꾸고, 요청 한 번이 아주 빠르다는 점이 다르다."
+    ],
+    "how": [
+      "CPU에는 사용자 모드와 커널 모드가 있다. 일반 프로그램은 사용자 모드에서 실행된다. 그래서 디스크나 네트워크 카드 같은 장치, 다른 프로그램의 메모리에 직접 접근할 수 없다(OSTEP).",
+      "프로그램이 `read()` 같은 함수를 부르면 라이브러리가 시스템 콜 번호와 인자를 정해진 자리에 담는다. 인자의 예는 [[파일 디스크립터]]와 버퍼 주소다. 그런 다음 [[트랩]] 명령을 실행한다.",
+      "==트랩은 CPU를 커널 모드로 바꾸고, 미리 정해 둔 커널 코드의 자리로만 넘어가게 한다==. 프로그램이 커널의 아무 주소로나 뛰어들 수는 없다. 커널은 인자와 권한을 검사한 뒤 장치에서 데이터를 읽어 온다.",
+      "일이 끝나면 커널은 결과를 돌려주고 사용자 모드로 돌아가며, 프로그램은 호출한 다음 줄부터 이어서 실행한다."
+    ],
+    "why": [
+      "시스템 콜은 프로그램이 장치와 남의 메모리를 함부로 건드리지 못하게 하면서, 필요한 일은 할 수 있게 하는 경계다. 파일, 네트워크, 프로세스 생성 같은 거의 모든 일이 이 입구를 지난다.",
+      "모드를 바꾸는 데 시간이 들어서 일반 함수 호출보다 느리다. 그래서 작은 읽기를 모아서 하는 버퍼링 같은 최적화를 쓴다. 보안 쪽에서는 프로그램이 부를 수 있는 시스템 콜을 제한해 피해를 줄이기도 한다."
+    ]
+  },
+  "status": "published",
+  "scenario": {
+    "playerType": "flow",
+    "actors": [
+      {
+        "id": "app",
+        "name": "일반 프로그램",
+        "role": "user",
+        "kind": "server",
+        "look": "laptop",
+        "zone": "client",
+        "screen": {
+          "title": "사용자 모드",
+          "lines": [
+            "파일을 읽고 싶음",
+            "디스크에 직접 못 닿음"
+          ]
+        }
+      },
+      {
+        "id": "kernel",
+        "name": "운영체제 커널",
+        "role": "server",
+        "kind": "server",
+        "look": "web",
+        "zone": "server",
+        "gate": true,
+        "screen": {
+          "title": "커널",
+          "lines": [
+            "요청 대기 중"
+          ]
+        },
+        "mirrorScreen": true
+      },
+      {
+        "id": "disk",
+        "name": "디스크",
+        "role": "database",
+        "kind": "database",
+        "look": "database",
+        "zone": "internal"
+      }
+    ],
+    "steps": [
+      {
+        "action": "send",
+        "from": "app",
+        "to": "app",
+        "title": "함수처럼 read()를 부름",
+        "label": "read(3, buf, 100)",
+        "caption": "프로그램이 파일 번호 3에서 100바이트를 읽으려고 read()를 부릅니다. 겉보기에는 일반 함수 호출이지만, 안에서 라이브러리가 시스템 콜 번호와 인자를 정해진 자리에 담고 커널에 넘길 준비를 합니다.",
+        "effects": [
+          {
+            "type": "rewrite",
+            "target": "app",
+            "screen": {
+              "title": "사용자 모드",
+              "lines": [
+                "read(3, buf, 100)",
+                "인자를 담아 트랩 준비"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "action": "send",
+        "from": "app",
+        "to": "kernel",
+        "title": "트랩으로 커널에 요청",
+        "label": "트랩 · 커널 모드로",
+        "caption": "트랩 명령이 CPU를 커널 모드로 바꾸고 미리 정해 둔 커널 코드로 넘깁니다. 커널은 먼저 요청을 검사합니다. 파일 번호가 열려 있는지, 이 프로그램에 읽기 권한이 있는지 확인하고 모두 통과합니다.",
+        "effects": [
+          {
+            "type": "inspect",
+            "at": "kernel",
+            "contents": [
+              "시스템 콜: read",
+              "파일 번호: 3",
+              "읽을 크기: 100바이트"
+            ],
+            "checks": [
+              {
+                "name": "파일 번호가 열려 있는가",
+                "result": "열림 · 통과",
+                "status": "ok"
+              },
+              {
+                "name": "읽을 권한이 있는가",
+                "result": "있음 · 통과",
+                "status": "ok"
+              }
+            ]
+          },
+          {
+            "type": "rewrite",
+            "target": "kernel",
+            "screen": {
+              "title": "커널 모드",
+              "lines": [
+                "read 처리 중",
+                "장치에 접근 가능"
+              ]
+            }
+          },
+          {
+            "type": "rewrite",
+            "target": "app",
+            "screen": {
+              "title": "사용자 모드",
+              "lines": [
+                "커널에 맡기고 기다림"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "action": "send",
+        "from": "kernel",
+        "to": "disk",
+        "title": "커널이 디스크에서 읽음",
+        "label": "디스크 읽기",
+        "caption": "장치에 닿을 수 있는 것은 커널뿐입니다. 커널이 디스크에 읽기를 요청합니다. 프로그램은 이 과정을 직접 볼 수도, 건드릴 수도 없습니다."
+      },
+      {
+        "action": "send",
+        "from": "disk",
+        "to": "kernel",
+        "title": "데이터가 커널에 도착",
+        "label": "100바이트",
+        "caption": "디스크가 읽은 데이터를 커널에 돌려줍니다. 커널은 이 데이터를 프로그램이 정한 버퍼 자리로 옮길 준비를 합니다."
+      },
+      {
+        "action": "send",
+        "from": "kernel",
+        "to": "app",
+        "title": "결과를 돌려주고 사용자 모드로 복귀",
+        "label": "return 100",
+        "caption": "커널이 데이터를 프로그램의 버퍼에 채우고 읽은 바이트 수를 돌려준 뒤, CPU를 사용자 모드로 되돌립니다. 프로그램은 read()를 부른 다음 줄부터 이어서 실행합니다.",
+        "effects": [
+          {
+            "type": "rewrite",
+            "target": "app",
+            "screen": {
+              "title": "사용자 모드",
+              "lines": [
+                "사용자 모드로 복귀",
+                "buf에 100바이트 들어옴"
+              ]
+            }
+          },
+          {
+            "type": "rewrite",
+            "target": "kernel",
+            "screen": {
+              "title": "커널",
+              "lines": [
+                "요청 대기 중"
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "defenses": [
+    {
+      "name": "커널의 인자·권한 검사",
+      "kind": "defense",
+      "description": "커널은 프로그램이 넘긴 값을 믿지 않고 시스템 콜마다 검사합니다. ==열려 있지 않은 파일 번호나 읽기 권한이 없는 파일, 잘못된 주소는 일을 하기 전에 오류로 돌려보냅니다==. 사용자 모드의 프로그램이 거짓 인자로 커널을 속여 남의 데이터를 읽는 일을 막는 기본 장치입니다.",
+      "blockedAtStep": 2,
+      "blockedTitle": "권한 없는 요청을 거절",
+      "blockedLabel": "EACCES · 거절",
+      "blockedCaption": "같은 read()라도 이 프로그램에 읽기 권한이 없는 파일이라면 커널이 검사에서 거절하고 오류 코드를 돌려줍니다. 디스크에는 요청이 가지 않고, 프로그램은 오류를 받은 채 사용자 모드로 돌아갑니다.",
+      "overrides": [
+        {
+          "step": 2,
+          "effects": [
+            {
+              "type": "inspect",
+              "at": "kernel",
+              "contents": [
+                "시스템 콜: read",
+                "파일 번호: 3",
+                "읽을 크기: 100바이트"
+              ],
+              "checks": [
+                {
+                  "name": "파일 번호가 열려 있는가",
+                  "result": "열림 · 통과",
+                  "status": "ok"
+                },
+                {
+                  "name": "읽을 권한이 있는가",
+                  "result": "권한 없음 → 거절",
+                  "status": "fail"
+                }
+              ]
+            },
+            {
+              "type": "rewrite",
+              "target": "kernel",
+              "screen": {
+                "title": "커널 모드",
+                "lines": [
+                  "권한 없음",
+                  "오류를 돌려줌"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "허용할 시스템 콜 제한",
+      "kind": "defense",
+      "description": "프로그램이 부를 수 있는 시스템 콜을 필요한 것만 남기고 막는 방법입니다. 예를 들어 Linux의 seccomp 같은 기능으로, 웹 서버가 파일 읽기와 네트워크는 쓰되 새 프로그램 실행은 못 하게 제한합니다. 프로그램이 뚫려도 할 수 있는 일이 줄어드는 겹방어입니다."
+    }
+  ],
+  "references": [
+    {
+      "title": "OSTEP · Mechanism: Limited Direct Execution (사용자 모드·커널 모드·트랩)",
+      "url": "https://pages.cs.wisc.edu/~remzi/OSTEP/cpu-mechanisms.pdf"
+    },
+    {
+      "title": "Linux man-pages · syscalls(2)",
+      "url": "https://man7.org/linux/man-pages/man2/syscalls.2.html"
+    }
+  ],
+  "related": [
+    "context-switch",
+    "page-fault",
+    "process-thread",
+    "buffer-overflow"
+  ]
+}

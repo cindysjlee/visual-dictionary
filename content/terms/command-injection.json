@@ -1,0 +1,182 @@
+{
+  "id": "command-injection",
+  "name": "명령어 인젝션",
+  "englishName": "OS Command Injection",
+  "aliases": ["OS 명령 삽입", "커맨드 인젝션", "셸 인젝션", "Command Injection"],
+  "category": "web-security",
+  "summary": "사용자 입력이 서버가 실행하는 운영체제 명령에 그대로 이어 붙을 때, 공격자가 명령을 덧붙여 서버에서 원하는 명령을 실행하게 만드는 공격",
+  "description": {
+    "definition": "사용자 입력이 서버의 운영체제 명령에 그대로 붙어, 공격자가 다른 명령을 함께 실행하게 만드는 공격이다.",
+    "analogy": [
+      "식당에서 주문서에 '김치찌개'라고 적으면 주방이 그대로 읽고 요리한다고 하자. 손님이 '김치찌개, 그리고 금고 문 열어 두기'라고 한 줄에 이어 쓰면, 주방은 한 줄 안의 두 가지 일을 모두 한다.",
+      "주방은 주문과 지시를 구분하지 못하고 글자를 읽는 대로 실행한다. 문제는 손님이 쓴 글자까지 지시로 읽는다는 점이다.",
+      "실제 서버에서는 주방이 [[셸]]이고, 셸이 `;` 같은 [[구분자]]를 보면 한 줄을 여러 명령으로 나눠 실행한다는 점이 다르다."
+    ],
+    "how": [
+      "서버가 사용자 입력으로 운영체제 명령을 만들어 실행한다고 하자. 예를 들어 입력받은 주소를 `ping` 명령에 붙여 연결 상태를 확인해 주는 기능이다.",
+      "서버는 `ping -c 1 ` 뒤에 입력을 이어 붙인 한 줄을 셸에 넘긴다. 정상 입력이면 주소 하나가 붙는다.",
+      "==입력에 구분자와 다른 명령을 넣으면, 셸은 한 줄에서 두 개의 명령을 모두 실행한다==. 예를 들어 주소 뒤에 `; ls`가 붙으면 ping 뒤에 파일 목록 보기가 함께 실행된다.",
+      "실행된 명령은 서버 프로그램의 권한으로 동작한다. 그래서 파일을 읽거나 지우고, 다른 프로그램을 실행하는 일까지 이어질 수 있다. 이 설명은 원리 수준이며 공격을 만드는 구체적 방법은 다루지 않는다."
+    ],
+    "why": [
+      "명령어 인젝션은 서버 안에서 직접 명령을 실행하게 하므로 피해가 크다. 데이터 유출, 서버 장악, 다른 서버로의 이동으로 이어질 수 있다(CWE-78).",
+      "원인은 SQL 인젝션과 같다. 입력을 데이터가 아니라 명령의 일부로 해석하게 만든 것이다. 셸을 아예 쓰지 않고, 입력은 인자로만 넘기고, 허용하는 값만 받으면 막을 수 있다."
+    ]
+  },
+  "status": "published",
+  "scenario": {
+    "playerType": "flow",
+    "actors": [
+      {
+        "id": "user",
+        "name": "정상 사용자",
+        "role": "user",
+        "kind": "person",
+        "zone": "client"
+      },
+      {
+        "id": "attacker",
+        "name": "공격자",
+        "role": "attacker",
+        "kind": "attacker",
+        "zone": "outside"
+      },
+      {
+        "id": "web",
+        "name": "연결 확인 서비스",
+        "role": "server",
+        "kind": "server",
+        "look": "web",
+        "zone": "server",
+        "gate": true,
+        "site": "ping.example",
+        "screen": { "title": "서버가 만든 명령", "lines": ["아직 요청 없음"] },
+        "mirrorScreen": true
+      },
+      {
+        "id": "shell",
+        "name": "서버의 셸",
+        "role": "server",
+        "kind": "server",
+        "look": "database",
+        "zone": "internal",
+        "screen": { "title": "셸", "lines": ["명령을 기다리는 중"] },
+        "mirrorScreen": true
+      }
+    ],
+    "steps": [
+      {
+        "action": "send",
+        "from": "user",
+        "to": "web",
+        "title": "정상 주소로 연결 확인",
+        "label": "host = 8.8.8.8",
+        "caption": "정상 사용자가 확인하고 싶은 주소를 보냅니다. 서버는 입력을 ping 명령 뒤에 이어 붙여 한 줄로 만들고, 이 한 줄은 주소 하나에 대한 ping 한 개일 뿐입니다.",
+        "effects": [
+          { "type": "rewrite", "target": "web", "screen": { "title": "서버가 만든 명령", "lines": ["ping -c 1 8.8.8.8"] } }
+        ]
+      },
+      {
+        "action": "send",
+        "from": "attacker",
+        "to": "web",
+        "title": "입력에 다른 명령을 붙여 보냄",
+        "label": "host = 8.8.8.8; ls",
+        "caption": "공격자는 주소 뒤에 세미콜론과 다른 명령을 붙여 보냅니다. 서버는 입력이 주소 모양인지 확인하지 않고 그대로 명령 뒤에 이어 붙입니다. 만들어진 한 줄에 서로 다른 명령 두 개가 들어갑니다.",
+        "danger": true,
+        "effects": [
+          {
+            "type": "inspect",
+            "at": "web",
+            "contents": ["입력: 8.8.8.8; ls"],
+            "checks": [{ "name": "입력이 주소 형식인가", "result": "검사 안 함 · 그대로 사용", "status": "skip" }]
+          },
+          { "type": "rewrite", "target": "web", "screen": { "title": "서버가 만든 명령", "lines": ["ping -c 1 8.8.8.8; ls", "입력이 명령에 그대로 붙음"] } }
+        ]
+      },
+      {
+        "action": "send",
+        "from": "web",
+        "to": "shell",
+        "title": "셸이 명령 두 개를 모두 실행",
+        "label": "한 줄 전달 · 명령 2개 실행",
+        "caption": "서버가 만든 한 줄을 셸에 넘깁니다. 셸은 세미콜론을 명령의 구분자로 읽고, 앞의 ping과 뒤의 ls를 차례로 실행합니다. 공격자가 붙인 명령이 서버의 권한으로 실행되었습니다.",
+        "danger": true,
+        "effects": [
+          { "type": "rewrite", "target": "shell", "screen": { "title": "셸", "lines": ["ping 실행", "ls 실행 (공격자의 명령)"] } }
+        ]
+      },
+      {
+        "action": "send",
+        "from": "shell",
+        "to": "web",
+        "title": "실행 결과가 서버로 돌아옴",
+        "label": "ping 결과 + 파일 목록",
+        "caption": "두 명령의 출력이 함께 서버로 돌아옵니다. 서버는 원래 ping 결과만 있을 줄 알았는데, 서버의 파일 목록이 같이 들어 있습니다.",
+        "danger": true
+      },
+      {
+        "action": "send",
+        "from": "web",
+        "to": "attacker",
+        "title": "서버 내부 정보가 응답으로 나감",
+        "label": "응답에 파일 목록이 섞임",
+        "caption": "서버가 결과를 그대로 응답으로 돌려주어 공격자가 서버 안의 파일 목록을 봅니다. 같은 방법으로 더 위험한 명령도 실행할 수 있어서, 서버 전체가 위험해집니다.",
+        "danger": true
+      }
+    ]
+  },
+  "defenses": [
+    {
+      "name": "허용하는 값만 받는 입력 검증",
+      "kind": "defense",
+      "description": "입력이 기대하는 형식(예: IP 주소 모양)과 정확히 같을 때만 받고, 아니면 거절합니다. ==특수 문자를 골라서 지우는 방식은 빠뜨리기 쉬워서, 허용할 것을 먼저 정해 두고 그 밖은 모두 거절하는 방식이 안전합니다==. OWASP는 입력 검증을 명령 삽입의 보조 방어로 권고하며, 셸을 쓰지 않는 방법과 함께 쓰라고 합니다.",
+      "blockedAtStep": 2,
+      "blockedTitle": "주소 형식이 아니라서 거절",
+      "blockedLabel": "주소 형식 아님 · 거절",
+      "blockedCaption": "서버는 입력이 주소 모양과 정확히 같은지 먼저 확인합니다. 세미콜론과 다른 명령이 붙은 입력은 주소가 아니어서 명령을 만들기 전에 거절하고 오류를 돌려줍니다. 입력이 명령에 붙을 일이 없으니 셸에는 아무것도 전달되지 않습니다.",
+      "overrides": [
+        {
+          "step": 2,
+          "effects": [
+            {
+              "type": "inspect",
+              "at": "web",
+              "contents": ["입력: 8.8.8.8; ls"],
+              "checks": [{ "name": "입력이 주소 형식인가", "result": "세미콜론 포함 → 거절", "status": "fail" }]
+            },
+            { "type": "rewrite", "target": "web", "screen": { "title": "서버가 만든 명령", "lines": ["입력 거절", "명령을 만들지 않음"] } }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "셸을 거치지 않고 인자로 전달",
+      "kind": "defense",
+      "description": "입력을 문자열에 이어 붙이지 않고, 프로그램 이름과 인자를 따로 나눠서 실행합니다. 셸을 거치지 않으면 세미콜론도 구분자가 아니라 인자 안의 글자일 뿐입니다. 가능하면 운영체제 명령을 부르지 않고 언어가 제공하는 라이브러리 기능을 쓰는 것이 가장 좋습니다(OWASP).",
+      "blockedAtStep": 3,
+      "blockedTitle": "입력은 하나의 인자일 뿐",
+      "blockedLabel": "인자로만 전달 · 명령 1개",
+      "blockedCaption": "서버가 입력을 이어 붙이지 않고 ping의 인자 하나로만 넘기고 셸을 거치지 않습니다. 세미콜론이 있어도 구분자로 읽히지 않고 하나의 이상한 주소로 취급되어, ping은 해석할 수 없는 주소라는 오류만 냅니다. 공격자의 명령은 실행되지 않습니다.",
+      "overrides": [
+        {
+          "step": 3,
+          "effects": [
+            { "type": "rewrite", "target": "shell", "screen": { "title": "프로그램 실행", "lines": ["ping에 인자 1개 전달", "인자: 8.8.8.8; ls", "잘못된 주소라는 오류만 남"] } }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "최소 권한으로 실행",
+      "kind": "defense",
+      "description": "서버 프로그램을 필요한 권한만 가진 계정으로 실행합니다. 명령이 삽입되더라도 읽을 수 있는 파일과 할 수 있는 일이 줄어서 피해가 작아집니다. 컨테이너나 샌드박스로 실행 환경을 가두면 더 좋습니다. 막는 방어가 아니라 피해를 줄이는 겹방어입니다."
+    }
+  ],
+  "references": [
+    { "title": "OWASP · Command Injection", "url": "https://owasp.org/www-community/attacks/Command_Injection" },
+    { "title": "OWASP · OS Command Injection Defense Cheat Sheet", "url": "https://cheatsheetseries.owasp.org/cheatsheets/OS_Command_Injection_Defense_Cheat_Sheet.html" },
+    { "title": "CWE-78 · OS Command Injection", "url": "https://cwe.mitre.org/data/definitions/78.html" }
+  ],
+  "related": ["sql-injection", "path-traversal", "ssrf"]
+}

@@ -255,11 +255,7 @@
       "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/atomic/package-summary.html"
     }
   ],
-  "related": [
-    "deadlock",
-    "mutex-semaphore",
-    "process-thread"
-  ],
+  "related": ["deadlock", "mutex-semaphore", "process-thread", "toctou"],
   "figures": [
     {
       "part": "how",

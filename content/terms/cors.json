@@ -1,0 +1,154 @@
+{
+  "id": "cors",
+  "name": "CORS와 동일 출처 정책",
+  "englishName": "CORS and Same-Origin Policy",
+  "aliases": ["CORS", "교차 출처 리소스 공유", "동일 출처 정책", "SOP", "Same-Origin Policy"],
+  "category": "web-security",
+  "summary": "브라우저는 다른 출처 사이트의 응답을 스크립트가 읽지 못하게 막고, 서버가 허용 헤더로 예외를 열어 주는데, 이 허용을 잘못 설정하면 다른 사이트가 사용자의 데이터를 읽는다",
+  "description": {
+    "definition": "브라우저가 다른 출처 사이트의 응답을 스크립트가 읽지 못하게 막는 규칙과, 서버가 그 예외를 여는 방법이다.",
+    "analogy": [
+      "아파트 경비실이 다른 동 주민이 보낸 심부름꾼에게는 우편물을 건네주지 않는다고 하자. 심부름꾼이 우리 동 주민의 이름으로 와도, 경비실은 우편물을 건넬 사람을 정해 둔 명단과 대조한다.",
+      "그런데 경비실이 명단을 보지 않고 '누가 왔다고 하든 그 이름을 명단에 넣어 줘'라고 처리하면, 아무나 우편물을 받아 간다. 문제는 명단 자체가 아니라 명단을 아무렇게나 쓰는 데 있다.",
+      "실제로는 경비실이 서버가 아니라 브라우저다. 브라우저는 요청 자체는 보내고, 응답을 스크립트에 넘길지만 결정한다는 점이 다르다."
+    ],
+    "how": [
+      "브라우저는 같은 [[출처]]가 아닌 사이트의 응답을 스크립트가 읽지 못하게 막는다. 이것이 동일 출처 정책이다. 그래서 `evil.example`의 스크립트는 `bank.example`의 데이터를 기본으로는 읽을 수 없다.",
+      "하지만 서비스끼리 데이터를 주고받아야 할 때가 있다. 그래서 서버는 응답에 `Access-Control-Allow-Origin` 헤더를 붙여 읽어도 되는 출처를 알린다. 쿠키까지 함께 쓰려면 `Access-Control-Allow-Credentials: true`도 붙인다. 이것이 CORS다.",
+      "==서버가 요청의 출처를 확인하지 않고 그대로 허용 헤더에 되돌려 주면, 어떤 사이트든 읽을 수 있게 된다==. 사용자가 로그인한 상태로 악성 사이트를 열면, 그 사이트의 스크립트가 사용자의 [[쿠키]]를 실어 요청하고 응답을 읽는다.",
+      "CORS는 응답을 읽는 것을 막는 규칙이고, 요청이 서버에 도착하는 것은 막지 않는다. 상태를 바꾸는 요청을 막는 것은 CSRF 방어의 몫이다."
+    ],
+    "why": [
+      "CORS 설정이 잘못되면 로그인한 사용자의 개인 정보와 토큰이 다른 사이트로 읽힌다(CWE-942). 서버에는 아무 흔적이 없어서 알아차리기도 어렵다.",
+      "허용할 출처를 목록으로 정해 두고 그 목록에 있을 때만 허용하면 막을 수 있다. 쿠키가 다른 사이트의 요청에 실리지 않게 하는 `SameSite`도 함께 쓴다."
+    ]
+  },
+  "status": "published",
+  "scenario": {
+    "playerType": "flow",
+    "actors": [
+      {
+        "id": "user",
+        "name": "로그인한 사용자",
+        "role": "user",
+        "kind": "server",
+        "look": "laptop",
+        "zone": "client",
+        "site": "내 브라우저",
+        "screen": { "title": "악성 사이트의 스크립트", "lines": ["아직 요청 없음"] },
+        "mirrorScreen": true
+      },
+      {
+        "id": "evil",
+        "name": "악성 사이트",
+        "role": "attacker",
+        "kind": "attacker",
+        "zone": "outside",
+        "site": "evil.example"
+      },
+      {
+        "id": "bank",
+        "name": "은행 API",
+        "role": "server",
+        "kind": "server",
+        "look": "web",
+        "zone": "server",
+        "gate": true,
+        "site": "bank.example"
+      }
+    ],
+    "steps": [
+      {
+        "action": "send",
+        "from": "evil",
+        "to": "user",
+        "title": "사용자가 악성 사이트를 엶",
+        "label": "evil.example 페이지 + 스크립트",
+        "caption": "로그인한 사용자가 다른 탭에서 악성 사이트를 엽니다. 사이트가 보낸 스크립트가 사용자의 브라우저에서 실행됩니다. 사용자는 은행에 이미 로그인한 상태입니다.",
+        "danger": true,
+        "effects": [
+          { "type": "rewrite", "target": "user", "screen": { "title": "악성 사이트의 스크립트", "lines": ["bank.example에 요청할 준비"] } }
+        ]
+      },
+      {
+        "action": "send",
+        "from": "user",
+        "to": "bank",
+        "title": "스크립트가 은행 API에 요청",
+        "label": "GET /account · Origin: evil.example",
+        "caption": "스크립트가 은행 API에 요청을 보냅니다. 브라우저는 요청에 `Origin: evil.example`을 적어 보내고, 은행 로그인 쿠키도 함께 실어 보냅니다. 요청은 서버에 그대로 도착합니다.",
+        "danger": true,
+        "effects": [
+          {
+            "type": "inspect",
+            "at": "bank",
+            "contents": ["요청 출처: evil.example", "로그인 쿠키 포함"],
+            "checks": [{ "name": "허용 출처 목록에 있는가", "result": "검사 안 함", "status": "skip" }]
+          }
+        ]
+      },
+      {
+        "action": "send",
+        "from": "bank",
+        "to": "user",
+        "title": "서버가 출처를 그대로 허용",
+        "label": "Allow-Origin: evil.example · Credentials: true",
+        "caption": "은행 서버는 요청의 출처를 확인하지 않고 받은 출처를 그대로 허용 헤더에 적고, 쿠키까지 허용한다고 답합니다. 응답에는 사용자의 계좌 정보가 들어 있습니다.",
+        "danger": true
+      },
+      {
+        "action": "send",
+        "from": "user",
+        "to": "evil",
+        "title": "스크립트가 응답을 읽어 전달",
+        "label": "계좌 정보 읽힘 → 공격자에게 전송",
+        "caption": "허용 헤더가 있어서 브라우저는 응답을 스크립트에 넘깁니다. 스크립트는 계좌 정보를 읽어 악성 사이트로 보냅니다. 사용자는 아무것도 누르지 않았습니다.",
+        "danger": true,
+        "effects": [
+          { "type": "rewrite", "target": "user", "screen": { "title": "악성 사이트의 스크립트", "lines": ["계좌 정보를 읽음", "공격자에게 전송"] } }
+        ]
+      }
+    ]
+  },
+  "defenses": [
+    {
+      "name": "허용 출처 목록",
+      "kind": "defense",
+      "description": "허용할 출처를 서버에 목록으로 정해 두고, 요청의 출처가 그 목록에 있을 때만 허용 헤더를 붙입니다. 받은 출처를 그대로 되돌려 주거나 와일드카드(`*`)를 쓰지 않습니다. ==허용하지 않은 출처의 응답에는 허용 헤더가 없어서, 브라우저가 스크립트에 응답을 넘기지 않습니다==. 요청 자체는 도착하므로 상태를 바꾸는 요청은 따로 방어해야 합니다.",
+      "blockedAtStep": 3,
+      "blockedTitle": "허용 목록에 없는 출처라 헤더 없음",
+      "blockedLabel": "Allow-Origin 없음 · 읽기 차단",
+      "blockedCaption": "은행 서버는 evil.example이 허용 목록에 없다는 것을 확인하고 허용 헤더를 붙이지 않습니다. 브라우저는 허용 헤더가 없는 응답을 스크립트에 넘기지 않고 차단합니다. 요청은 서버에 도착했지만 스크립트는 응답을 읽지 못합니다.",
+      "overrides": [
+        {
+          "step": 2,
+          "effects": [
+            {
+              "type": "inspect",
+              "at": "bank",
+              "contents": ["요청 출처: evil.example"],
+              "checks": [{ "name": "허용 출처 목록에 있는가", "result": "목록에 없음", "status": "fail" }]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "SameSite 쿠키",
+      "kind": "defense",
+      "description": "로그인 쿠키에 `SameSite=Lax` 또는 `Strict`를 지정하면, 다른 사이트에서 시작된 요청에는 쿠키가 실리지 않습니다. 쿠키가 없으면 서버는 사용자를 로그인한 사람으로 보지 않으므로, 허용 설정이 느슨해도 계좌 정보 대신 로그인 오류를 돌려줍니다. 허용 출처 목록과 함께 겹겹이 쓰는 방어입니다."
+    },
+    {
+      "name": "와일드카드와 출처 반사 금지",
+      "kind": "defense",
+      "description": "`Allow-Origin: *`는 쿠키가 필요한 응답에 쓸 수 없고, 받은 출처를 그대로 되돌려 주는 방식(반사)은 모든 사이트를 허용하는 것과 같습니다. 공개 데이터가 아니면 쓰지 않고, 개발 편의를 위한 느슨한 설정은 운영에 올리지 않습니다."
+    }
+  ],
+  "references": [
+    { "title": "MDN · 교차 출처 리소스 공유(CORS)", "url": "https://developer.mozilla.org/ko/docs/Web/HTTP/Guides/CORS" },
+    { "title": "MDN · 동일 출처 정책", "url": "https://developer.mozilla.org/ko/docs/Web/Security/Same-origin_policy" },
+    { "title": "PortSwigger · CORS", "url": "https://portswigger.net/web-security/cors" },
+    { "title": "CWE-942 · Permissive Cross-domain Policy with Untrusted Domains", "url": "https://cwe.mitre.org/data/definitions/942.html" }
+  ],
+  "related": ["csrf", "clickjacking", "session-hijacking"]
+}

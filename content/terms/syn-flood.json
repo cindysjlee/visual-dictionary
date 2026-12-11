@@ -202,11 +202,7 @@
       "url": "https://docs.kernel.org/networking/ip-sysctl.html"
     }
   ],
-  "related": [
-    "tcp-handshake",
-    "port-scan",
-    "dns-amplification"
-  ],
+  "related": ["tcp-handshake", "port-scan", "dns-amplification", "slowloris"],
   "figures": [
     {
       "part": "how",

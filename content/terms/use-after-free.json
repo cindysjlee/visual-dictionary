@@ -229,10 +229,7 @@
       "url": "https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#r3-a-raw-pointer-a-t-is-non-owning"
     }
   ],
-  "related": [
-    "buffer-overflow",
-    "call-stack"
-  ],
+  "related": ["buffer-overflow", "call-stack", "double-free", "memory-leak"],
   "figures": [
     {
       "part": "how",

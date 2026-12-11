@@ -1,0 +1,153 @@
+{
+  "id": "integer-overflow",
+  "name": "정수 오버플로",
+  "englishName": "Integer Overflow",
+  "aliases": ["정수 넘침", "Integer Wraparound", "산술 오버플로"],
+  "category": "runtime",
+  "summary": "정수 계산 결과가 자료형이 표현할 수 있는 범위를 넘어 처음 값으로 되돌아가, 작은 값이 되어 버리는 오류로 메모리 크기 계산에 쓰이면 버퍼 오버플로로 이어진다",
+  "description": {
+    "definition": "정수 계산 결과가 자료형이 표현할 수 있는 최댓값을 넘어 [[래핑]]되어, 뜻밖에 작은 값이 되는 오류다.",
+    "analogy": [
+      "자동차 주행거리계가 99999까지만 표시한다고 하자. 1킬로미터를 더 가면 00000으로 돌아간다. 계산이 틀린 것이 아니라 표시할 자리가 모자라서 앞자리가 사라진 것이다.",
+      "이 주행거리계로 중고차의 가치를 매기면 새 차처럼 보인다. 프로그램이 이런 값을 믿고 필요한 메모리 크기를 정하면 아주 작은 공간만 마련하게 된다.",
+      "실제 컴퓨터는 2진수의 자리가 모자라서 돌아가며, 프로그램이 이를 오류로 알려 주지 않고 그냥 이어서 계산한다는 점이 다르다."
+    ],
+    "how": [
+      "32비트 부호 없는 정수는 0부터 4,294,967,295까지만 표현한다. 이보다 큰 결과가 나오면 넘친 부분이 버려져서 값이 처음부터 다시 시작한다.",
+      "서버가 요청에서 항목 수를 받아 `수량 × 항목 크기`로 필요한 메모리를 정한다고 하자. 공격자가 곱이 한 바퀴 돌 만큼 큰 수량을 보낸다. 수량이 268,435,457이고 항목이 16바이트면 곱은 4,294,967,312인데, 범위를 넘어 16으로 줄어든다.",
+      "==프로그램은 16바이트만 확보하고도 수량인 268,435,457개 항목을 복사하려 든다==. 확보한 [[버퍼]]보다 훨씬 많이 쓰게 되어 버퍼 오버플로가 된다. 정수 계산이 틀린 값을 만들고, 그 값이 메모리 크기에 쓰인 것이 원인이다.",
+      "이 설명은 원리 수준이며 공격을 만드는 구체적 방법은 다루지 않는다."
+    ],
+    "why": [
+      "정수 오버플로는 그 자체로 프로그램을 멈추지 않는 조용한 오류다. 하지만 메모리 크기, 배열 위치, 반복 횟수를 정하는 계산에서 일어나면 이야기가 달라진다. 버퍼 오버플로 같은 심각한 취약점의 시작점이 된다(CWE-190).",
+      "원인은 계산 결과가 자료형 범위 안에 든다는 가정을 검사하지 않은 것이다. 곱하기 전에 범위를 검사하거나, 넘침을 알려 주는 안전한 계산을 쓰면 막을 수 있다."
+    ]
+  },
+  "status": "published",
+  "scenario": {
+    "playerType": "flow",
+    "actors": [
+      {
+        "id": "user",
+        "name": "정상 사용자",
+        "role": "user",
+        "kind": "person",
+        "zone": "client"
+      },
+      {
+        "id": "attacker",
+        "name": "공격자",
+        "role": "attacker",
+        "kind": "attacker",
+        "zone": "outside"
+      },
+      {
+        "id": "prog",
+        "name": "수량만큼 메모리를 잡는 프로그램",
+        "role": "server",
+        "kind": "server",
+        "look": "laptop",
+        "zone": "server",
+        "gate": true,
+        "site": "32비트 크기 계산",
+        "screen": { "title": "메모리 크기 계산", "lines": ["크기 = 수량 × 16", "아직 요청 없음"] },
+        "mirrorScreen": true
+      }
+    ],
+    "steps": [
+      {
+        "action": "send",
+        "from": "user",
+        "to": "prog",
+        "title": "정상 수량을 보냄",
+        "label": "수량 = 3",
+        "caption": "정상 사용자가 항목 3개를 보냅니다. 프로그램은 3 × 16 = 48바이트를 확보하고 항목 3개를 복사합니다. 48은 범위 안이어서 계산과 확보한 크기가 맞습니다.",
+        "effects": [
+          { "type": "rewrite", "target": "prog", "screen": { "title": "메모리 크기 계산", "lines": ["수량 3 × 16 = 48바이트", "확보 48바이트 · 정상"] } }
+        ]
+      },
+      {
+        "action": "send",
+        "from": "attacker",
+        "to": "prog",
+        "title": "아주 큰 수량을 보냄",
+        "label": "수량 = 268,435,457",
+        "caption": "공격자가 터무니없이 큰 수량을 보냅니다. 프로그램은 곱셈 결과가 32비트 범위 안인지 확인하는 코드가 없어서 그대로 계산합니다.",
+        "danger": true,
+        "effects": [
+          {
+            "type": "inspect",
+            "at": "prog",
+            "contents": ["수량: 268,435,457", "항목 크기: 16바이트"],
+            "checks": [{ "name": "곱이 32비트 범위 안인가", "result": "검사 안 함 · 그대로 계산", "status": "skip" }]
+          },
+          { "type": "rewrite", "target": "prog", "screen": { "title": "메모리 크기 계산", "lines": ["268,435,457 × 16", "= 4,294,967,312", "32비트 최대를 넘음"] } }
+        ]
+      },
+      {
+        "action": "send",
+        "from": "prog",
+        "to": "prog",
+        "title": "곱이 한 바퀴 돌아 작은 값이 됨",
+        "label": "크기 = 16바이트",
+        "caption": "4,294,967,312는 32비트로 표현할 수 없어서 넘친 부분이 버려지고 16이 됩니다. 프로그램은 오류를 알리지 않고 이 값을 크기로 씁니다. 필요한 크기는 40억 바이트가 넘는데 16바이트만 확보합니다.",
+        "danger": true,
+        "effects": [
+          { "type": "rewrite", "target": "prog", "screen": { "title": "메모리 크기 계산", "lines": ["계산 결과가 16으로 되돌아감", "16바이트만 확보함"] } }
+        ]
+      },
+      {
+        "action": "send",
+        "from": "prog",
+        "to": "prog",
+        "title": "작은 버퍼에 수량만큼 복사",
+        "label": "항목 268,435,457개 복사",
+        "caption": "프로그램은 확보한 크기가 아니라 처음 받은 수량만큼 항목을 복사합니다. 16바이트짜리 버퍼 뒤의 메모리가 수많은 항목으로 덮어 쓰입니다. 정수 계산의 오류가 버퍼 오버플로로 이어졌습니다.",
+        "danger": true,
+        "effects": [
+          { "type": "rewrite", "target": "prog", "screen": { "title": "메모리 크기 계산", "lines": ["확보한 곳: 16바이트", "복사하는 양: 수량만큼", "버퍼 밖 메모리를 덮어씀"] } }
+        ]
+      }
+    ]
+  },
+  "defenses": [
+    {
+      "name": "계산 전에 범위 검사",
+      "kind": "defense",
+      "description": "곱하기 전에 결과가 자료형 범위 안에 들어가는지 먼저 확인합니다. 예를 들어 수량이 최댓값을 항목 크기로 나눈 값보다 크면 계산하지 않고 거절합니다. ==넘칠 계산은 하지 않으므로 작은 값으로 되돌아가는 일이 없습니다==. 잘못된 크기가 메모리 확보로 이어지는 원인을 직접 없애는 방어입니다.",
+      "blockedAtStep": 2,
+      "blockedTitle": "큰 수량을 계산 전에 거절",
+      "blockedLabel": "범위 초과 · 요청 거절",
+      "blockedCaption": "프로그램은 곱하기 전에 수량이 허용하는 최댓값을 넘는지 확인합니다. 268,435,457은 크기가 32비트 범위를 넘을 값이어서 계산하지 않고 요청을 거절하고 오류를 돌려줍니다. 크기가 틀릴 일도, 메모리를 넘쳐 쓸 일도 없습니다.",
+      "overrides": [
+        {
+          "step": 2,
+          "effects": [
+            {
+              "type": "inspect",
+              "at": "prog",
+              "contents": ["수량: 268,435,457", "항목 크기: 16바이트"],
+              "checks": [{ "name": "곱이 32비트 범위 안인가", "result": "넘침 → 요청 거절", "status": "fail" }]
+            },
+            { "type": "rewrite", "target": "prog", "screen": { "title": "메모리 크기 계산", "lines": ["수량이 너무 큼", "계산하지 않고 거절"] } }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "넘침을 검사하는 안전한 계산",
+      "kind": "defense",
+      "description": "곱셈이 넘쳤는지를 알려 주는 안전한 함수나 연산을 씁니다. 컴파일러가 제공하는 넘침 검사 내장 함수나, 더 넓은 자료형(64비트)으로 계산한 뒤 범위를 확인하는 방법이 그 예입니다. CERT는 부호 없는 정수 연산이 한 바퀴 돌지 않는지 확인하라고 권고합니다."
+    },
+    {
+      "name": "개발 단계의 탐지 도구",
+      "kind": "defense",
+      "description": "정수 넘침을 실행 중에 알려 주는 검사 도구(예: UndefinedBehaviorSanitizer의 정수 검사 옵션)와 퍼징으로 경계 값을 대입해 보는 테스트를 씁니다. 개발·테스트 단계에서 넘침을 일찍 발견하게 해 주는 보조 수단이며, 코드를 고치는 것을 대신하지 못합니다."
+    }
+  ],
+  "references": [
+    { "title": "CWE-190 · Integer Overflow or Wraparound", "url": "https://cwe.mitre.org/data/definitions/190.html" },
+    { "title": "CERT C · INT30-C. Ensure that unsigned integer operations do not wrap", "url": "https://wiki.sei.cmu.edu/confluence/display/c/INT30-C.+Ensure+that+unsigned+integer+operations+do+not+wrap" }
+  ],
+  "related": ["buffer-overflow", "stack-overflow", "use-after-free"]
+}

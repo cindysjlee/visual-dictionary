@@ -4,15 +4,32 @@
   "englishName": "Priority Inversion",
   "aliases": ["우선순위 뒤바뀜", "priority inversion"],
   "category": "os",
-  "summary": "우선순위가 높은 작업이 낮은 작업이 쥔 락을 기다리는 사이, 중간 우선순위 작업이 끼어들어 높은 작업이 오래 막히는 현상",
-  "description": "(설명 준비 중)",
-  "status": "draft",
+  "summary": "우선순위가 높은 작업이 낮은 작업이 쥔 락을 기다리는 사이, 락이 필요 없는 중간 우선순위 작업이 끼어들어 높은 작업이 오래 막히는 현상",
+  "description": {
+    "definition": "우선순위가 높은 작업이 낮은 작업이 쥔 [[락]]을 기다리는 사이, 중간 우선순위 작업이 끼어들어 높은 작업이 오래 막히는 현상이다.",
+    "analogy": [
+      "사무실에 복사기가 한 대 있다고 하자. 신입 사원이 복사를 시작했는데, 급한 일이 있는 사장님이 와서 복사기가 끝나기를 기다린다. 그런데 그 사이 중간 직급의 과장이 신입을 불러 복사와 상관없는 심부름을 시킨다.",
+      "신입은 심부름을 하느라 복사를 끝내지 못하고, 사장님은 복사기 앞에서 계속 기다린다. 가장 높은 사람이 가장 낮은 사람의 일 때문에, 중간 사람의 일에 밀려 멈춘 셈이다.",
+      "실제로는 사람이 아니라 [[스케줄러]]가 우선순위 숫자로 CPU를 나눠 준다. 과장의 일이 복사기와 전혀 상관없다는 점이 이 상황의 핵심이다."
+    ],
+    "how": [
+      "스케줄러는 실행할 준비가 된 스레드 가운데 우선순위가 가장 높은 것에 CPU를 준다. 더 높은 우선순위의 스레드가 준비되면 지금 CPU를 쓰는 낮은 스레드에게서 CPU를 빼앗는데, 이를 [[선점]]이라 한다.",
+      "낮은 우선순위의 L이 락을 쥔 채 H에게 CPU를 선점당했다고 하자. H는 곧 같은 락이 필요해서 요청하지만 L이 쥐고 있어 기다린다. 이때 H는 CPU를 내놓고 잠든다.",
+      "==락을 쥔 L은 CPU를 받아야 락을 놓을 수 있다==. 그런데 락이 필요 없는 중간 우선순위의 M이 준비되면, L보다 M이 먼저 CPU를 받는다. M이 끝나기 전에는 L이 실행되지 못하고, L이 락을 놓지 못하니 H도 계속 기다린다.",
+      "이 일은 1997년 화성 탐사선 마스 패스파인더에서 실제로 문제가 되었다고 알려져 있다. 높은 작업이 낮은 작업의 락을 기다리는 사이 중간 작업이 끼어들었고, 시스템이 거듭 재시작되었다. 우선순위 상속 설정을 켜서 고쳤다(JPL의 Reeves 글)."
+    ],
+    "why": [
+      "우선순위는 중요한 일이 먼저 끝난다는 약속이다. 역전이 생기면 이 약속이 깨져서, 높은 작업이 언제 끝날지 알 수 없게 된다. 마감이 있는 실시간 시스템에서는 마감을 놓치거나 감시 장치가 시스템을 재시작하는 일로 이어진다.",
+      "데드락과 달리 L이 CPU를 받으면 풀리지만, M이 CPU를 얼마나 오래 쓰는지에 따라 H의 기다림이 끝없이 늘어날 수 있다. 락을 쥔 작업의 우선순위를 일시적으로 올리는 우선순위 상속이 대표적인 해결책이다."
+    ]
+  },
+  "status": "published",
   "scenario": {
     "playerType": "lock",
     "actors": [
-      { "id": "low", "name": "스레드 L (우선순위 낮음)", "role": "process", "kind": "thread" },
-      { "id": "mid", "name": "스레드 M (우선순위 중간)", "role": "process", "kind": "thread" },
-      { "id": "high", "name": "스레드 H (우선순위 높음)", "role": "process", "kind": "thread" },
+      { "id": "low", "name": "L (낮음)", "role": "process", "kind": "thread" },
+      { "id": "mid", "name": "M (중간)", "role": "process", "kind": "thread" },
+      { "id": "high", "name": "H (높음)", "role": "process", "kind": "thread" },
       { "id": "lock", "name": "공유 락", "role": "resource", "kind": "resource", "look": "scanner" },
       { "id": "cpu", "name": "CPU", "role": "resource", "kind": "resource", "look": "memory" }
     ],
@@ -21,9 +38,9 @@
         "action": "acquire",
         "from": "low",
         "to": "cpu",
-        "title": "L이 CPU를 받아 실행",
+        "title": "우선순위가 낮은 L이 CPU로 실행",
         "label": "L이 CPU 사용",
-        "caption": "처음에는 아무도 CPU를 쓰지 않아서 우선순위가 낮은 L이 CPU를 받아 실행합니다."
+        "caption": "처음에는 실행할 스레드가 L뿐이라 우선순위가 낮은 L이 CPU를 받아 실행합니다."
       },
       {
         "action": "acquire",
@@ -37,9 +54,17 @@
         "action": "release",
         "from": "low",
         "to": "cpu",
-        "title": "H가 깨어나 CPU를 가져감 (선점)",
+        "title": "H가 준비되어 L의 CPU를 선점",
         "label": "L의 CPU 빼앗김",
-        "caption": "우선순위가 높은 H가 실행할 준비가 되면 스케줄러가 L에게서 CPU를 빼앗아 H에게 줍니다. L은 락을 쥔 채 멈춥니다. 이것은 L이 스스로 놓은 것이 아니라, 스케줄러가 CPU를 선점한 것입니다."
+        "caption": "우선순위가 높은 H가 실행할 준비가 되면 스케줄러가 L에게서 CPU를 빼앗습니다. L이 스스로 놓은 것이 아니라 스케줄러가 선점한 것이고, L은 락을 쥔 채 멈춥니다."
+      },
+      {
+        "action": "acquire",
+        "from": "high",
+        "to": "cpu",
+        "title": "H가 CPU를 받아 실행",
+        "label": "H가 CPU 사용",
+        "caption": "CPU를 받은 H가 실행됩니다. 여기까지는 우선순위가 높은 H가 먼저 달리는 정상적인 모습입니다."
       },
       {
         "action": "wait",
@@ -47,35 +72,95 @@
         "to": "lock",
         "title": "H가 L이 쥔 락을 기다림",
         "label": "락 대기",
-        "caption": "H는 같은 락이 필요하지만 L이 쥐고 있어서 기다려야 합니다. 우선순위가 높은 H가 낮은 L을 기다리는 이 순간이 이미 우선순위 역전입니다. L이 곧 작업을 마치고 락을 놓으면 기다림은 짧게 끝납니다. H가 기다리는 동안 CPU는 비게 됩니다.",
+        "caption": "H가 L이 쥔 락을 요청합니다. 락은 L이 놓아야 쓸 수 있어서 H는 기다려야 합니다. 우선순위가 높은 H가 낮은 L을 기다리는 이 순간부터 역전이 시작됩니다.",
+        "danger": true
+      },
+      {
+        "action": "release",
+        "from": "high",
+        "to": "cpu",
+        "title": "막힌 H가 CPU를 내놓음",
+        "label": "H가 CPU 반납",
+        "caption": "락을 못 얻은 H는 더 할 일이 없어 CPU를 내놓고 잠듭니다. 이제 CPU를 받을 수 있는 스레드는 락을 쥔 L과, 같은 때 준비된 M입니다.",
         "danger": true
       },
       {
         "action": "acquire",
         "from": "mid",
         "to": "cpu",
-        "title": "M이 끼어들어 CPU를 차지",
+        "title": "락이 필요 없는 M이 CPU를 차지",
         "label": "M이 CPU 사용",
-        "caption": "그때 락이 필요 없는 중간 우선순위의 M이 실행할 준비가 됩니다. 스케줄러는 L과 M 가운데 우선순위가 높은 M에게 CPU를 줍니다. M은 락을 쓰지 않으니 L이 락을 놓을 때까지 기다릴 이유가 없습니다.",
+        "caption": "락이 필요 없는 중간 우선순위의 M이 실행할 준비가 됩니다. 스케줄러는 L과 M 가운데 우선순위가 높은 M에게 CPU를 줍니다. M은 H가 기다리는 락과 아무 상관이 없지만, L보다 먼저 달립니다.",
         "danger": true
       },
       {
         "action": "wait",
         "from": "low",
         "to": "cpu",
-        "title": "L은 CPU를 못 받아 락을 못 놓음 (무한 역전)",
+        "title": "L이 CPU를 못 받아 락을 못 놓음",
         "label": "L이 CPU 대기",
-        "caption": "L은 락을 놓으려면 먼저 CPU를 받아 남은 작업을 해야 하는데, M이 CPU를 쓰고 있어 받지 못합니다. L이 락을 놓지 못하니 H도 계속 기다립니다. 우선순위가 가장 높은 H가, 중간 우선순위인 M 때문에 막힌 것입니다. M이 CPU를 언제 내놓을지 알 수 없어서 H가 기다리는 시간이 끝없이 늘어날 수 있습니다. 이것이 무한 우선순위 역전입니다.",
+        "caption": "L은 락을 놓으려면 CPU를 받아 남은 작업을 해야 하는데, M이 CPU를 쓰고 있어 받지 못합니다. L이 락을 놓지 못하니 H도 계속 기다립니다. 가장 높은 H가 중간 우선순위 M에게 밀려 멈춘 것이고, M이 CPU를 언제 내놓을지 알 수 없어서 기다림이 끝없이 길어질 수 있습니다.",
         "danger": true,
-        "effects": [{ "type": "stamp", "label": "무한 우선순위 역전", "tone": "attack" }]
+        "effects": [{ "type": "stamp", "label": "우선순위 역전", "tone": "attack" }]
       }
     ]
   },
-  "defenses": [],
+  "defenses": [
+    {
+      "name": "우선순위 상속",
+      "kind": "solution",
+      "description": "락을 쥔 L이 있는데 더 높은 우선순위의 H가 그 락을 기다리면, ==L의 우선순위를 H와 같은 수준으로 일시적으로 올립니다==. 그러면 L이 M보다 먼저 CPU를 받아 락을 빨리 놓고, 놓는 순간 원래 우선순위로 돌아갑니다. Linux의 RT-mutex가 이 방식을 씁니다.",
+      "branchAtStep": 7,
+      "steps": [
+        {
+          "action": "acquire",
+          "from": "low",
+          "to": "cpu",
+          "title": "L이 H의 우선순위를 물려받아 CPU를 받음",
+          "label": "L의 우선순위 상승",
+          "caption": "H가 L의 락을 기다린다는 것을 아는 운영체제가 L의 우선순위를 H와 같은 수준으로 올립니다. 이제 L이 M보다 높아서 CPU를 받습니다."
+        },
+        {
+          "action": "wait",
+          "from": "mid",
+          "to": "cpu",
+          "title": "M은 CPU를 기다림",
+          "label": "M 대기",
+          "caption": "M은 락과 상관없는 일이어서 L이 CPU를 쓰는 동안 기다립니다. H가 기다리는 락을 쥔 L의 일이 먼저 끝나야 하기 때문입니다."
+        },
+        {
+          "action": "release",
+          "from": "low",
+          "to": "lock",
+          "title": "L이 락을 놓고 원래 우선순위로 돌아감",
+          "label": "락 놓음",
+          "caption": "L이 남은 작업을 빨리 끝내고 락을 놓습니다. 락을 놓는 순간 L의 우선순위는 원래대로 돌아가고, H가 기다리던 락이 풀립니다."
+        },
+        {
+          "action": "acquire",
+          "from": "high",
+          "to": "lock",
+          "title": "H가 락을 받아 일을 시작",
+          "label": "H가 락 획득",
+          "caption": "H가 락을 받습니다. CPU도 가장 높은 우선순위인 H가 받아 실행하고, M은 그 뒤에 달립니다. 높은 H는 L이 락을 쥔 짧은 시간만큼만 기다렸습니다."
+        }
+      ]
+    },
+    {
+      "name": "우선순위 천장",
+      "kind": "solution",
+      "description": "락마다 그 락을 쓰는 스레드 가운데 가장 높은 우선순위를 미리 정해 두고, ==락을 쥔 동안 그 스레드의 우선순위를 그 값까지 올립니다==. 기다리는 H가 없어도 올려 두므로 M이 끼어들 틈이 없습니다. 상속과 달리 락을 쓰는 스레드를 미리 알아야 하고, 필요하지 않을 때도 우선순위가 올라간다는 점이 다릅니다."
+    },
+    {
+      "name": "락 구간을 짧게, 락 없이 설계",
+      "kind": "solution",
+      "description": "락을 쥐는 구간을 최소로 줄이면 낮은 작업이 락을 쥐고 선점당할 가능성이 줄어듭니다. 높은 우선순위 작업과 낮은 작업이 같은 락을 아예 나눠 쓰지 않도록 설계하는 것도 방법입니다. 다만 이 방법들은 역전이 생길 틈을 줄일 뿐 막아 주지는 않아서, 실시간 시스템에서는 우선순위 상속이나 천장을 함께 씁니다."
+    }
+  ],
   "references": [
     { "title": "Wikipedia · Priority inversion", "url": "https://en.wikipedia.org/wiki/Priority_inversion" },
     { "title": "Linux 커널 문서 · RT-mutex 설계(우선순위 상속)", "url": "https://docs.kernel.org/locking/rt-mutex-design.html" },
     { "title": "Glenn Reeves · What really happened on Mars? (Mars Pathfinder, JPL)", "url": "https://www.cs.unc.edu/~anderson/teach/comp790/papers/mars_pathfinder_long_version.html" }
   ],
-  "related": ["deadlock", "race-condition"]
+  "related": ["deadlock", "race-condition", "mutex-semaphore", "context-switch"]
 }

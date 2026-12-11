@@ -1,0 +1,102 @@
+{
+  "termId": "priority-inversion",
+  "questions": [
+    {
+      "id": "priority-inversion-what",
+      "rev": 1,
+      "status": "published",
+      "kind": "concept",
+      "basis": "description.how.3",
+      "stem": "우선순위 역전은 어떤 상황을 가리키는가?",
+      "choices": [
+        {
+          "id": "self-raise",
+          "text": "낮은 작업이 우선순위를 마음대로 올려 CPU를 독차지하는 일",
+          "why": "우선순위는 스케줄러가 정한다. 역전은 낮은 작업이 올리는 일이 아니라 높은 작업이 밀리는 상황이다."
+        },
+        {
+          "id": "inverted",
+          "text": "높은 작업이 낮은 작업의 락을 기다리다 중간 작업에 밀리는 일"
+        },
+        {
+          "id": "number-flip",
+          "text": "우선순위 숫자의 크기 규칙이 거꾸로 해석되도록 잘못 설정된 오류",
+          "why": "숫자 규칙의 문제가 아니다. 규칙대로 실행해도 락 때문에 높은 작업이 밀리는 것이 역전이다."
+        },
+        {
+          "id": "mutual-wait",
+          "text": "서로 상대의 락을 기다리며 락을 쥔 채 두 작업이 모두 멈추는 일",
+          "why": "그것은 데드락이다. 역전은 L이 CPU를 받으면 풀리지만 중간 작업 때문에 기다림이 길어진다."
+        }
+      ],
+      "answer": "inverted",
+      "explanation": "높은 우선순위 작업이 낮은 작업이 쥔 락을 기다리는 사이, 락이 필요 없는 중간 작업이 CPU를 쓰면 낮은 작업은 락을 놓지 못한다. 그래서 높은 작업이 중간 작업에게 밀리는 것처럼 된다."
+    },
+    {
+      "id": "priority-inversion-lock-holder",
+      "rev": 1,
+      "status": "published",
+      "kind": "mechanism",
+      "basis": "description.how.3",
+      "stem": "락을 쥔 낮은 작업 L이 락을 놓지 못하는 까닭은 무엇인가?",
+      "choices": [
+        {
+          "id": "stolen",
+          "text": "H가 L의 락을 빼앗아 가서 L에게는 놓을 락이 없어서",
+          "why": "락은 쥔 쪽이 스스로 놓을 때까지 남이 빼앗을 수 없다. H는 기다릴 뿐이다."
+        },
+        {
+          "id": "permission",
+          "text": "락을 놓으려면 먼저 H에게서 허락을 받아야 하는데 못 받아서",
+          "why": "락은 쥔 스레드가 스스로 놓는다. 놓는 데 다른 스레드의 허락은 필요 없다."
+        },
+        {
+          "id": "killed",
+          "text": "운영체제가 L을 강제로 종료시켜 락이 잠긴 채 남아서",
+          "why": "이 상황에서 L은 종료되지 않는다. CPU를 받지 못해 실행되지 못하고 있을 뿐이다."
+        },
+        {
+          "id": "no-cpu",
+          "text": "락과 무관한 중간 작업이 CPU를 쓰느라 L이 실행 못 해서"
+        }
+      ],
+      "answer": "no-cpu",
+      "explanation": "L은 락을 놓는 코드를 실행하려면 CPU를 받아야 한다. 스케줄러는 L보다 우선순위가 높은 M에게 CPU를 주므로, M이 끝나기 전에는 L이 락을 놓지 못하고 H도 계속 기다린다."
+    },
+    {
+      "id": "priority-inversion-inherit-pick",
+      "rev": 1,
+      "status": "published",
+      "kind": "defense",
+      "basis": "defenses.우선순위 상속",
+      "stem": "높은 작업이 락을 기다릴 때, 락을 쥔 낮은 작업의 우선순위를 그때 일시적으로 올려 주는 방어는?",
+      "choices": [
+        {
+          "id": "atomic",
+          "text": "원자적 연산으로 읽기·수정·쓰기를 한 번에 하기",
+          "defense": "race-condition:원자적 연산",
+          "why": "경쟁 상태를 막는 방어다. 락과 우선순위가 뒤엉킨 역전을 풀지는 못한다."
+        },
+        {
+          "id": "ordering",
+          "text": "자원을 정해진 순서로만 요청하게 해 교착 막기",
+          "defense": "deadlock:자원 획득 순서 고정",
+          "why": "데드락을 막는 방법이다. 락을 쥔 작업의 우선순위를 올리는 일과는 관계가 없다."
+        },
+        {
+          "id": "inherit",
+          "text": "기다리는 높은 작업만큼 락을 쥔 작업의 순위 올리기",
+          "defense": "priority-inversion:우선순위 상속"
+        },
+        {
+          "id": "aging",
+          "text": "기다린 시간이 길수록 우선순위를 조금씩 올려 주는 방식",
+          "defense": "starvation:에이징: 오래 기다린 작업을 우선",
+          "why": "오래 기다린 작업을 돕는 방법이다. 락을 쥔 작업의 우선순위를 올리는 것과는 다르다."
+        }
+      ],
+      "answer": "inherit",
+      "explanation": "우선순위 상속은 H가 L의 락을 기다리는 동안 L의 우선순위를 H와 같게 올린다. L이 M보다 먼저 CPU를 받아 락을 빨리 놓고, 놓는 순간 원래 우선순위로 돌아간다."
+    }
+  ]
+}

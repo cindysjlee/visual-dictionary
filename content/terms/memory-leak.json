@@ -1,0 +1,163 @@
+{
+  "id": "memory-leak",
+  "name": "메모리 누수",
+  "englishName": "Memory Leak",
+  "aliases": ["메모리 릭", "메모리 누출", "memory leak"],
+  "category": "runtime",
+  "summary": "프로그램이 쓰고 난 메모리를 돌려주지 않아 쓸 수 있는 메모리가 점점 줄고, 결국 느려지거나 강제 종료되며 공격자가 이를 일부러 키우면 서비스 거부가 되는 문제",
+  "description": {
+    "definition": "프로그램이 다 쓴 메모리를 돌려주지 않아, 쓸 수 있는 메모리가 점점 줄어드는 문제다.",
+    "analogy": [
+      "도서관에서 빌린 책을 다 읽고도 반납하지 않는 사람이 있다고 하자. 한 권은 티가 나지 않지만, 매번 한 권씩 반납을 빠뜨리면 서가가 점점 비어 가고 결국 새로 빌려줄 책이 없어진다.",
+      "책이 없어진 것이 아니라 아무도 쓰지 않는 책이 집에 쌓여 있는 상태다. 도서관은 그 책이 쓰이는지 알 수 없어서 새 책을 살 수도 없다.",
+      "실제 프로그램에서는 반납 대상이 메모리이고, 프로그램이 끝나면 모두 돌아온다. 하지만 오래 도는 서버에서는 쌓이기만 한다는 점이 다르다."
+    ],
+    "how": [
+      "프로그램은 필요할 때 [[힙]]에서 메모리를 받아 쓰고, 다 쓰면 돌려줘야 한다. 돌려주지 않은 메모리는 프로그램이 끝날 때까지 쓸 수 없는 채로 남는다.",
+      "흔한 원인은 오류를 처리하는 길이다. 정상 흐름에서는 해제하지만, 중간에 오류로 일찍 빠져나가는 길에서 해제를 빠뜨리면 그 요청마다 메모리 조금이 새어 나간다.",
+      "==요청 하나가 새는 양은 작아도, 같은 요청이 수없이 반복되면 사용하는 메모리가 계속 늘어난다==. 서버처럼 오래 도는 프로그램은 쌓이는 양에 끝이 없다. 공격자가 새는 길을 지나가는 요청을 일부러 많이 보낼 수도 있다.",
+      "메모리가 바닥나면 프로그램이 느려지거나 메모리 요청이 실패한다. 운영체제는 [[OOM 킬러]]로 프로그램을 강제로 종료하기도 하고, 이때 서비스가 멈춘다(CWE-401)."
+    ],
+    "why": [
+      "메모리 누수는 눈에 잘 띄지 않다가 시간이 지나 갑자기 서비스를 멈춘다. 재시작하면 잠시 괜찮아져서 원인을 찾기 어렵다. 공격자가 새는 길을 반복해 부르면 서비스 거부 공격이 된다(OWASP).",
+      "원인은 해제가 모든 길에서 보장되지 않는다는 것이다. 모든 길에서 자동으로 해제되게 만들고, 메모리 사용량을 감시하면 막을 수 있다. 가비지 컬렉션 언어도 참조를 계속 쥐고 있으면 같은 문제가 생긴다."
+    ]
+  },
+  "status": "published",
+  "scenario": {
+    "playerType": "flow",
+    "actors": [
+      {
+        "id": "user",
+        "name": "정상 사용자",
+        "role": "user",
+        "kind": "person",
+        "zone": "client"
+      },
+      {
+        "id": "attacker",
+        "name": "공격자",
+        "role": "attacker",
+        "kind": "attacker",
+        "zone": "outside"
+      },
+      {
+        "id": "prog",
+        "name": "오래 도는 서버",
+        "role": "server",
+        "kind": "server",
+        "look": "web",
+        "zone": "server",
+        "screen": { "title": "메모리 사용량", "lines": ["100MB · 일정"] },
+        "mirrorScreen": true
+      },
+      {
+        "id": "os",
+        "name": "운영체제",
+        "role": "server",
+        "kind": "server",
+        "look": "database",
+        "zone": "internal",
+        "screen": { "title": "운영체제", "lines": ["메모리 여유 있음"] },
+        "mirrorScreen": true
+      }
+    ],
+    "steps": [
+      {
+        "action": "send",
+        "from": "user",
+        "to": "prog",
+        "title": "정상 요청은 받은 메모리를 돌려줌",
+        "label": "요청 · 정상 처리",
+        "caption": "정상 사용자의 요청을 처리하면서 서버가 메모리를 받아 쓰고, 끝나면 돌려줍니다. 요청이 끝난 뒤 사용 중인 메모리는 그대로 100MB입니다.",
+        "effects": [
+          { "type": "rewrite", "target": "prog", "screen": { "title": "메모리 사용량", "lines": ["100MB · 처리 뒤에도 그대로"] } }
+        ]
+      },
+      {
+        "action": "send",
+        "from": "user",
+        "to": "prog",
+        "title": "오류가 난 요청에서 해제를 빠뜨림",
+        "label": "잘못된 입력 · 오류 경로",
+        "caption": "잘못된 입력이 들어와 서버가 오류로 일찍 빠져나갑니다. 이 길에는 메모리를 돌려주는 코드가 빠져 있어서, 받은 메모리가 쓰이지도 돌아오지도 않은 채 남습니다. 한 번에 새는 양은 아주 작습니다.",
+        "danger": true,
+        "effects": [
+          { "type": "rewrite", "target": "prog", "screen": { "title": "메모리 사용량", "lines": ["100MB → 101MB", "돌려주지 않은 메모리가 남음"] } }
+        ]
+      },
+      {
+        "action": "send",
+        "from": "attacker",
+        "to": "prog",
+        "title": "같은 오류 요청을 대량으로 보냄",
+        "label": "오류 요청 × 수십만",
+        "burst": 5,
+        "caption": "공격자가 새는 길을 지나가는 오류 요청을 수십만 번 보냅니다. 요청마다 메모리가 조금씩 남아서 서버의 메모리 사용량이 계속 늘어납니다. 서버는 재시작하지 않는 한 한번 새어 나간 메모리를 되찾지 못합니다.",
+        "danger": true,
+        "effects": [
+          { "type": "rewrite", "target": "prog", "screen": { "title": "메모리 사용량", "lines": ["101MB → 수 GB", "계속 늘어나기만 함"] } }
+        ]
+      },
+      {
+        "action": "send",
+        "from": "prog",
+        "to": "os",
+        "title": "서버가 더 쓸 메모리를 요청",
+        "label": "메모리 더 주세요",
+        "caption": "서버가 새 요청을 처리하려고 메모리를 요청하지만, 이미 거의 모든 메모리를 쥐고 있습니다. 운영체제의 메모리 여유가 바닥납니다.",
+        "danger": true,
+        "effects": [
+          { "type": "rewrite", "target": "os", "screen": { "title": "운영체제", "lines": ["메모리 여유 없음", "한 프로그램이 대부분 차지"] } }
+        ]
+      },
+      {
+        "action": "send",
+        "from": "os",
+        "to": "prog",
+        "title": "운영체제가 서버를 강제로 종료",
+        "label": "OOM · 강제 종료",
+        "caption": "메모리가 모자란 운영체제가 메모리를 가장 많이 쓰는 서버를 골라 강제로 종료합니다. 서비스가 멈추고 정상 사용자의 요청도 처리되지 못합니다. 공격자는 큰 트래픽 없이 작은 누수를 반복해서 서비스를 멈췄습니다.",
+        "danger": true,
+        "effects": [
+          { "type": "rewrite", "target": "prog", "screen": { "title": "메모리 사용량", "lines": ["강제 종료됨", "서비스 중단"] } }
+        ]
+      }
+    ]
+  },
+  "defenses": [
+    {
+      "name": "모든 길에서 자동으로 해제",
+      "kind": "defense",
+      "description": "오류로 일찍 빠져나가는 길을 포함해, 어느 길로 끝나도 해제가 실행되게 만듭니다. C++의 RAII와 스마트 포인터, Go의 defer, Java의 try-with-resources, Python의 with가 그 예입니다. ==해제를 사람이 일일이 기억하게 하지 않고 언어와 구조가 대신하게 하는 것==입니다.",
+      "blockedAtStep": 2,
+      "blockedTitle": "오류 길에서도 메모리를 돌려줌",
+      "blockedLabel": "자동 해제 · 누수 없음",
+      "blockedCaption": "이 서버는 해제가 어느 길로 끝나도 자동으로 실행되게 되어 있습니다. 잘못된 입력으로 오류 길에 들어가도 받았던 메모리가 돌아오고, 요청이 끝난 뒤 메모리 사용량은 그대로입니다. 같은 요청을 수십만 번 보내도 쌓이지 않습니다.",
+      "overrides": [
+        {
+          "step": 2,
+          "effects": [
+            { "type": "rewrite", "target": "prog", "screen": { "title": "메모리 사용량", "lines": ["100MB · 그대로", "오류 길에서도 반납됨"] } }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "메모리 한도와 사용량 감시",
+      "kind": "defense",
+      "description": "프로세스마다 쓸 수 있는 메모리 상한(컨테이너 메모리 제한 등)을 정하고, 사용량이 오르는 추세를 경보로 알립니다. 한 프로그램이 새더라도 시스템 전체가 아니라 그 프로그램만 멈추고, 사람이 일찍 알아챕니다. 근본 원인을 고치지는 못하는 보조 수단입니다."
+    },
+    {
+      "name": "개발 단계의 누수 탐지",
+      "kind": "defense",
+      "description": "LeakSanitizer나 Valgrind 같은 도구는 프로그램이 끝날 때 돌려주지 않은 메모리가 남았는지 알려 줍니다. 오류 길을 일부러 지나가게 하는 테스트와 함께 쓰면 해제 누락을 개발 중에 찾을 수 있습니다. 가비지 컬렉션 언어에서는 힙 덤프로 불필요하게 쥔 참조를 찾습니다."
+    }
+  ],
+  "references": [
+    { "title": "CWE-401 · Missing Release of Memory after Effective Lifetime", "url": "https://cwe.mitre.org/data/definitions/401.html" },
+    { "title": "OWASP · Memory leak", "url": "https://owasp.org/www-community/vulnerabilities/Memory_leak" },
+    { "title": "Clang · AddressSanitizer(LeakSanitizer 포함)", "url": "https://clang.llvm.org/docs/AddressSanitizer.html" }
+  ],
+  "related": ["double-free", "use-after-free", "call-stack"]
+}

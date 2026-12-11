@@ -254,11 +254,7 @@
       "url": "https://pages.cs.wisc.edu/~remzi/OSTEP/threads-bugs.pdf"
     }
   ],
-  "related": [
-    "race-condition",
-    "deadlock",
-    "priority-inversion"
-  ],
+  "related": ["race-condition", "deadlock", "priority-inversion"],
   "figures": [
     {
       "part": "how",

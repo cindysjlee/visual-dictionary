@@ -50,7 +50,7 @@ test("비회원에게는 도장·n/전체 완독이 없고, 로그인하면 완�
   await expect(section(page).locator(".la-path-count")).toHaveCount(0);
   await expect(page.getByRole("complementary", { name: "내 진행률" })).toContainText("로그인하면");
 
-  const done = [paths[0]!.steps[0]!, paths[2]!.steps[2]!]; // 각각 한 경로에만 있는 용어(경로를 고칠 때 확인)
+  const done = [paths[0]!.steps[0]!, paths[2]!.steps[3]!]; // 각각 한 경로에만 있는 용어(경로를 고칠 때 확인)
   await signedIn(page, done);
   await page.goto("/terms");
   await expect(section(page).locator(".la-seal")).toHaveCount(done.length);

@@ -1,0 +1,143 @@
+{
+  "id": "slowloris",
+  "name": "슬로로리스",
+  "englishName": "Slowloris",
+  "aliases": ["Slowloris", "느린 헤더 공격", "슬로 HTTP 공격"],
+  "category": "network",
+  "summary": "요청을 끝내지 않고 헤더를 아주 천천히 보내 연결을 오래 붙잡아 두어, 서버의 동시 연결 칸을 채워 정상 사용자를 막는 서비스 거부 공격",
+  "description": {
+    "definition": "요청을 끝내지 않고 아주 천천히 보내 연결 칸을 계속 붙잡아, 정상 사용자가 들어오지 못하게 하는 공격이다.",
+    "analogy": [
+      "식당에 자리가 6개뿐인데, 손님 6명이 자리에 앉아서 주문을 한 글자씩 아주 천천히 말한다고 하자. 직원은 주문이 끝나야 일어설 수 있다고 생각해서 계속 기다린다.",
+      "손님들은 돈을 내지도 음식을 먹지도 않지만 자리는 계속 차 있다. 진짜 손님이 와도 앉을 자리가 없다.",
+      "실제 서버에서는 자리가 연결 칸이고, 이 공격이 대량의 트래픽 없이도 가능하다는 점이 다르다. 요청이 아주 적어도 칸이 모두 찬다."
+    ],
+    "how": [
+      "웹 서버는 동시에 열어 둘 수 있는 연결의 수가 정해져 있다. 요청 하나는 [[HTTP 헤더]]를 끝까지 받아야 처리를 시작하고, 그때까지 연결을 열어 둔 채 기다린다.",
+      "공격자는 연결을 많이 열고 헤더를 보내다가 끝맺지 않는다. 그리고 서버가 포기하기 전에 헤더 한 줄 같은 아주 작은 데이터를 가끔 보내 연결이 살아 있게 한다.",
+      "==연결마다 기다리는 칸이 하나씩 차서 결국 동시 연결 칸이 모두 찬다==. 서버는 공격 연결이 느린 클라이언트와 구분되지 않아 끊지 못한다.",
+      "새 연결이 오면 서버는 받을 칸이 없어 거절하거나 오래 기다리게 한다. 정상 사용자는 사이트에 들어가지 못한다."
+    ],
+    "why": [
+      "공격에 큰 대역폭이 필요 없어서 컴퓨터 한 대로도 서버 하나를 멈출 수 있다(CWE-400). 연결 수로 버티는 서버 구조가 약하다.",
+      "헤더를 받는 시간에 제한을 둔다. 한 주소의 동시 연결 수도 제한한다. [[리버스 프록시]]가 요청을 다 받은 뒤에 서버에 넘기게 하면 더 안전하다."
+    ]
+  },
+  "status": "published",
+  "scenario": {
+    "playerType": "flow",
+    "actors": [
+      {
+        "id": "client",
+        "name": "정상 사용자",
+        "role": "user",
+        "kind": "server",
+        "look": "laptop",
+        "zone": "client",
+        "site": "내 컴퓨터",
+        "screen": { "title": "브라우저", "lines": ["아직 요청 없음"] },
+        "mirrorScreen": true
+      },
+      {
+        "id": "server",
+        "name": "웹 서버",
+        "role": "server",
+        "kind": "server",
+        "look": "web",
+        "zone": "server",
+        "site": "www.example",
+        "slots": { "label": "동시 연결 칸", "size": 6 }
+      },
+      {
+        "id": "attacker",
+        "name": "공격자",
+        "role": "attacker",
+        "kind": "attacker",
+        "zone": "outside"
+      }
+    ],
+    "steps": [
+      {
+        "action": "send",
+        "from": "attacker",
+        "to": "server",
+        "burst": 6,
+        "title": "연결을 많이 열고 헤더를 시작",
+        "label": "연결 × 수백 · 헤더 시작만",
+        "caption": "공격자가 연결을 많이 열고 요청 헤더를 보내기 시작합니다. 요청이 끝나지 않았으므로 서버는 연결마다 칸 하나를 쓰고 나머지 헤더를 기다립니다. 칸이 빠르게 찹니다.",
+        "danger": true,
+        "effects": [{ "type": "occupy", "target": "server", "count": 6 }]
+      },
+      {
+        "action": "send",
+        "from": "attacker",
+        "to": "server",
+        "burst": 6,
+        "title": "아주 작은 데이터를 가끔 보냄",
+        "label": "헤더 한 줄씩 · 몇 십 초마다",
+        "caption": "서버가 시간 초과로 연결을 끊지 않도록 공격자는 헤더 한 줄 같은 작은 데이터를 가끔 보냅니다. 연결은 살아 있고 요청은 끝나지 않아서, 칸은 계속 차 있습니다. 보내는 데이터가 아주 적어서 눈에 띄지도 않습니다.",
+        "danger": true
+      },
+      {
+        "action": "send",
+        "from": "client",
+        "to": "server",
+        "title": "정상 사용자의 연결이 거절됨",
+        "label": "GET / · 연결 요청",
+        "caption": "정상 사용자가 사이트에 연결하려 합니다. 하지만 동시 연결 칸이 6/6으로 모두 차 있어서, 서버는 새 연결을 받을 칸이 없습니다. 공격 연결과 정상 연결은 같은 칸을 놓고 경쟁하지도 못합니다.",
+        "danger": true,
+        "effects": [
+          { "type": "rewrite", "target": "client", "screen": { "title": "브라우저", "lines": ["연결 중...", "서버가 응답하지 않음"] } },
+          { "type": "occupy", "target": "server", "refused": true, "reason": "연결 칸 가득" }
+        ]
+      },
+      {
+        "action": "send",
+        "from": "client",
+        "to": "client",
+        "title": "페이지를 열지 못함",
+        "label": "응답 없음",
+        "caption": "정상 사용자는 기다리다가 결국 페이지를 열지 못합니다. 서버는 멀쩡히 켜져 있고 CPU도 한가하지만, 연결 칸을 공격 연결에 빼앗겨 아무도 받지 못합니다.",
+        "danger": true,
+        "effects": [
+          { "type": "rewrite", "target": "client", "screen": { "title": "브라우저", "lines": ["페이지를 열 수 없음", "시간 초과"] } }
+        ]
+      }
+    ]
+  },
+  "defenses": [
+    {
+      "name": "헤더 수신 제한 시간",
+      "kind": "defense",
+      "description": "요청 헤더를 받는 데 걸리는 시간에 제한을 둡니다. 정해진 시간 안에 헤더가 끝나지 않거나 전송 속도가 너무 느린 연결은 끊습니다. 아파치의 `mod_reqtimeout`이 이런 제한을 주는 모듈입니다. ==붙잡힌 칸이 곧 비워지므로 공격자는 연결을 계속 새로 열어야 하고, 칸을 채우기가 훨씬 어려워집니다==. 제한을 너무 짧게 잡으면 정말 느린 네트워크의 사용자도 끊깁니다.",
+      "blockedAtStep": 3,
+      "blockedTitle": "시간 초과로 칸이 비워짐",
+      "blockedLabel": "느린 연결 끊김 · 칸 비어 연결 수락",
+      "blockedCaption": "서버는 정해진 시간 안에 끝나지 않은 헤더 연결을 끊어 칸을 비웁니다. 공격자가 다시 연결해도 칸을 한꺼번에 채우기 어렵고, 정상 사용자의 연결은 빈 칸에서 수락됩니다.",
+      "overrides": [
+        {
+          "step": 3,
+          "effects": [
+            { "type": "vacate", "target": "server", "count": 6 },
+            { "type": "rewrite", "target": "client", "screen": { "title": "브라우저", "lines": ["연결됨", "페이지를 받는 중"] } }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "한 주소당 동시 연결 제한",
+      "kind": "defense",
+      "description": "한 IP 주소가 동시에 열 수 있는 연결의 수에 상한을 둡니다. 한 주소가 칸을 모두 차지하지 못하므로 컴퓨터 한 대로 하는 공격은 막힙니다. 여러 주소로 나누어 공격하면 한계가 있고, 회사나 학교처럼 한 주소를 여럿이 쓰는 곳의 정상 사용자가 막힐 수 있어서 상한을 알맞게 정해야 합니다."
+    },
+    {
+      "name": "리버스 프록시의 요청 완성 후 전달",
+      "kind": "defense",
+      "description": "서버 앞에 리버스 프록시나 CDN을 두고, 요청을 끝까지 받은 뒤에만 서버에 넘기게 합니다. 끝나지 않은 느린 연결은 프록시가 붙잡고 있을 뿐 서버의 칸을 쓰지 않습니다. 프록시는 연결을 아주 많이 열어 둘 수 있게 만들어져 있고, 제한 시간도 프록시에서 한 번에 설정할 수 있습니다."
+    }
+  ],
+  "references": [
+    { "title": "CWE-400 · Uncontrolled Resource Consumption", "url": "https://cwe.mitre.org/data/definitions/400.html" },
+    { "title": "Apache · mod_reqtimeout", "url": "https://httpd.apache.org/docs/2.4/mod/mod_reqtimeout.html" }
+  ],
+  "related": ["syn-flood", "dns-amplification", "tcp-handshake"]
+}

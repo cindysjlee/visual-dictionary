@@ -142,11 +142,7 @@
   "references": [
     { "title": "Wikipedia · Context switch", "url": "https://en.wikipedia.org/wiki/Context_switch" }
   ],
-  "related": [
-    "page-fault",
-    "deadlock",
-    "process-thread"
-  ],
+  "related": ["page-fault", "deadlock", "process-thread", "system-call"],
   "figures": [
     {
       "part": "how",

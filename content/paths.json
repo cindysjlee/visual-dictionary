@@ -3,11 +3,12 @@
     "id": "network",
     "category": "network",
     "title": "네트워크",
-    "why": "연결이 어떻게 맺어지는지 먼저 보고, 그 연결을 훑는 정찰과 꽉 채워 막는 공격, 암호화를 벗기는 공격으로 넘어간다.",
+    "why": "연결이 어떻게 맺어지는지 보고, 연결을 훑는 정찰과 칸을 채워 막는 두 공격, 암호화를 벗기는 공격으로 넘어간다.",
     "steps": [
       "tcp-handshake",
       "port-scan",
       "syn-flood",
+      "slowloris",
       "ssl-stripping"
     ]
   },
@@ -15,12 +16,13 @@
     "id": "web",
     "category": "web-security",
     "title": "웹 공격",
-    "why": "스크립트 삽입으로 시작해, 훔친 쿠키로 행세하는 공격과 토큰을 위조하는 공격을 거쳐, 쿠키가 자동으로 실려 가는 점을 노리는 공격까지 이어진다.",
+    "why": "스크립트 삽입에서 쿠키 도용과 토큰 위조를 거쳐, 쿠키가 실려 가는 점을 노리는 공격과 출처 설정 실수까지 본다.",
     "steps": [
       "xss",
       "session-hijacking",
       "jwt-forgery",
-      "csrf"
+      "csrf",
+      "cors"
     ]
   },
   {
@@ -51,9 +53,10 @@
     "id": "input",
     "category": "web-security",
     "title": "입력 믿기와 유출",
-    "why": "입력을 그대로 믿은 서버가 쿼리와 파일 경로에서 뚫리는 모습을 보고, 데이터가 새어 나가도 비밀번호를 지키는 저장법으로 마무리한다.",
+    "why": "입력을 믿은 서버가 쿼리·명령·파일 경로에서 뚫리는 모습을 보고, 유출돼도 비밀번호를 지키는 저장법으로 마무리한다.",
     "steps": [
       "sql-injection",
+      "command-injection",
       "path-traversal",
       "password-hashing"
     ]
@@ -62,12 +65,25 @@
     "id": "memory",
     "category": "runtime",
     "title": "메모리 안전",
-    "why": "함수가 쓰는 호출 스택에서 출발해, 스택이 넘치는 문제와 버퍼를 넘겨 쓰는 문제, 해제한 메모리를 쓰는 문제를 차례로 본다.",
+    "why": "호출 스택에서 출발해, 스택과 버퍼가 넘치는 문제, 해제한 메모리를 쓰는 문제와 두 번 해제하는 문제를 차례로 본다.",
     "steps": [
       "call-stack",
       "stack-overflow",
       "buffer-overflow",
-      "use-after-free"
+      "use-after-free",
+      "double-free"
+    ]
+  },
+  {
+    "id": "concurrency",
+    "category": "os",
+    "title": "자원을 둘러싼 다툼",
+    "why": "검사와 사용 사이의 틈에서 시작해, 낮은 우선순위가 높은 쪽을 막는 역전과 오래 못 받는 기아 상태를 본다.",
+    "steps": [
+      "race-condition",
+      "toctou",
+      "priority-inversion",
+      "starvation"
     ]
   }
 ]

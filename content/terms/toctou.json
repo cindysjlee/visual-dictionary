@@ -1,0 +1,151 @@
+{
+  "id": "toctou",
+  "name": "TOCTOU 경쟁 상태",
+  "englishName": "Time-of-check to Time-of-use",
+  "aliases": ["TOCTOU", "검사 시점과 사용 시점 사이의 경쟁", "time-of-check time-of-use"],
+  "category": "os",
+  "summary": "대상을 검사한 시점과 실제로 쓰는 시점 사이의 틈에 공격자가 대상을 바꿔치기해, 검사를 통과한 것과 다른 것을 쓰게 만드는 경쟁 상태 취약점",
+  "description": {
+    "definition": "검사한 시점과 쓰는 시점 사이의 틈에 대상을 바꿔치기해, 검사를 우회하는 [[경쟁 상태]] 취약점이다.",
+    "analogy": [
+      "공항에서 보안 검색을 마친 가방이 탑승구로 가는 길에 놓여 있다고 하자. 검색대는 가방을 확인해 통과시켰다. 그런데 누군가 가방이 비행기에 실리기 전에 다른 가방으로 바꿔 놓는다.",
+      "검사는 정확했지만 검사한 가방과 실리는 가방이 다르다. 검사가 안전을 보장하려면, 검사한 바로 그것이 쓰여야 한다.",
+      "컴퓨터에서 이 틈은 아주 짧지만, 공격자가 같은 시도를 수없이 반복해 틈을 맞춘다는 점이 다르다."
+    ],
+    "how": [
+      "권한이 높은 프로그램이 사용자가 지정한 파일을 열기 전에 먼저 검사한다. `access()` 같은 호출로 그 사용자가 읽을 수 있는 파일인지 이름으로 확인한다. 통과하면 같은 이름으로 `open()`을 한다.",
+      "검사와 열기는 서로 다른 호출이어서 그 사이에 다른 프로세스가 끼어들 수 있다. 프로그램은 두 번 다 같은 이름을 쓰니 같은 파일이라고 믿는다.",
+      "==공격자는 그 틈에 이름이 가리키는 파일을 바꾼다==. 예를 들어 [[심볼릭 링크]]를 바꿔서 이름이 사용자 자신의 파일이 아닌 비공개 파일을 가리키게 한다. 프로그램은 높은 권한으로 그 파일을 연다.",
+      "틈이 아주 짧아서 한 번에 성공하기는 어렵지만, 공격자는 검사와 사용 사이를 노리며 같은 시도를 반복한다. 이 설명은 원리 수준이며 구체적인 공격 방법은 다루지 않는다."
+    ],
+    "why": [
+      "검사를 통과했다는 사실이 안전을 보장하지 않는다. 검사한 대상과 쓰는 대상이 달라지면 권한 없는 사용자가 비공개 파일을 읽거나 덮어쓸 수 있다(CWE-367).",
+      "원인은 검사와 사용이 하나로 묶여 있지 않다는 것이다. 이름으로 검사하는 대신 열린 파일 자체를 검사하거나, [[최소 권한]]으로 실행해 틈이 있어도 피해가 작게 만든다."
+    ]
+  },
+  "status": "published",
+  "scenario": {
+    "playerType": "flow",
+    "actors": [
+      {
+        "id": "app",
+        "name": "관리자 권한 프로그램",
+        "role": "server",
+        "kind": "server",
+        "look": "laptop",
+        "zone": "client",
+        "screen": { "title": "프로그램", "lines": ["요청한 파일을 읽어 줌", "/tmp/report"] },
+        "mirrorScreen": true
+      },
+      {
+        "id": "attacker",
+        "name": "공격자",
+        "role": "attacker",
+        "kind": "attacker",
+        "zone": "outside"
+      },
+      {
+        "id": "fs",
+        "name": "파일 시스템",
+        "role": "database",
+        "kind": "database",
+        "look": "database",
+        "zone": "server",
+        "gate": true,
+        "screen": { "title": "/tmp/report", "lines": ["공격자 본인의 파일", "읽기 가능"] },
+        "mirrorScreen": true
+      }
+    ],
+    "steps": [
+      {
+        "action": "send",
+        "from": "app",
+        "to": "fs",
+        "title": "이름으로 권한을 검사함",
+        "label": "access(\"/tmp/report\")",
+        "caption": "프로그램은 사용자가 읽어 달라고 한 /tmp/report가 사용자가 읽을 수 있는 파일인지 이름으로 확인합니다. 지금은 사용자 본인의 파일이어서 검사를 통과합니다.",
+        "effects": [
+          {
+            "type": "inspect",
+            "at": "fs",
+            "contents": ["파일 이름: /tmp/report", "주인: 요청한 사용자"],
+            "checks": [{ "name": "사용자가 읽을 수 있는 파일인가", "result": "읽을 수 있음 · 통과", "status": "ok" }]
+          }
+        ]
+      },
+      {
+        "action": "send",
+        "from": "attacker",
+        "to": "fs",
+        "title": "그 틈에 이름이 가리키는 파일을 바꿈",
+        "label": "이름을 비공개 파일에 연결",
+        "caption": "프로그램이 검사를 마치고 파일을 열기 직전의 짧은 틈에, 공격자가 /tmp/report라는 이름을 사용자가 읽을 수 없는 비공개 파일에 연결해 바꿔치기합니다. 이름은 그대로인데 가리키는 파일이 달라졌습니다.",
+        "danger": true,
+        "effects": [
+          { "type": "rewrite", "target": "fs", "screen": { "title": "/tmp/report", "lines": ["이름이 바뀌어 연결됨", "비공개 파일을 가리킴"] } }
+        ]
+      },
+      {
+        "action": "send",
+        "from": "app",
+        "to": "fs",
+        "title": "검사한 이름으로 파일을 엶",
+        "label": "open(\"/tmp/report\")",
+        "caption": "프로그램은 방금 검사를 통과한 이름이라 믿고 같은 이름으로 파일을 엽니다. 이름이 가리키는 파일이 바뀌었다는 사실은 알지 못하고, 높은 권한으로 비공개 파일을 엽니다.",
+        "danger": true,
+        "effects": [
+          { "type": "rewrite", "target": "app", "screen": { "title": "프로그램", "lines": ["비공개 파일을 열었음", "검사는 이미 끝났다고 믿음"] } }
+        ]
+      },
+      {
+        "action": "send",
+        "from": "fs",
+        "to": "app",
+        "title": "비공개 내용이 사용자에게 전달됨",
+        "label": "비공개 파일 내용",
+        "caption": "프로그램이 읽은 내용이 요청한 사용자에게 그대로 전달됩니다. 검사는 정확했지만 검사한 파일과 연 파일이 달라서, 읽을 수 없어야 할 내용이 새어 나갔습니다.",
+        "danger": true
+      }
+    ]
+  },
+  "defenses": [
+    {
+      "name": "열린 파일을 기준으로 검사",
+      "kind": "defense",
+      "description": "이름으로 검사하고 따로 여는 대신, ==먼저 파일을 열어서 얻은 핸들(파일 디스크립터)로 검사하고 그 핸들로만 읽습니다==. 열린 뒤에는 이름이 바뀌어도 이미 연 파일은 그대로여서 검사한 파일과 쓰는 파일이 같습니다. 심볼릭 링크를 따라가지 않도록 하는 옵션도 함께 씁니다.",
+      "blockedAtStep": 3,
+      "blockedTitle": "열고 난 뒤 핸들로 검사해 거절",
+      "blockedLabel": "열린 파일 검사 · 거절",
+      "blockedCaption": "프로그램은 파일을 먼저 열고, 열린 핸들이 가리키는 파일의 주인과 권한을 확인합니다. 바꿔치기된 비공개 파일은 사용자의 것이 아니어서 검사에서 거절됩니다. 검사한 대상과 읽는 대상이 같은 핸들이라 틈이 없습니다.",
+      "overrides": [
+        {
+          "step": 3,
+          "effects": [
+            {
+              "type": "inspect",
+              "at": "fs",
+              "contents": ["열린 핸들이 가리키는 파일", "주인: 다른 사용자(비공개)"],
+              "checks": [{ "name": "열린 파일이 사용자의 것인가", "result": "아님 → 거절", "status": "fail" }]
+            },
+            { "type": "rewrite", "target": "app", "screen": { "title": "프로그램", "lines": ["열린 파일이 사용자 것이 아님", "읽지 않고 오류 처리"] } }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "요청자의 권한으로 실행",
+      "kind": "defense",
+      "description": "파일을 여는 순간만이라도 프로그램이 높은 권한 대신 요청한 사용자의 권한으로 동작하게 합니다. 그러면 바꿔치기가 성공해도 운영체제가 그 사용자에게 허용하지 않은 파일은 열리지 않습니다. 최소 권한 원칙으로 틈이 있어도 피해를 줄이는 방법입니다."
+    },
+    {
+      "name": "안전한 임시 파일과 배타적 생성",
+      "kind": "defense",
+      "description": "임시 파일은 예측 가능한 이름 대신 시스템이 고른 고유한 이름으로 만들고, 같은 이름이 이미 있으면 실패하는 배타적 생성 옵션을 씁니다. 공격자가 미리 만들어 둔 링크를 프로그램이 대신 열어 주는 일을 막습니다."
+    }
+  ],
+  "references": [
+    { "title": "CWE-367 · Time-of-check Time-of-use (TOCTOU) Race Condition", "url": "https://cwe.mitre.org/data/definitions/367.html" },
+    { "title": "Linux man-pages · access(2) (검사와 열기 사이의 틈 경고)", "url": "https://man7.org/linux/man-pages/man2/access.2.html" }
+  ],
+  "related": ["race-condition", "path-traversal", "mutex-semaphore"]
+}

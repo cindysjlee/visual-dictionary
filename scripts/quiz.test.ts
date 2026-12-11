@@ -81,9 +81,9 @@ describe("실제 content/quizzes", () => {
     expect(r.warnings).toEqual([]);
     const all = r.quizzes.flatMap((q) => q.questions);
     const published = all.filter((q) => q.status === "published").map((q) => q.id).sort();
-    expect(published.length).toBe(71); // 공개 용어 30개(csrf는 문 1·2만, 나머지 29개는 2~3문제)
+    expect(published.length).toBe(101); // 공개 용어 40개(csrf는 문 1·2만, 나머지 39개는 2~3문제)
     const drafts = all.filter((q) => q.status === "draft").map((q) => q.id);
-    // 검수 전인 것: csrf 문 3뿐(CH-103에서 새 용어 10개의 문제 27개를 공개했다). 새 draft를 넣으면 이 줄과 아래 장부 검사를 의도적으로 고친다
+    // 검수 전인 것: csrf 문 3뿐(CH-103·CH-104에서 새 용어 20개의 문제를 공개했다). 새 draft를 넣으면 이 줄과 아래 장부 검사를 의도적으로 고친다
     expect(drafts).toEqual(["csrf-token-where"]);
     expect(new Set([...published, ...drafts]).size).toBe(all.length); // 모든 문제는 published 아니면 draft이고 겹치지 않는다
     expect(all.every((q) => q.rev === 1)).toBe(true);
@@ -102,9 +102,8 @@ describe("실제 content/quizzes", () => {
     for (const b of Object.values(built)) if (b) expect(b.questions.every((q) => q.status === "published")).toBe(true); // draft는 새지 않는다(공개 문제가 없는 draft 용어는 undefined)
     expect(built.csrf!.questions.map((q) => q.id)).toEqual(["csrf-trust-cookie", "csrf-token-why"]);
     expect(builtQuiz(r.quizzes.find((q) => q.termId === "csrf")!, true)!.questions).toHaveLength(3); // 개발 빌드에는 draft도
-    // 공개 문제가 없는 용어(priority-inversion: draft 용어)는 문제 파일도 퀴즈 탭도 없다
-    expect(r.quizzes.find((q) => q.termId === "priority-inversion")).toBeUndefined();
-    expect(terms.find((t) => t.id === "priority-inversion")!.status).toBe("draft");
+    // CH-104에서 priority-inversion도 공개됐다: 지금은 draft 용어가 없어, 문제 없는 용어는 테스트가 index에서 일부러 뺀다(tabs·quiz E2E)
+    expect(terms.every((t) => t.status === "published")).toBe(true);
   });
 });
 
