@@ -207,6 +207,7 @@
     "dns-amplification",
     "tcp-handshake"
   ],
+  "prerequisites": ["tcp-handshake"],
   "figures": [
     {
       "part": "how",

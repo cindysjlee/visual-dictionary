@@ -213,6 +213,7 @@
     "mutex-semaphore",
     "context-switch"
   ],
+  "prerequisites": ["mutex-semaphore", "context-switch"],
   "figures": [
     {
       "part": "how",

@@ -135,6 +135,13 @@ describe("termSchema", () => {
       expect(issuePaths(withFigures(four))).toContain("figures");
     });
   });
+  it("선수 용어: 자기 자신·중복·4개 이상은 오류", () => {
+    const csrf = example("csrf");
+    expect(issuePaths({ ...csrf, prerequisites: ["xss", "csrf"] })).toContain("prerequisites.1");
+    expect(issuePaths({ ...csrf, prerequisites: ["xss", "xss"] })).toContain("prerequisites.1");
+    expect(issuePaths({ ...csrf, prerequisites: ["a", "b", "c", "d"] })).toContain("prerequisites");
+    expect(issuePaths({ ...csrf, prerequisites: ["xss"] })).toEqual([]);
+  });
   it("관련 용어에 자기 자신을 넣으면 오류", () => {
     const csrf = example("csrf");
     expect(issuePaths({ ...csrf, related: ["xss", "csrf"] })).toContain("related.1");

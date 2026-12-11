@@ -222,6 +222,7 @@
     "path-traversal",
     "mutex-semaphore"
   ],
+  "prerequisites": ["race-condition"],
   "figures": [
     {
       "part": "how",

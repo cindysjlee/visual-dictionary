@@ -32,9 +32,7 @@ const visibleLabels = (page: Page) =>
   });
 
 // 스택형은 행위자 라벨 규칙이 달라(프레임 라벨) 흐름형·점유형만 본다.
-// 공개 전 용어 중 dns-spoofing(430px 6단계)·page-fault(디스크·물리 메모리)는 좁은 화면에서 이름표가 숨는 것을 알고 있다(CH-103에서 보고만 하고 고치지 않았다: 기존 공개 용어 장면은 건드리지 않는다)
-const KNOWN_HIDDEN = new Set(["dns-spoofing", "page-fault"]);
-for (const term of terms.filter((t) => t.scenario.playerType !== "stack" && !KNOWN_HIDDEN.has(t.id))) {
+for (const term of terms.filter((t) => t.scenario.playerType !== "stack")) {
   for (const width of WIDTHS) {
     test(`좁은 화면(${width}px) · ${term.id}: 단계마다 무대 안의 행위자 이름표가 보이고 겹치거나 잘리지 않는다`, { tag: ["@narrow", `@${term.id}`] }, async ({ page }) => {
       await page.setViewportSize({ width, height: 800 });

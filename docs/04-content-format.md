@@ -57,6 +57,7 @@
 | `defenses[].branchAtStep`, `steps` | | `solution`만, 둘은 함께 쓴다. `branchAtStep`(1부터, 기본 `steps` 길이 이하)부터 원래 단계 대신 이 `steps`(대체 흐름, `scenario.steps`와 같은 형식)를 끝까지 재생한다. 없으면 설명만 있는 보조 해결 방법 |
 | `references` | O | 1개 이상 |
 | `related` | | 다른 용어의 `id`. 존재하지 않는 id면 빌드 경고 |
+| `prerequisites` | | 먼저 보면 좋은 용어의 `id`(최대 3개, CH-105). 자기 자신·중복은 형식 오류, 없는 id·공개되지 않은(draft) 용어·순환(A→B→A)은 빌드 오류. 용어 머리에 "먼저 보면 좋은 용어: …"로 나온다 |
 | `figures` | | 설명 옆 그림(최대 3개, 부분마다 하나). 아래 "용어 옆 그림" |
 
 ### 본문 표시 (`description`, `defenses[].description`)

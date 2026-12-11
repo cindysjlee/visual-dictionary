@@ -211,6 +211,7 @@
   "related": [
     "session-hijacking"
   ],
+  "prerequisites": ["tls-handshake"],
   "figures": [
     {
       "part": "how",

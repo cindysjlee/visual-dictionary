@@ -278,6 +278,7 @@
     "buffer-overflow",
     "memory-leak"
   ],
+  "prerequisites": ["use-after-free"],
   "figures": [
     {
       "part": "how",

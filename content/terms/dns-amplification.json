@@ -267,6 +267,7 @@
     "dns-resolution",
     "syn-flood"
   ],
+  "prerequisites": ["dns-resolution"],
   "figures": [
     {
       "part": "how",

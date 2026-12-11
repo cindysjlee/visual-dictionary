@@ -21,6 +21,7 @@ XSS, CSRF 같은 보안 공격과 콜 스택, 데드락 같은 CS 개념을 단�
 | `docs/09-traceability.md` | 요구사항 추적 매트릭스(요구사항→설계→코드→테스트) |
 | `docs/10-test-report.md` | 테스트 계획·결과 보고서 |
 | `docs/11-quiz.md` | 용어 쪽 탭·퀴즈·노트 설계: 탭 구조, 문제 형식·검수, API·저장, 위협 모델, 배포·비용, 화면 상태, 테스트, 구현 작업 목록(T → Q1~Q7 → N) |
+| `docs/13-backup-recovery.md` | 백업·복구: 데이터별 보호 수단, 학습 기록 PITR 35일, 시나리오별 복구 절차, 복구 연습, 한계 (CH-105) |
 | `docs/12-operations-monitoring.md` | 운영 감시: 경보·SNS·대시보드·저장 쿼리, 15분 GitHub 점검, 시나리오 표, 못 잡는 것, 운영자 할 일, 비용 (CH-99) |
 | `docs/examples/*.json` | CSRF(흐름형), 콜 스택(스택형), 데드락(점유형) 예시 데이터 |
 

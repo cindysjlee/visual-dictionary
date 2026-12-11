@@ -99,5 +99,6 @@
   "cors-allow-pick": "active",
   "slowloris-what": "active",
   "slowloris-effect": "active",
-  "slowloris-timeout-pick": "active"
+  "slowloris-timeout-pick": "active",
+  "csrf-token-where": "active"
 }

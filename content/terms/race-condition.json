@@ -256,6 +256,7 @@
     }
   ],
   "related": ["deadlock", "mutex-semaphore", "process-thread", "toctou"],
+  "prerequisites": ["process-thread"],
   "figures": [
     {
       "part": "how",

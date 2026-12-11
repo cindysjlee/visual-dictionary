@@ -173,6 +173,19 @@ export function loadTerms(
     );
   }
 
+  // 선수 용어: 공개된 용어만(draft·없는 id 금지), 순환 금지(A→B→A)
+  const preOf = new Map(terms.map((t) => [t.id, t.prerequisites]));
+  const statusOf = new Map(terms.map((t) => [t.id, t.status]));
+  for (const term of terms) {
+    term.prerequisites.forEach((pid, i) => {
+      if (!statusOf.has(pid)) errors.push(`${term.id}.json: prerequisites[${i}] - 없는 용어 id: ${pid}`);
+      else if (term.status === "published" && statusOf.get(pid) !== "published") errors.push(`${term.id}.json: prerequisites[${i}] - 공개된(published) 용어가 아닙니다: ${pid}`);
+    });
+    const seen = new Set<string>();
+    const walk = (id: string): boolean => (id === term.id && seen.size > 0) || (!seen.has(id) && (seen.add(id), (preOf.get(id) ?? []).some(walk)));
+    if ((term.prerequisites ?? []).some(walk)) errors.push(`${term.id}.json: prerequisites - 순환합니다(선수 용어가 다시 이 용어를 선수로 둠)`);
+  }
+
   for (const term of terms) {
     term.related.forEach((relatedId, i) => {
       if (!fileById.has(relatedId)) warnings.push(`${term.id}.json: related[${i}] - 없는 용어 id: ${relatedId}`);

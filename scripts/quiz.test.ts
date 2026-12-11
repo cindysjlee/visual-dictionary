@@ -75,16 +75,16 @@ describe("퀴즈 스키마", () => {
 });
 
 describe("실제 content/quizzes", () => {
-  it("오류도 경고도 없고, 공개 문제는 장부와 정확히 같으며, draft는 csrf 문 3뿐이고 장부에 없다, 문제는 모두 rev 1", () => {
+  it("오류도 경고도 없고, 공개 문제는 장부와 정확히 같으며, draft는 없고(있다면 장부에 없다), 문제는 모두 rev 1", () => {
     const r = loadQuizzes(terms);
     expect(r.errors).toEqual([]);
     expect(r.warnings).toEqual([]);
     const all = r.quizzes.flatMap((q) => q.questions);
     const published = all.filter((q) => q.status === "published").map((q) => q.id).sort();
-    expect(published.length).toBe(101); // 공개 용어 40개(csrf는 문 1·2만, 나머지 39개는 2~3문제)
+    expect(published.length).toBe(102); // 공개 용어 40개, 모두 2~3문제
     const drafts = all.filter((q) => q.status === "draft").map((q) => q.id);
-    // 검수 전인 것: csrf 문 3뿐(CH-103·CH-104에서 새 용어 20개의 문제를 공개했다). 새 draft를 넣으면 이 줄과 아래 장부 검사를 의도적으로 고친다
-    expect(drafts).toEqual(["csrf-token-where"]);
+    // 지금은 검수 전인 문제가 없다(CH-105에서 csrf 문 3까지 공개). 새 draft를 넣으면 이 줄과 아래 장부 검사를 의도적으로 고친다
+    expect(drafts).toEqual([]);
     expect(new Set([...published, ...drafts]).size).toBe(all.length); // 모든 문제는 published 아니면 draft이고 겹치지 않는다
     expect(all.every((q) => q.rev === 1)).toBe(true);
     // 장부는 공개한 문제만(한 번 넣으면 지우지 않음)
@@ -94,13 +94,13 @@ describe("실제 content/quizzes", () => {
     expect(Object.values(ledger).every((v) => v === "active")).toBe(true);
   });
 
-  it("공개 빌드에는 공개 문제만 나가고(csrf는 2문제), 공개 문제가 없는 용어에는 퀴즈가 없다", () => {
+  it("공개 빌드에는 공개 문제만 나가고(csrf는 3문제), 공개 문제가 없는 용어에는 퀴즈가 없다", () => {
     const r = loadQuizzes(terms);
     const built = Object.fromEntries(r.quizzes.map((q) => [q.termId, builtQuiz(q, false)]));
     const publishedTerms = terms.filter((t) => t.status === "published").map((t) => t.id).sort();
     expect(Object.keys(built).filter((id) => built[id]).sort()).toEqual(publishedTerms); // 공개 용어는 모두 퀴즈 탭이 생긴다
     for (const b of Object.values(built)) if (b) expect(b.questions.every((q) => q.status === "published")).toBe(true); // draft는 새지 않는다(공개 문제가 없는 draft 용어는 undefined)
-    expect(built.csrf!.questions.map((q) => q.id)).toEqual(["csrf-trust-cookie", "csrf-token-why"]);
+    expect(built.csrf!.questions.map((q) => q.id)).toEqual(["csrf-trust-cookie", "csrf-token-why", "csrf-token-where"]);
     expect(builtQuiz(r.quizzes.find((q) => q.termId === "csrf")!, true)!.questions).toHaveLength(3); // 개발 빌드에는 draft도
     // CH-104에서 priority-inversion도 공개됐다: 지금은 draft 용어가 없어, 문제 없는 용어는 테스트가 index에서 일부러 뺀다(tabs·quiz E2E)
     expect(terms.every((t) => t.status === "published")).toBe(true);

@@ -265,6 +265,7 @@
     "process-thread",
     "buffer-overflow"
   ],
+  "prerequisites": ["process-thread"],
   "figures": [
     {
       "part": "how",

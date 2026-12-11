@@ -80,6 +80,7 @@ function TermDetail({ term }: { term: BuiltTerm }) {
   usePageMeta(term.name, term.summary); // 탭 제목·설명(용어 이름과 한 줄 요약)
   // JSON에 적은 순서대로, 배포된(published, 목록에 있는) 용어만 링크한다
   const related = index.state === "ok" ? term.related.flatMap((id) => index.data.find((t) => t.id === id) ?? []) : [];
+  const prerequisites = index.state === "ok" ? term.prerequisites.flatMap((id) => index.data.find((t) => t.id === id) ?? []) : [];
   const isSecurity = term.category === "web-security";
   const auth = useAuth();
   const study = useStudy(term.id); // 플레이어가 마지막 단계에 도착하면 도장이 자동으로 찍힌다
@@ -192,6 +193,7 @@ function TermDetail({ term }: { term: BuiltTerm }) {
                 <p className="la-pos">
                   <Field category={term.category} /> <span className="la-num">{meta}</span>
                 </p>
+                {prerequisites.length > 0 && <SeeAlso list={prerequisites} className="la-see la-term-pre" label="먼저 보면 좋은 용어" />}
               </div>
               <TitleStamp study={study} />
             </div>

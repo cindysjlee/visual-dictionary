@@ -366,5 +366,13 @@
       "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Set-Cookie"
     }
   ],
-  "related": ["xss", "session-hijacking", "ssrf", "idor", "clickjacking", "cors"]
+  "related": ["xss", "session-hijacking", "ssrf", "idor", "clickjacking", "cors"],
+  "figures": [
+    {
+      "part": "how",
+      "id": "csrf-cookie",
+      "alt": "위에서 아래로: 로그인한 사용자가 함정 페이지를 열면(붉은 상자) 숨은 송금 요청이 나간다. 사용자의 브라우저는 은행 쿠키를 가지고 있고 요청에 쿠키가 자동으로 붙어 은행 서버로 간다. 은행은 쿠키가 맞아 송금을 실행한다. 파란 화살표는 토큰 검사가 이를 막는 자리다.",
+      "caption": "함정 페이지의 숨은 요청에 브라우저가 은행 쿠키를 자동으로 붙이고, 은행은 쿠키만 보고 진짜 요청으로 믿어 송금을 실행한다. 토큰 검사가 이 자리에서 막는다."
+    }
+  ]
 }

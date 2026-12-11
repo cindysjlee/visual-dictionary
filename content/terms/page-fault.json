@@ -66,7 +66,7 @@
       },
       {
         "id": "disk",
-        "name": "디스크 (스왑·파일)",
+        "name": "디스크",
         "role": "database",
         "kind": "database",
         "look": "database",

@@ -273,6 +273,7 @@
     "path-traversal",
     "ssrf"
   ],
+  "prerequisites": ["sql-injection"],
   "figures": [
     {
       "part": "how",

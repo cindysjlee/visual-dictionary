@@ -255,6 +255,7 @@
     }
   ],
   "related": ["race-condition", "deadlock", "priority-inversion"],
+  "prerequisites": ["race-condition"],
   "figures": [
     {
       "part": "how",

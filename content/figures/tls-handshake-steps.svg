@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
+<path class="k-soft" d="M52 90V232M188 90V232"/>
+<rect class="k-box" x="30" y="16" width="44" height="28" rx="5"/>
+<path class="k-ink" d="M52 44V54M40 54H64"/>
+<text class="k-t" x="52" y="74.5">클라이언트</text>
+<rect class="k-box" x="165" y="16" width="46" height="16" rx="5"/>
+<rect class="k-box" x="165" y="38" width="46" height="16" rx="5"/>
+<circle class="k-fill" cx="174" cy="24" r="2"/>
+<circle class="k-fill" cx="174" cy="46" r="2"/>
+<text class="k-t" x="188" y="74.5">서버</text>
+<path class="k-flow" d="M56 104L173 115"/>
+<polygon class="k-fill" points="184,116 172.5,120.4 173.6,109.5"/>
+<text class="k-t" x="120" y="94.5">1 인사 + 키 조각</text>
+<path class="k-flow" d="M184 148L67 159"/>
+<polygon class="k-fill" points="56,160 66.4,153.5 67.5,164.4"/>
+<text class="k-t" x="120" y="138.5">2 인증서 + 키 조각</text>
+<path class="k-flow" d="M56 192L173 203"/>
+<polygon class="k-fill" points="184,204 172.5,208.4 173.6,197.5"/>
+<text class="k-t" x="120" y="182.5">3 암호화 통신 시작</text>
+<text class="k-t" x="120" y="226.5">확인한 뒤 암호화한다</text>
+</svg>

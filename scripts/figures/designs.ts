@@ -643,6 +643,112 @@ const slowlorisSlots = (): string[] => [
   headline("칸이 차서 새 연결은 거절"),
 ];
 
+/** CSRF: 함정 페이지의 숨은 요청에 브라우저가 은행 쿠키를 자동으로 붙여, 은행은 진짜 요청으로 믿고 처리한다 */
+const csrfCookie = (): string[] => [
+  ...cell(120, 22, "함정 페이지를 열음", "acc", 170, 28),
+  ...arrow(120, 38, 120, 66, "acc"),
+  text(178, 52, "숨은 송금 요청"),
+  ...cell(56, 90, "내 브라우저", "ink", 92, 28),
+  ...cookie(56, 124),
+  text(56, 148, "은행 쿠키 보유"),
+  ...arrow(104, 90, 142, 90, "acc"),
+  text(122, 116, "쿠키 자동 첨부"),
+  ...cell(188, 90, "은행 서버", "ink", 80, 28),
+  rect(14, 160, 212, 30, 8, "k-boxa"),
+  text(120, 175, "쿠키가 맞아 송금 실행"),
+  ...arrow(188, 106, 188, 136, "def"),
+  text(188, 150, "토큰 검사"),
+  headline("쿠키만 믿으면 속는다"),
+];
+
+/** XSS: 공격자가 심은 스크립트가 서버에 저장되었다가 다른 사용자의 브라우저에서 실행되어 쿠키를 보낸다 */
+const xssStored = (): string[] => [
+  ...cell(60, 24, "공격자", "acc", 76, 26),
+  ...arrow(98, 24, 134, 24, "acc"),
+  text(96, 46, "스크립트 글쓰기"),
+  ...cell(184, 24, "웹 서버", "ink", 76, 26),
+  text(212, 46, "글을 저장"),
+  ...arrow(184, 56, 184, 90),
+  text(140, 74, "페이지 열람"),
+  ...cell(184, 108, "피해자 브라우저", "ink", 100, 26),
+  rect(14, 130, 212, 30, 8, "k-boxa"),
+  text(120, 145, "스크립트가 그 사이트 코드로 실행"),
+  ...arrow(120, 164, 120, 190, "acc"),
+  text(120, 202, "쿠키를 공격자에게 전송"),
+  headline("입력이 코드로 실행된다"),
+];
+
+/** SQL 인젝션: 입력이 쿼리 문장의 일부가 되어 조건이 항상 참이 되고, 방어는 입력을 값으로만 넘긴다 */
+const sqlInjectionQuery = (): string[] => [
+  ...cell(120, 24, "입력: ' OR 1=1", "acc", 170, 28),
+  ...arrow(120, 40, 120, 68, "acc"),
+  text(120, 82, "쿼리 문장에 그대로 섞임"),
+  ...cell(120, 112, "WHERE id='' OR 1=1", "acc", 190, 28),
+  ...arrow(120, 128, 120, 154, "acc"),
+  text(120, 168, "조건이 항상 참"),
+  ...cell(120, 192, "모든 사용자 반환", "acc", 150, 26),
+  headline("입력이 명령이 된다"),
+];
+
+/** SSRF: 공격자가 서버를 시켜 바깥에서는 못 닿는 내부 주소를 대신 요청하게 한다 */
+const ssrfProxy = (): string[] => [
+  ...cell(44, 40, "공격자", "acc", 72, 28),
+  ...arrow(82, 40, 116, 40, "acc"),
+  text(100, 70, "내부 주소 URL"),
+  ...cell(160, 40, "웹 서버", "ink", 80, 28),
+  rect(14, 104, 212, 84, 10, "k-soft"),
+  text(120, 178, "내부망 (바깥에선 못 닿음)"),
+  ...cell(120, 142, "메타데이터 서버", "ink", 130, 26),
+  ...arrow(160, 56, 160, 126),
+  text(198, 90, "대신 요청"),
+  ...arrow(76, 126, 76, 60, "acc"),
+  text(40, 90, "응답 전달"),
+  headline("서버가 내부를 열어 준다"),
+];
+
+/** TLS 핸드셰이크: 인사와 키 조각을 주고받고 인증서로 서버를 확인한 뒤 암호화 통신을 시작한다 */
+const tlsHandshake = (): string[] => [
+  path("M52 90V232M188 90V232", "k-soft"),
+  ...pc(52, 36, "클라이언트"),
+  ...server(188, 36, "서버"),
+  ...arrow(56, 104, 184, 116),
+  text(120, 94, "1 인사 + 키 조각"),
+  ...arrow(184, 148, 56, 160),
+  text(120, 138, "2 인증서 + 키 조각"),
+  ...arrow(56, 192, 184, 204),
+  text(120, 182, "3 암호화 통신 시작"),
+  headline("확인한 뒤 암호화한다"),
+];
+
+/** DNS 스푸핑: 공격자가 먼저 보낸 가짜 답이 리졸버 캐시에 남아 사용자를 가짜 서버로 보낸다 */
+const dnsSpoofingCache = (): string[] => [
+  ...pc(36, 40, "사용자"),
+  ...arrow(64, 36, 94, 36),
+  text(80, 20, "질문"),
+  ...server(120, 40, "리졸버"),
+  ...arrow(176, 36, 148, 36, "acc"),
+  text(170, 20, "가짜 답"),
+  ...person(204, 40, "attacker", "공격자"),
+  ...arrow(120, 90, 120, 112, "acc"),
+  ...cell(120, 130, "캐시: 은행 = 가짜 주소", "acc", 200, 28),
+  ...arrow(120, 146, 120, 170, "acc"),
+  ...cell(120, 188, "가짜 서버로 접속", "acc", 150, 26),
+  headline("가짜 답이 캐시에 남는다"),
+];
+
+/** 예외 전파: 예외가 난 프레임부터 처리할 곳을 찾을 때까지 프레임을 하나씩 버리며 올라간다 */
+const exceptionPropagation = (): string[] => [
+  path("M8 202H132", "k-ink"),
+  ...plate(14, 40, { label: "C() 예외!", tone: "acc" }),
+  ...plate(14, 90, { label: "B() 건너뜀" }),
+  ...plate(14, 140, { label: "A() catch" }),
+  ...arrow(160, 190, 160, 50, "acc"),
+  text(196, 110, "프레임을 버림"),
+  text(70, 22, "예외 발생"),
+  text(70, 188, "여기서 처리"),
+  headline("처리할 곳까지 올라간다"),
+];
+
 /** SVG 파일 내용(요소 하나가 한 줄). checkFigureSvg가 요구하는 xmlns·viewBox를 붙인다 */
 export const renderSvg = (d: FigureDesign) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">\n${d.parts.join("\n")}\n</svg>\n`;
 
@@ -679,4 +785,11 @@ export const FIGURES: FigureDesign[] = [
   { id: "command-injection-split", parts: commandInjectionSplit() },
   { id: "cors-origin", parts: corsOrigin() },
   { id: "slowloris-slots", parts: slowlorisSlots() },
+  { id: "csrf-cookie", parts: csrfCookie() },
+  { id: "xss-stored", parts: xssStored() },
+  { id: "sql-injection-query", parts: sqlInjectionQuery() },
+  { id: "ssrf-proxy", parts: ssrfProxy() },
+  { id: "tls-handshake-steps", parts: tlsHandshake() },
+  { id: "dns-spoofing-cache", parts: dnsSpoofingCache() },
+  { id: "exception-propagation-unwind", parts: exceptionPropagation() },
 ];

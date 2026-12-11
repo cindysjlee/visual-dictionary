@@ -175,5 +175,13 @@
       "url": "https://aws.amazon.com/blogs/security/defense-in-depth-open-firewalls-reverse-proxies-ssrf-vulnerabilities-ec2-instance-metadata-service/"
     }
   ],
-  "related": ["csrf"]
+  "related": ["csrf"],
+  "figures": [
+    {
+      "part": "how",
+      "id": "ssrf-proxy",
+      "alt": "공격자가 내부 주소 URL을 웹 서버에 보내면 웹 서버가 대신 요청한다. 요청은 바깥에서는 닿지 못하는 내부망의 메타데이터 서버로 가고, 응답이 공격자에게 전달된다.",
+      "caption": "공격자가 내부 주소를 넣은 URL을 보내면 웹 서버가 내부망에 대신 요청하고 그 응답을 돌려준다. 서버가 내부를 열어 주는 통로가 된다."
+    }
+  ]
 }

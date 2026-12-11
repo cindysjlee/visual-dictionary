@@ -265,12 +265,18 @@ export const termSchema = z
     defenses: z.array(defenseSchema).default([]),
     references: z.array(z.strictObject({ title: text, url: z.url() })).min(1),
     related: z.array(id).default([]),
+    /** 먼저 보면 좋은 용어(최대 3개, 자기 자신·중복 금지). 순환은 검증기가 막는다 */
+    prerequisites: z.array(id).max(3).default([]),
     figures: z.array(figureSchema).max(3).default([]),
   })
   .superRefine((term, ctx) => {
     // 관련 용어는 다른 용어여야 한다(자기 자신으로 가는 링크 금지). 없는 id는 검증기가 경고만 낸다(scripts/validate-content.ts)
     term.related.forEach((relatedId, i) => {
       if (relatedId === term.id) ctx.addIssue({ code: "custom", path: ["related", i], message: `자기 자신을 관련 용어로 둘 수 없습니다: ${relatedId}` });
+    });
+    term.prerequisites.forEach((pid, i) => {
+      if (pid === term.id) ctx.addIssue({ code: "custom", path: ["prerequisites", i], message: `자기 자신을 선수 용어로 둘 수 없습니다: ${pid}` });
+      if (term.prerequisites.indexOf(pid) !== i) ctx.addIssue({ code: "custom", path: ["prerequisites", i], message: `같은 선수 용어를 두 번 썼습니다: ${pid}` });
     });
     // 그림: 같은 id를 두 번 쓰지 않고, 한 부분 옆에는 그림 하나(파일 존재·SVG 내용은 검증기가 본다)
     const seenFigureIds = new Set<string>();

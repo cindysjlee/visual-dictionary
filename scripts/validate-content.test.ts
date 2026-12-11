@@ -68,6 +68,19 @@ describe("loadTerms", () => {
     expect(loadTerms(dir, []).errors).toEqual([`csrf.json: id - 공개하는 용어는 content/published-ids.json에 "csrf"를 추가하세요(한 번 넣으면 지우지 않음)`]);
   });
 
+  it("선수 용어: 없는 id와 순환은 오류, 한 방향이면 통과", () => {
+    const dir = tempDir();
+    const csrf = JSON.parse(readFileSync(csrfPath, "utf8"));
+    const put = (id: string, prerequisites: string[]) => writeFileSync(join(dir, id + ".json"), JSON.stringify({ ...csrf, id, prerequisites }));
+    put("aa", ["bb"]);
+    put("bb", []);
+    expect(loadTerms(dir).errors).toEqual([]);
+    put("bb", ["aa"]);
+    expect(loadTerms(dir).errors.join("\n")).toContain("순환합니다");
+    put("bb", ["nobody"]);
+    expect(loadTerms(dir).errors.join("\n")).toContain("없는 용어 id: nobody");
+  });
+
   it("없는 related는 경고만 낸다", () => {
     const dir = tempDir();
     copyFileSync(csrfPath, join(dir, "csrf.json"));

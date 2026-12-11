@@ -54,7 +54,7 @@ describe("공개 용어 40개가 서버 검사를 통과한다", () => {
     expect((await getNote("u", "no-such-term", termIds, noteRepo)).status).toBe(404);
   });
 
-  it("퀴즈 저장: 공개된 문제 전부가 그 용어의 `<용어 id>-…` 규칙과 64자 제한을 지켜 저장된다(공개 문제 101개)", async () => {
+  it("퀴즈 저장: 공개된 문제 전부가 그 용어의 `<용어 id>-…` 규칙과 64자 제한을 지켜 저장된다(공개 문제 102개)", async () => {
     let total = 0;
     for (const id of termIds) {
       const file = new URL(`${id}.json`, quizzesDir);
@@ -71,6 +71,6 @@ describe("공개 용어 40개가 서버 검사를 통과한다", () => {
       const r = await putQuiz("u", id, JSON.stringify({ version: "0123456789ab", answers }), termIds, quizRepo);
       expect(r.status, `quiz ${id}`).toBe(200);
     }
-    expect(total).toBe(101);
+    expect(total).toBe(102);
   });
 });

@@ -51,7 +51,7 @@
       },
       {
         "id": "authns",
-        "name": "bank.example의 네임서버",
+        "name": "은행 네임서버",
         "role": "server",
         "kind": "server",
         "look": "web",
@@ -224,5 +224,14 @@
     "tls-handshake",
     "dns-resolution",
     "dns-amplification"
+  ],
+  "prerequisites": ["dns-resolution"],
+  "figures": [
+    {
+      "part": "how",
+      "id": "dns-spoofing-cache",
+      "alt": "사용자가 리졸버에 질문을 보내고, 공격자가 먼저 가짜 답을 리졸버에 보낸다. 리졸버 캐시에 은행이 가짜 주소로 저장되고 사용자는 가짜 서버로 접속한다.",
+      "caption": "공격자가 위조한 답이 리졸버 캐시에 저장되면, 이름을 입력한 사용자가 가짜 서버로 가게 된다."
+    }
   ]
 }

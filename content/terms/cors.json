@@ -214,6 +214,7 @@
     "clickjacking",
     "session-hijacking"
   ],
+  "prerequisites": ["csrf"],
   "figures": [
     {
       "part": "how",

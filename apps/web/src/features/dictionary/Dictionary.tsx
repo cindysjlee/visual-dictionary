@@ -78,9 +78,9 @@ export function Thumbs({
 }
 
 /** 관련 용어 링크("관련 용어: A, B") */
-export const SeeAlso = ({ list, className = "la-see" }: { list: IndexEntry[]; className?: string }) => (
+export const SeeAlso = ({ list, className = "la-see", label = "관련 용어" }: { list: IndexEntry[]; className?: string; label?: string }) => (
   <p className={className}>
-    <span className="la-see-label">관련 용어: </span>
+    <span className="la-see-label">{label}: </span>
     {list.map((r, i) => (
       <span key={r.id}>
         {i > 0 && ", "}

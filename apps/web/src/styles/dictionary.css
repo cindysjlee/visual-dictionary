@@ -578,6 +578,11 @@ body {
   font-weight: 700;
 }
 
+/* 용어 머리의 "먼저 보면 좋은 용어"(선수 관계) */
+.la-term-pre {
+  margin-top: var(--sp-2);
+}
+
 /* ── 표제어 색인 ── */
 .la-index {
   border-top: 3px double var(--la-ink);

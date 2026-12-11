@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
+<path class="k-ink" d="M8 202H132"/>
+<rect class="k-boxa" x="14" y="40" width="112" height="32" rx="8"/>
+<text class="k-t" x="70" y="56.5">C() 예외!</text>
+<rect class="k-box" x="14" y="90" width="112" height="32" rx="8"/>
+<text class="k-t" x="70" y="106.5">B() 건너뜀</text>
+<rect class="k-box" x="14" y="140" width="112" height="32" rx="8"/>
+<text class="k-t" x="70" y="156.5">A() catch</text>
+<path class="k-acc" d="M160 190L160 61"/>
+<polygon class="k-accf" points="160,50 165.5,61 154.5,61"/>
+<text class="k-t" x="196" y="110.5">프레임을 버림</text>
+<text class="k-t" x="70" y="22.5">예외 발생</text>
+<text class="k-t" x="70" y="188.5">여기서 처리</text>
+<text class="k-t" x="120" y="226.5">처리할 곳까지 올라간다</text>
+</svg>

@@ -153,5 +153,13 @@
     { "title": "OWASP SQL Injection Prevention Cheat Sheet", "url": "https://cheatsheetseries.owasp.org/cheatsheets/SQL_Injection_Prevention_Cheat_Sheet.html" },
     { "title": "OWASP SQL Injection", "url": "https://community.owasp.org/attacks/SQL_Injection" }
   ],
-  "related": ["xss", "path-traversal", "password-hashing", "command-injection"]
+  "related": ["xss", "path-traversal", "password-hashing", "command-injection"],
+  "figures": [
+    {
+      "part": "how",
+      "id": "sql-injection-query",
+      "alt": "입력 ' OR 1=1이 쿼리 문장에 그대로 섞여 WHERE id='' OR 1=1이 되고, 조건이 항상 참이라 모든 사용자가 반환된다.",
+      "caption": "입력이 쿼리 문장의 일부가 되면 조건이 항상 참이 되어 모든 사용자 정보가 돌아온다. 입력을 값으로만 넘기는 파라미터화 쿼리가 이를 막는다."
+    }
+  ]
 }

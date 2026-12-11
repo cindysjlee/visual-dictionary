@@ -290,6 +290,7 @@
     }
   ],
   "related": ["call-stack", "stack-overflow", "use-after-free", "integer-overflow"],
+  "prerequisites": ["call-stack"],
   "figures": [
     {
       "part": "how",

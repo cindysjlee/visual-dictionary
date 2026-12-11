@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
+<rect class="k-boxa" x="35" y="10" width="170" height="28" rx="8"/>
+<text class="k-t" x="120" y="24.5">입력: ' OR 1=1</text>
+<path class="k-acc" d="M120 40L120 57"/>
+<polygon class="k-accf" points="120,68 114.5,57 125.5,57"/>
+<text class="k-t" x="120" y="82.5">쿼리 문장에 그대로 섞임</text>
+<rect class="k-boxa" x="25" y="98" width="190" height="28" rx="8"/>
+<text class="k-t" x="120" y="112.5">WHERE id='' OR 1=1</text>
+<path class="k-acc" d="M120 128L120 143"/>
+<polygon class="k-accf" points="120,154 114.5,143 125.5,143"/>
+<text class="k-t" x="120" y="168.5">조건이 항상 참</text>
+<rect class="k-boxa" x="45" y="179" width="150" height="26" rx="8"/>
+<text class="k-t" x="120" y="192.5">모든 사용자 반환</text>
+<text class="k-t" x="120" y="226.5">입력이 명령이 된다</text>
+</svg>

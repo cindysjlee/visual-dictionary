@@ -240,6 +240,7 @@
     "stack-overflow",
     "use-after-free"
   ],
+  "prerequisites": ["buffer-overflow"],
   "figures": [
     {
       "part": "how",

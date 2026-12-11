@@ -403,6 +403,7 @@
     "call-stack",
     "buffer-overflow"
   ],
+  "prerequisites": ["call-stack"],
   "figures": [
     {
       "part": "analogy",

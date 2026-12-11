@@ -105,6 +105,7 @@ npm run test:e2e     # Playwright E2E (데스크톱 1440×900, 접근성 axe 포
 | [10 테스트 보고서](docs/10-test-report.md) | 테스트 계획과 결과 |
 | [11 퀴즈·노트](docs/11-quiz.md) | 탭·퀴즈·노트 설계 |
 | [12 운영 감시](docs/12-operations-monitoring.md) | 경보, 대시보드, 정기 점검 |
+| [13 백업과 복구](docs/13-backup-recovery.md) | 데이터별 보호 수단, 시점 복구(PITR), 시나리오별 복구 절차 |
 
 ## 알려진 한계
 

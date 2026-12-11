@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
+<rect class="k-boxa" x="8" y="26" width="72" height="28" rx="8"/>
+<text class="k-t" x="44" y="40.5">공격자</text>
+<path class="k-acc" d="M82 40L105 40"/>
+<polygon class="k-accf" points="116,40 105,45.5 105,34.5"/>
+<text class="k-t" x="100" y="70.5">내부 주소 URL</text>
+<rect class="k-box" x="120" y="26" width="80" height="28" rx="8"/>
+<text class="k-t" x="160" y="40.5">웹 서버</text>
+<rect class="k-soft" x="14" y="104" width="212" height="84" rx="10"/>
+<text class="k-t" x="120" y="178.5">내부망 (바깥에선 못 닿음)</text>
+<rect class="k-box" x="55" y="129" width="130" height="26" rx="8"/>
+<text class="k-t" x="120" y="142.5">메타데이터 서버</text>
+<path class="k-flow" d="M160 56L160 115"/>
+<polygon class="k-fill" points="160,126 154.5,115 165.5,115"/>
+<text class="k-t" x="198" y="90.5">대신 요청</text>
+<path class="k-acc" d="M76 126L76 71"/>
+<polygon class="k-accf" points="76,60 81.5,71 70.5,71"/>
+<text class="k-t" x="40" y="90.5">응답 전달</text>
+<text class="k-t" x="120" y="226.5">서버가 내부를 열어 준다</text>
+</svg>

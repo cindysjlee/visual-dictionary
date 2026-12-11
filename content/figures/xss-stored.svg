@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
+<rect class="k-boxa" x="22" y="11" width="76" height="26" rx="8"/>
+<text class="k-t" x="60" y="24.5">공격자</text>
+<path class="k-acc" d="M98 24L123 24"/>
+<polygon class="k-accf" points="134,24 123,29.5 123,18.5"/>
+<text class="k-t" x="96" y="46.5">스크립트 글쓰기</text>
+<rect class="k-box" x="146" y="11" width="76" height="26" rx="8"/>
+<text class="k-t" x="184" y="24.5">웹 서버</text>
+<text class="k-t" x="212" y="46.5">글을 저장</text>
+<path class="k-flow" d="M184 56L184 79"/>
+<polygon class="k-fill" points="184,90 178.5,79 189.5,79"/>
+<text class="k-t" x="140" y="74.5">페이지 열람</text>
+<rect class="k-box" x="134" y="95" width="100" height="26" rx="8"/>
+<text class="k-t" x="184" y="108.5">피해자 브라우저</text>
+<rect class="k-boxa" x="14" y="130" width="212" height="30" rx="8"/>
+<text class="k-t" x="120" y="145.5">스크립트가 그 사이트 코드로 실행</text>
+<path class="k-acc" d="M120 164L120 179"/>
+<polygon class="k-accf" points="120,190 114.5,179 125.5,179"/>
+<text class="k-t" x="120" y="202.5">쿠키를 공격자에게 전송</text>
+<text class="k-t" x="120" y="226.5">입력이 코드로 실행된다</text>
+</svg>

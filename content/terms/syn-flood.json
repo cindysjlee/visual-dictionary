@@ -203,6 +203,7 @@
     }
   ],
   "related": ["tcp-handshake", "port-scan", "dns-amplification", "slowloris"],
+  "prerequisites": ["tcp-handshake"],
   "figures": [
     {
       "part": "how",

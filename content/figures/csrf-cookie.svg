@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
+<rect class="k-boxa" x="35" y="8" width="170" height="28" rx="8"/>
+<text class="k-t" x="120" y="22.5">함정 페이지를 열음</text>
+<path class="k-acc" d="M120 38L120 55"/>
+<polygon class="k-accf" points="120,66 114.5,55 125.5,55"/>
+<text class="k-t" x="178" y="52.5">숨은 송금 요청</text>
+<rect class="k-box" x="10" y="76" width="92" height="28" rx="8"/>
+<text class="k-t" x="56" y="90.5">내 브라우저</text>
+<circle class="k-box" cx="56" cy="124" r="12"/>
+<circle class="k-fill" cx="52" cy="121" r="1.8"/>
+<circle class="k-fill" cx="60" cy="120" r="1.8"/>
+<circle class="k-fill" cx="56" cy="129" r="1.8"/>
+<text class="k-t" x="56" y="148.5">은행 쿠키 보유</text>
+<path class="k-acc" d="M104 90L131 90"/>
+<polygon class="k-accf" points="142,90 131,95.5 131,84.5"/>
+<text class="k-t" x="122" y="116.5">쿠키 자동 첨부</text>
+<rect class="k-box" x="148" y="76" width="80" height="28" rx="8"/>
+<text class="k-t" x="188" y="90.5">은행 서버</text>
+<rect class="k-boxa" x="14" y="160" width="212" height="30" rx="8"/>
+<text class="k-t" x="120" y="175.5">쿠키가 맞아 송금 실행</text>
+<path class="k-defl" d="M188 106L188 125"/>
+<polygon class="k-deff" points="188,136 182.5,125 193.5,125"/>
+<text class="k-t" x="188" y="150.5">토큰 검사</text>
+<text class="k-t" x="120" y="226.5">쿠키만 믿으면 속는다</text>
+</svg>
