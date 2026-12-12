@@ -39,6 +39,7 @@ for (const term of terms.filter((t) => t.scenario.playerType !== "stack")) {
       await page.emulateMedia({ reducedMotion: "reduce" });
       await page.addInitScript((x) => Object.assign(globalThis, { __sceneSpeed: x }), SCENE_SPEED);
       await page.goto(`/terms/${term.id}`);
+      await page.locator("#term-fig").scrollIntoViewIfNeeded(); // 좁은 화면은 무대가 화면 가까이 와야 3D를 받는다(Player.tsx useNearViewport)
       await expect(page.locator(".scene3d canvas")).toBeVisible({ timeout: 15_000 });
       const probe = () => page.evaluate(() => (globalThis as unknown as { __sceneProbe: () => Probe }).__sceneProbe());
       const problems: string[] = [];

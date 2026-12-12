@@ -1,6 +1,6 @@
 // 용어별 링크 미리보기용 HTML 만들기(CH-105). 빌드 마지막에 apps/web의 build가 부른다: node scripts/build-term-share.ts
 // 메신저·SNS 크롤러는 JS를 돌리지 않아 모든 주소가 index.html의 기본 미리보기를 보였다. 그래서 published 용어마다
-// dist/share/<id>.html을 만든다: dist/index.html과 같고 제목·설명·og:url만 그 용어 것이다(앱은 그대로 부팅해 같은 화면을 그린다).
+// dist/share/<id>.html을 만든다: dist/index.html과 같고 제목·설명·og:url(+ 용어 JSON preload)만 그 용어 것이다(앱은 그대로 부팅해 같은 화면을 그린다).
 // CloudFront Function(infra/lib/web-stack.ts)이 /terms/<id>를 이 파일로 보낸다. og:image는 모든 용어가 사이트 소개 이미지 하나를 쓴다.
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -29,7 +29,11 @@ export function renderShare(html: string, term: ShareTerm, origin: string): stri
   out = setMeta(out, "name", "twitter:title", title);
   out = setMeta(out, "name", "twitter:description", term.summary);
   const url = `<meta property="og:url" content="${attr(`${origin}/terms/${term.id}`)}" />`;
-  return out.replace(/(<meta property="og:type"[^>]*>)/, (m) => `${m}\n    ${url}`);
+  out = out.replace(/(<meta property="og:type"[^>]*>)/, (m) => `${m}\n    ${url}`);
+  // 용어 JSON을 앱 JS와 동시에 받기 시작한다(JS → JSON 순서로 기다리던 첫 화면 지연을 줄임, CH-106).
+  // useJson의 fetch(url)는 같은 출처 cors 요청이라 crossorigin(anonymous)이 있어야 미리 받은 응답을 다시 쓴다
+  const preload = `<link rel="preload" href="/content/terms/${attr(term.id)}.json" as="fetch" crossorigin />`;
+  return out.replace("</head>", () => `    ${preload}\n  </head>`);
 }
 
 export const originOf = (html: string): string => {

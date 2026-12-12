@@ -23,6 +23,11 @@ describe("renderShare", () => {
     expect(out).not.toContain("기본 설명");
   });
 
+  it("그 용어 JSON을 미리 받는다(useJson의 fetch와 같은 cors 모드)", () => {
+    expect(out).toContain('<link rel="preload" href="/content/terms/csrf.json" as="fetch" crossorigin />');
+    expect(out.indexOf("rel=\"preload\"")).toBeLessThan(out.indexOf("</head>"));
+  });
+
   it("요약의 특수문자는 속성 안에서 이스케이프된다", () => {
     expect(out).toContain('content="a &quot;b&quot; &lt;c&gt; &amp; d"');
   });
