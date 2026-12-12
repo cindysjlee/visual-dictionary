@@ -33,7 +33,7 @@
    ```
    aws dynamodb restore-table-to-point-in-time --source-table-name <원본 테이블> --target-table-name <복원용 새 이름> --restore-date-time <ISO 시각> --profile vd --region ap-northeast-2
    ```
-3. 새 테이블이 `ACTIVE`가 되면 필요한 항목(예: 한 사용자의 기록)만 원본으로 복사한다. 키가 `userId`+`termId`라 사용자 단위로 `query` 후 `put-item`하면 된다. **원본 테이블 이름을 바꾸거나 새 테이블로 교체하지 않는다**(Lambda·CDK가 이름을 가리킨다).
+3. 새 테이블이 `ACTIVE`가 되면 필요한 항목(예: 한 사용자의 기록)만 원본으로 복사한다. 키가 `userId`+`termId`라 사용자 단위로 `query` 후 `put-item`하면 된다. **원본 테이블 이름을 바꾸거나 새 테이블로 교체하지 않는다**(Lambda·CDK가 이름을 가리킨다). **탈퇴한 회원(Cognito에 없는 `userId`)의 항목은 복사하지 않는다**(개인정보처리방침 제4조: 복구해도 탈퇴 회원의 기록은 되살리지 않는다). 실수로 복사돼도 매일 03:00 고아 정리(OrphanSweepFn)가 다시 지운다.
 4. 확인(항목 수·한 사용자의 기록)이 끝나면 복원용 테이블을 지운다(삭제 보호를 끄고 삭제. 지우기 전에 먼저 묻는다).
 
 ### 3-2. 잘못된 코드를 배포했다(화면 오류·API 오류)

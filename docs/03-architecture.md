@@ -444,6 +444,8 @@ flowchart TB
 
 **비용(과제 규모).** HTTP API 100만 건당 $1(첫 12개월 월 100만 건 무료), Lambda 상시 무료 범위, DynamoDB 요청당 과금(저장 25GB 무료), SQS 월 100만 요청 무료, CloudFront Functions 100만 건당 $0.10(월 200만 건 무료), CloudWatch 알람 1개(첫 10개 무료). 월 $0.01 미만이다. 학습 기록 테이블의 시점 복원(PITR, 35일)은 CH-105에서 켰다(저장 GB당 월 약 $0.20, 이 규모에서 월 $0.01 미만. 절차는 docs/13). 최근 본 용어 테이블은 30일 뒤 사라지는 임시 기록이라 켜지 않는다.
 
+**로그인 전 완독 기록(FR-PRG-07, CH-106).** 비회원이 애니메이션을 끝까지 보면 브라우저 localStorage `vd-guest-reads`에 `{termId, at}`만 남긴다(서버로 보내지 않음, `features/progress/guest.ts`). 로그인하면 `GuestMigrate`(Layout이 필요할 때만 지연 로드)가 옮길지 묻고, [옮기기]는 **새 API 없이** 기존 `PUT /api/progress/{termId}` `{read: true, source: "completed"}`를 한 건씩 보낸다(요청 제한 초당 10 안, 용어 40개 이하). 충돌 규칙: 서버에 이미 기록이 있는 용어(완독이든 취소든)는 계정의 결정을 따라 건너뛰고, 지금 공개 목록(index.json)에 없는 용어는 버린다(`planMigration`). 실패한 것만 브라우저에 남겨 다시 시도한다. 옮긴 기록의 날짜는 옮긴 시각이다(API가 날짜를 받지 않음). 서버 검증(토큰의 `sub`, 공개 용어 ID)은 그대로라 브라우저 값을 손으로 고쳐도 남의 기록이나 없는 용어는 쓸 수 없다.
+
 ### 2.6 자동 배포 (7단계, FR-DEP-05)
 
 **자격 증명.** AWS 키를 GitHub에 두지 않는다. GitHub OIDC 공급자와 배포 역할(스택 `VisualDictionaryCi`)을 만들고, 워크플로가 실행될 때마다 OIDC 토큰으로 역할을 맡는다(세션 최대 1시간). 역할의 신뢰 정책은 `aud = sts.amazonaws.com`이고 `sub = repo:<소유자>@<ID>/<저장소>@<ID>:ref:refs/heads/main`과 정확히 일치할 때만 허용한다. 이 저장소는 GitHub의 변하지 않는 sub(`use_immutable_subject`)를 써서 소유자·저장소 이름 뒤에 숫자 ID가 붙는다. 이름이 바뀌거나 지워진 이름을 다른 사람이 다시 만들어도 역할을 맡을 수 없다. 다른 브랜치·풀 리퀘스트·포크도 맡을 수 없다. 값은 `gh api repos/<소유자>/<저장소>/actions/oidc/customization/sub`의 `sub_claim_prefix`에서 `repo:`를 뺀 것이고, 파일에 적지 않고 CI 스택을 배포할 때 CDK context(`-c githubRepo=…`)로 넣는다. 역할 ARN은 GitHub 저장소 Secret `AWS_DEPLOY_ROLE_ARN`에 둔다(계정 ID가 들어 있어 저장소 파일에 적지 않음). CI 스택은 context가 있을 때만 앱에 들어가므로 평소 배포와 CI 배포에는 포함되지 않는다. 그래서 CI는 자기 역할을 바꿀 수 없고, CI 스택은 로컬에서 사용자 승인 뒤에만 바뀐다.

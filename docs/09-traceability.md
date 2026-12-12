@@ -36,6 +36,7 @@
 | FR-DTL-04 없는 용어 처리 | docs/03 2.4·CLAUDE.md(개발 서버·운영 404 처리) | `TermPage.tsx` → `NotFoundPage.tsx` | E `explore.e2e.ts`(없는 용어·없는 화면 주소: 안내와 목록 버튼), S smoke:prod(응답 코드) | 완료 | |
 | FR-DTL-05 관련 용어 | docs/05 | `TermPage.tsx`(JSON 순서), 콘텐츠 `related` | E `related.e2e.ts` @<id>, 단 `index.test.ts`(자기 참조 거부) | 완료 | |
 | FR-DTL-06 탭 구조 | `11-quiz.md` 3절, docs/05 용어 쪽 탭 | `features/term/TermTabs.tsx` `TermTabList`·`useTermTab()`, `TermPage.tsx`, `players/Player.tsx` `active` | 단 `TermTabs.test.ts`(보일 탭·주소 해석 6), E `tabs.e2e.ts` @tabs(전환·주소·뒤로·앞으로·새로고침·잘못된 값·방향키·Enter·Space·재생 단계 유지·숨으면 일시정지·숨은 사이 완독 없음·탭 하나일 때·390px·axe 라이트·다크, 11), E `term-head.e2e.ts`(탭 줄 아래 설명), 묶음 검사 `check-bundle.ts`(홈에 탭·퀴즈·노트 코드 없음, 운영에 노트 끄기 테스트 코드 없음) | 완료 | 운영은 퀴즈·노트 내용이 없어 설명 하나 → 탭 줄 없음(3.2). 퀴즈 탭은 Q4, 노트 탭은 N에서 내용이 생긴다 |
+| FR-DTL-07 방어 모드 비교표 | docs/05 "방어 모드 비교표" | `content-schema/scene.ts` `compareTable()`, `features/term/DefenseCompare.tsx`, `TermPage.tsx` `showDefense`, `players/Player.tsx` `PlayerJump`(null = 공격 흐름) | 단 `scene.test.ts`(CSRF 차단·진행 안 됨, 데드락 갈림·none, 개념 용어 없음), E `player.e2e.ts` @compare(모드가 있는 모든 용어: 행·열·칸 종류가 데이터와 같음, 막힌·갈리는 칸 → 그 모드의 그 단계, CSRF: 공격 칸 이동·화면 읽기 '차단:'·'위험:'·390px 가로 넘침 없음) | 완료 | CH-106. 대비는 토큰으로 계산(막힌 칸 7.6/10.0, 공격 글자 6.0/7.3) |
 
 ## 3. 애니메이션(FR-ANI)
 
@@ -74,7 +75,7 @@
 | FR-PRG-04 읽음 필터 | docs/05 | `summary.ts`, `HomePage.tsx` | 단 `summary.test.ts`, E `progress.e2e.ts` | 완료 | |
 | FR-PRG-05 진행률 | docs/02 규칙, docs/05 완독 표시 | `summary.ts`, `Dictionary.tsx` `Ledger`("n / m 완독", 분야별 "n/m 완독") | 단 `summary.test.ts`, E `progress.e2e.ts`, S smoke:progress(다른 브라우저 같은 진행률 "1 / 14 완독") | 완료 | |
 | FR-PRG-06 이어서 보기 | docs/03 2.5, docs/05 책갈피 | `activity.ts`, `progress/recent.ts`, `progress/bookmarks.ts` `bookmarkIds()`, `HomePage.tsx`, `MePage.tsx`, `DictionaryPage.tsx` | 단 `api.test.ts`·`recent.test.ts`·`bookmarks.test.ts`(완독 → 없음, 취소 → 없음, 다시 열기 → 책갈피), E `progress.e2e.ts` @activity(책갈피 규칙: 색인·내 단어장), S smoke:progress | 완료 | 책갈피 규칙 CH-54 |
-| FR-PRG-07 비회원 기록 이전 | 없음 | 없음 | 없음 | **미구현(범위 제외)** | 이번 과제 범위에서 구현하지 않는 선택 기능. 이유는 9절 |
+| FR-PRG-07 비회원 기록 이전 | docs/03 2.5 "로그인 전 완독 기록", `/privacy` 제4·9조 | `features/progress/guest.ts`(`addGuestRead`·`planMigration`), `StudyMark.tsx`(비회원 완독), `GuestMigrate.tsx`(로그인 뒤 묻기, 기존 PUT), `Layout.tsx`(지연 로드) | 단 `guest.test.ts`(한 번만 저장·형식 검사·옮길 목록 규칙), E `progress.e2e.ts` ⑥(비회원 완독은 브라우저에만)·옮기기(서버 기록 있는 용어 건너뜀·없는 용어 버림·axe)·지우기·나중에, E `privacy.e2e.ts`(안내 문구) | 완료 | CH-106. 처음에는 범위에서 뺐다(옛 9절 이유: 비회원 저장이 없었고 여러 건 API가 필요). 새 API 없이 한 건씩 PUT, 충돌은 계정 기록 우선 |
 | FR-PRG-08 퀴즈 | `11-quiz.md` | 없음 | 없음 | **설계** | FR-QZ-01~11로 구체화(2026-11-29, CH-76) |
 | FR-QZ-01 문제 형식 | `11-quiz.md` 2.2·2.4 | `content/quizzes/*.json`, `packages/content-schema/src/quiz.ts` `quizFileSchema` | 단 `scripts/quiz.test.ts`(규칙별 거부 예 24), E @quiz(용어마다 문제 2~3)(예정) | 데이터 형식 완료 | Q1 완료. 화면은 Q4 |
 | FR-QZ-02 위치·대상 | `11-quiz.md` 2.10·3.2 | `TermPage.tsx`(index의 quiz로 퀴즈 탭), `TermTabs.tsx`, `build-index.ts` | 단 `TermTabs.test.ts`·`quiz.test.ts`, E `quiz.e2e.ts`(공개 문제 없는 용어에는 탭 없음) | 화면 완료 | smoke:prod는 Q6 |
@@ -133,10 +134,7 @@
 - FR-PRG-08 퀴즈(선택). 용어 2차 묶음 계획과 함께 문제 생성 규칙을 정한 뒤 설계한다.
 
 **미구현(이번 과제 범위 제외)**
-- FR-PRG-07 비회원 기록 이전(선택). 구현하지 않는 이유:
-  - 전제가 되는 "비회원 읽음 기록의 브라우저 저장"이 지금 없다. 비회원은 플레이어 아래에서 로그인 링크만 받는다(FR-PRG-01). 이전 기능을 넣으려면 그 저장부터 새로 만들어야 한다.
-  - 옮길 때 서버 기록과 부딪히는 경우(서버에는 직접 "안 읽음", 브라우저에는 "읽음")의 규칙과 여러 건을 한 번에 쓰는 API가 더 필요해, 선택 요구사항에 비해 범위가 크다.
-  - 핵심 가치(시각화)와 필수 요구사항을 먼저 끝내기로 한 범위 결정(docs/01 7절 "범위 위험")을 따른다.
+- 없음(FR-PRG-07은 2026-12-12 구현, CH-106)
 
 **테스트 없음**
 - 없음(11-21 보강: FR-EXP-04, FR-DTL-04에 E2E 추가)

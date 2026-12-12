@@ -1621,6 +1621,40 @@ body {
 }
 
 /* 글자처럼 보이는 작은 단추(누르는 영역은 24px 이상) */
+/* 로그인 전 완독 기록 옮기기(FR-PRG-07): 화면 맨 위 안내 띠. 왼쪽 방어색 괘선은 "내 기록" 쪽 안내라는 표시 */
+.la-guest {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2) var(--sp-4);
+  padding: var(--sp-4) var(--sp-5);
+  border: 1px solid var(--la-card-line);
+  border-left: 4px solid var(--la-defense);
+  border-radius: 12px;
+  background: var(--la-card);
+  font-family: var(--font-sans);
+}
+
+.la-guest-title {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: var(--fs-base);
+}
+
+.la-guest-body {
+  flex: 1 1 18rem;
+}
+
+.la-guest-body p {
+  margin: 0;
+}
+
+.la-guest-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+
 .la-stamp-btn {
   min-height: 24px;
   padding: 2px 6px;
@@ -1739,6 +1773,12 @@ body {
   display: flex;
   flex-direction: column;
   gap: var(--sp-3);
+}
+
+/* 화면 아래 구역(방어·비교표·참고)은 보일 때까지 레이아웃·그리기를 건너뛴다(휴대폰 첫 화면 비용, CH-106). auto 크기는 한 번 그린 뒤의 실제 높이를 기억한다 */
+.la-term .la-term-sec {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 600px;
 }
 
 .la-defenses {
@@ -2171,6 +2211,125 @@ body {
 
 .la-defense-jump:hover {
   text-decoration-thickness: 2px;
+}
+
+/* 방어 모드 비교표(FR-DTL-07): 행 = 단계, 열 = 방어 없음·방어들. 공격 칸은 공격색 글자 + ▲, 막힌 칸은 방어색으로 칠한 어두운 면 + ■(명도로도 갈린다).
+   좁은 화면에서는 표만 가로로 민다 */
+.la-cmp-wrap {
+  overflow-x: auto;
+  margin: var(--sp-3) 0 var(--sp-5);
+}
+
+.la-cmp {
+  width: 100%;
+  min-width: 32rem;
+  border-collapse: collapse;
+  font-family: var(--font-sans);
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+}
+
+.la-cmp caption {
+  caption-side: top;
+  padding-bottom: var(--sp-2);
+  text-align: start;
+  font-weight: 700;
+  font-size: var(--fs-base);
+}
+
+.la-cmp-hint {
+  margin-left: var(--sp-2);
+  font-weight: 400;
+  font-size: var(--fs-sm);
+  color: var(--la-ink-sub);
+}
+
+.la-cmp th,
+.la-cmp td {
+  padding: 0;
+  border-bottom: 1px solid var(--la-rule);
+  text-align: start;
+  vertical-align: top;
+}
+
+.la-cmp thead th {
+  padding: 6px 10px;
+  border-bottom: 2px solid var(--la-ink);
+  word-break: keep-all;
+}
+
+.la-cmp thead th:first-child {
+  white-space: nowrap;
+}
+
+/* 단계 번호 열은 가로로 밀어도 남는다(바탕은 방어 카드와 같은 색이라 밑의 글자가 비치지 않는다) */
+.la-cmp tbody th {
+  position: sticky;
+  left: 0;
+  width: 3em;
+  padding: 10px;
+  color: var(--la-ink-sub);
+  background: color-mix(in srgb, var(--la-defense-bg) 55%, var(--la-card));
+}
+
+.la-cmp-jump {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  word-break: keep-all;
+  cursor: pointer;
+}
+
+.la-cmp-jump:hover {
+  background: color-mix(in srgb, var(--la-ink) 7%, transparent);
+}
+
+.la-cmp-jump:focus-visible {
+  outline: 2px solid var(--la-ink);
+  outline-offset: -2px;
+}
+
+.la-cmp-same,
+.la-cmp-stopped,
+.la-cmp-none {
+  color: var(--la-ink-sub);
+}
+
+.la-cmp .la-cmp-stopped,
+.la-cmp .la-cmp-none {
+  padding: 10px;
+}
+
+.la-cmp-changed,
+.la-cmp-branch {
+  font-weight: 700;
+}
+
+.la-cmp .is-attack {
+  color: var(--la-attack);
+  font-weight: 700;
+}
+
+.la-cmp .la-cmp-blocked {
+  background: var(--la-defense);
+  color: var(--la-paper);
+  font-weight: 700;
+}
+
+.la-cmp-blocked .la-cmp-jump:focus-visible {
+  outline-color: var(--la-paper);
+}
+
+.la-cmp-label {
+  display: block;
+  font-weight: 400;
+  font-size: var(--fs-xs);
 }
 
 /* 참고 자료 = 출처가 보이는 작은 카드(2열이라 4개도 홀로 남지 않는다) */
