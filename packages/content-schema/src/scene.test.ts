@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { termSchema, type Term } from "./index.ts";
 import { DRAFT_DESCRIPTION } from "./explain.ts";
-import { blockTarget, codeAt, defenseCounts, modeDefenses, hasPanel, passesGate, kindOf, lastStepIndex, stepView, zoneOf } from "./scene.ts";
+import { blockTarget, codeAt, compareTable, defenseCounts, modeDefenses, hasPanel, passesGate, kindOf, lastStepIndex, stepView, zoneOf } from "./scene.ts";
 
 const raw = () => JSON.parse(readFileSync(new URL("../../../content/terms/csrf.json", import.meta.url), "utf8"));
 const csrf: Term = termSchema.parse(raw());
@@ -45,6 +45,36 @@ describe("stepView", () => {
     expect(lastStepIndex(csrf, null)).toBe(5);
     expect(lastStepIndex(csrf, TOKEN)).toBe(4);
     expect(modeDefenses(csrf)).toEqual([TOKEN, SAMESITE]);
+  });
+});
+
+const load = (id: string): Term => termSchema.parse(JSON.parse(readFileSync(new URL(`../../../content/terms/${id}.json`, import.meta.url), "utf8")));
+
+describe("compareTable (방어 모드 비교표)", () => {
+  it("CSRF: 열은 방어 없음 + 방어 2개, 5단계에서 둘 다 막히고 6단계는 진행 안 됨", () => {
+    const t = compareTable(csrf)!;
+    expect(t.modes).toEqual([TOKEN, SAMESITE]);
+    expect(t.rows).toHaveLength(6);
+    expect(t.rows[0]!.map((c) => c.kind)).toEqual(["attack", "same", "same"]);
+    expect(t.rows[1]![1]).toMatchObject({ kind: "changed", title: "세션 쿠키 + CSRF 토큰 발급" });
+    expect(t.rows[4]!.map((c) => c.kind)).toEqual(["attack", "blocked", "blocked"]);
+    expect(t.rows[4]![2]).toMatchObject({ title: "쿠키 없는 요청 거부", label: "401 · 로그인 필요" });
+    expect(t.rows[5]!.map((c) => c.kind)).toEqual(["attack", "stopped", "stopped"]);
+    expect(t.rows[4]![0]!.tone).toBe("attack");
+  });
+
+  it("데드락: 해결 방법은 갈림 단계부터 대체 흐름, 공격 흐름이 먼저 끝나면 none", () => {
+    const t = compareTable(load("deadlock"))!;
+    expect(t.rows).toHaveLength(10);
+    expect(t.rows[1]![1]).toMatchObject({ kind: "branch", title: "B도 프린터부터 요청" });
+    expect(t.rows[2]![1]!.kind).toBe("alt");
+    expect(t.rows[4]![2]!.kind).toBe("branch");
+    expect(t.rows[5]![0]!.kind).toBe("none");
+    expect(t.rows[9]!.map((c) => c.kind)).toEqual(["none", "none", "alt"]);
+  });
+
+  it("방어 모드가 없는 개념 용어는 표가 없다", () => {
+    expect(compareTable(load("call-stack"))).toBeNull();
   });
 });
 

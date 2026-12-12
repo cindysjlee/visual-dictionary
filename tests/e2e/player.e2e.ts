@@ -4,7 +4,7 @@
 // 3D 연출은 테스트 빌드의 장면 기록(window.__sceneTrace)으로 단계마다 출발·도착·효과·차단이 실제로 일어났는지 본다(픽셀 비교 없음)
 import { expect, test, type Page } from "@playwright/test";
 import type { Term } from "../../packages/content-schema/src/index.ts";
-import { blockTarget, modeDefenses, lastStepIndex, passesGate, stepView, type Mode } from "../../packages/content-schema/src/scene.ts";
+import { blockTarget, compareTable, modeDefenses, lastStepIndex, passesGate, stepView, type Mode } from "../../packages/content-schema/src/scene.ts";
 import { terms } from "./terms.ts";
 
 const csrf = terms.find((t) => t.id === "csrf")!;
@@ -279,3 +279,44 @@ for (const term of terms) {
     });
   }
 }
+
+// 방어 모드 비교표(FR-DTL-07): 방어·해결 방법 모드가 있는 모든 용어. 표의 크기·칸 종류가 compareTable(플레이어와 같은 stepView)과 같고,
+// 막힌(또는 갈리는) 칸을 누르면 그림 1이 그 모드의 그 단계를 보인다
+const cmp = (page: Page) => page.getByRole("region", { name: /단계별 비교/ });
+for (const term of terms) {
+  const table = compareTable(term);
+  if (!table) continue;
+  test(`${term.id} 비교표: 행·열과 칸 종류가 데이터와 같고, 막힌·갈리는 칸을 누르면 플레이어가 그 모드의 그 단계로 간다`, { tag: ["@compare", `@${term.id}`] }, async ({ page }) => {
+    await open(page, term.id);
+    const rows = cmp(page).locator("tbody tr");
+    await expect(rows).toHaveCount(table.rows.length);
+    await expect(cmp(page).locator("thead th")).toHaveCount(2 + table.modes.length);
+    for (const [i, row] of table.rows.entries()) {
+      const kinds = await rows.nth(i).locator("td").evaluateAll((tds) => tds.map((td) => /la-cmp-(\w+)/.exec(td.className)?.[1]));
+      expect(kinds, `${i + 1}단계`).toEqual(row.map((c) => c.kind));
+    }
+    // 각 모드의 첫 막힌·갈리는 칸
+    for (const [c, mode] of table.modes.entries()) {
+      const i = table.rows.findIndex((r) => r[c + 1]!.kind === "blocked" || r[c + 1]!.kind === "branch");
+      if (i < 0) continue;
+      await rows.nth(i).locator("td").nth(c + 1).getByRole("button").click();
+      await expect(captionTitle(page)).toHaveText(`${i + 1}. ${stepView(term, mode, i).title}`);
+      await expect(player(page).locator(".mode-tab-defense")).toHaveAttribute("aria-pressed", "true");
+      if (table.modes.length > 1) await expect(player(page).locator(".defense-chips").getByRole("button", { name: term.defenses[mode]!.name, exact: true })).toHaveAttribute("aria-pressed", "true");
+    }
+  });
+}
+
+test("CSRF 비교표: 공격 열 칸은 공격 흐름의 그 단계로, 막힌 칸은 ■와 이유를 보이고 화면 읽기에 '차단'·'위험'을 알린다, 좁은 화면(390px)에서도 페이지가 옆으로 밀리지 않는다", { tag: ["@compare", "@csrf"] }, async ({ page }) => {
+  await open(page, "csrf");
+  const row5 = cmp(page).locator("tbody tr").nth(4);
+  await expect(row5.locator("td").nth(1)).toContainText("■");
+  await expect(row5.locator("td").nth(1)).toContainText(csrf.defenses[TOKEN]!.blockedLabel!);
+  await expect(row5.locator("td").nth(1).getByRole("button")).toHaveAccessibleName(/^차단: /);
+  await expect(row5.locator("td").nth(0).getByRole("button")).toHaveAccessibleName(/^위험: /);
+  await cmp(page).locator("tbody tr").nth(5).locator("td").nth(0).getByRole("button").click();
+  await expect(stepPos(page)).toHaveText(`6 / ${lastStepIndex(csrf, null) + 1} 단계`);
+  await expect(captionTitle(page)).toHaveText(`6. ${stepView(csrf, null, 5).title}`);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0); // 가로로 넘치지 않음
+});

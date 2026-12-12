@@ -104,6 +104,30 @@ export type StepView = {
   burst?: number;
 };
 
+/**
+ * 방어 모드 비교표의 한 칸(FR-DTL-07). attack: 방어 없는 흐름 / same: 공격과 같은 단계 / changed: override로 바뀐 단계 /
+ * blocked: 막힌 단계 / branch·alt: 해결 방법이 갈라지는 단계와 그 뒤 대체 흐름 / stopped: 막힌 뒤(진행 안 됨) / none: 이 흐름은 이미 끝남
+ */
+export type CompareCell = { kind: "attack" | "same" | "changed" | "blocked" | "branch" | "alt" | "stopped" | "none"; title?: string; label?: string; tone?: Tone };
+
+/** 방어 모드 비교표: 열은 [방어 없음, ...모드가 있는 방어], 행은 단계. 칸 내용은 플레이어와 같은 stepView에서 읽는다. 모드가 없으면 null */
+export function compareTable(term: Term): { modes: number[]; rows: CompareCell[][] } | null {
+  const modes = modeDefenses(term);
+  if (modes.length === 0) return null;
+  const columns: Mode[] = [null, ...modes];
+  const count = Math.max(...columns.map((m) => lastStepIndex(term, m) + 1));
+  const cell = (mode: Mode, i: number): CompareCell => {
+    const d = mode === null ? undefined : term.defenses[mode];
+    if (i > lastStepIndex(term, mode)) return { kind: d?.blockedAtStep !== undefined ? "stopped" : "none" };
+    const v = stepView(term, mode, i);
+    if (!d) return { kind: "attack", title: v.title, tone: v.tone };
+    if (v.blocked) return { kind: "blocked", title: v.title, label: v.blockedLabel, tone: v.tone };
+    if (d.branchAtStep !== undefined && i >= d.branchAtStep - 1) return { kind: i === d.branchAtStep - 1 ? "branch" : "alt", title: v.title, tone: v.tone };
+    return d.overrides.some((o) => o.step === i + 1) ? { kind: "changed", title: v.title, tone: v.tone } : { kind: "same" };
+  };
+  return { modes, rows: Array.from({ length: count }, (_, i) => columns.map((m) => cell(m, i))) };
+}
+
 export function stepView(term: Term, mode: Mode, index: number): StepView {
   const step = stepAt(term, mode, index);
   const defense = mode === null ? undefined : term.defenses[mode];

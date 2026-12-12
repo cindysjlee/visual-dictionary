@@ -13,6 +13,7 @@ import { useAuth } from "../auth/store.ts";
 import { entryMeta, Field, SeeAlso } from "../dictionary/Dictionary.tsx";
 import { Marked } from "../dictionary/Marked.tsx";
 import { StampNote, TitleStamp, useStudy } from "../progress/StudyMark.tsx";
+import { DefenseCompare } from "./DefenseCompare.tsx";
 import { Explanation } from "./Explanation.tsx";
 import { hasNote, progress, useProgress } from "../progress/store.ts";
 import type { PlayerJump } from "../../players/Player.tsx"; // 타입만이라 묶음에 들어가지 않는다
@@ -149,7 +150,7 @@ function TermDetail({ term }: { term: BuiltTerm }) {
   const original = [term.englishName, ...term.aliases].filter(Boolean).join(" · ");
   // "¶ n단계"를 누르면 그림 1로 올라가 그 방어 모드의 n단계를 보인다
   const [jump, setJump] = useState<PlayerJump>();
-  const showDefense = (defense: number, step: number) => {
+  const showDefense = (defense: number | null, step: number) => {
     setJump((j) => ({ defense, step, n: (j?.n ?? 0) + 1 }));
     const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
     document.getElementById("term-fig")?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
@@ -233,6 +234,7 @@ function TermDetail({ term }: { term: BuiltTerm }) {
             {term.defenses.length > 0 && (
               <section id="term-defense" className="la-term-sec la-card la-card-defense" aria-labelledby="term-def-h">
                 <h2 id="term-def-h">{isSecurity ? "방어 방법" : "해결 방법"}</h2>
+                <DefenseCompare term={term} onJump={showDefense} />
                 <ol className="la-defenses">
                   {term.defenses.map((d, i) => {
                     const at = d.blockedAtStep ?? d.branchAtStep;
