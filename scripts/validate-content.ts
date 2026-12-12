@@ -169,6 +169,9 @@ export function loadTerms(
     paths.forEach((p, i) =>
       p.steps.forEach((stepId, j) => {
         if (status.get(stepId) !== "published") errors.push(`paths.json: [${i}].steps[${j}] - 공개된(published) 용어가 아닙니다: ${stepId}`);
+        // 같은 경로에 선수 용어가 함께 있으면 먼저 나와야 한다(경로 순서와 "먼저 보면 좋은 용어"가 서로 반대로 말하지 않게, CH-106)
+        const pre = terms.find((t) => t.id === stepId)?.prerequisites ?? [];
+        for (const q of pre) if (p.steps.indexOf(q) > j) errors.push(`paths.json: [${i}].steps[${j}] - 선수 용어 ${q}가 이 경로에서 ${stepId}보다 뒤에 있습니다`);
       }),
     );
   }

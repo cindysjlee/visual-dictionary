@@ -24,6 +24,19 @@ describe("추천 학습 경로 검증", () => {
     ]);
   });
 
+  it("같은 경로에서 선수 용어가 뒤에 나오면 오류(앞이면 통과)", () => {
+    const dir = tempDir();
+    const csrf = JSON.parse(readFileSync(csrfPath, "utf8"));
+    writeFileSync(join(dir, "aa.json"), JSON.stringify({ ...csrf, id: "aa", prerequisites: ["bb"] }));
+    writeFileSync(join(dir, "bb.json"), JSON.stringify({ ...csrf, id: "bb" }));
+    const file = join(dir, "..", `paths-pre-${Date.now()}.json`);
+    const path = (steps: string[]) => writeFileSync(file, JSON.stringify([{ id: "p", category: "network", title: "경로", why: "이유", steps }]));
+    path(["bb", "aa"]);
+    expect(loadTerms(dir, undefined, undefined, undefined, file).errors).toEqual([]);
+    path(["aa", "bb"]);
+    expect(loadTerms(dir, undefined, undefined, undefined, file).errors).toEqual(["paths.json: [0].steps[0] - 선수 용어 bb가 이 경로에서 aa보다 뒤에 있습니다"]);
+  });
+
   it("같은 용어가 두 번 들어 있거나 단계가 1개면 형식 오류", () => {
     const dir = tempDir();
     const file = join(dir, "p.json");

@@ -21,3 +21,22 @@ for (const term of terms) {
     await expect(page.getByRole("heading", { level: 1, name: expected[0]!.name })).toBeVisible();
   });
 }
+
+// 선수 용어(CH-105): 용어 머리 아래 "먼저 보면 좋은 용어: …"가 그 용어의 prerequisites 중 공개 용어를 JSON 순서대로 링크하고, 없으면 줄이 없다
+for (const term of terms) {
+  const expected = term.prerequisites.filter((id) => shown.has(id)).map((id) => shown.get(id)!);
+  test(`${term.id} · 먼저 보면 좋은 용어: ${expected.map((t) => t.id).join(", ") || "없음"}`, { tag: ["@prerequisites", `@${term.id}`] }, async ({ page }) => {
+    await page.goto(`/terms/${term.id}`);
+    await expect(page.getByRole("heading", { level: 1, name: term.name })).toBeVisible();
+    const line = page.locator(".la-term-pre");
+    if (!expected.length) {
+      await expect(page.locator(".la-pos")).toBeVisible(); // 머리가 다 그려진 뒤에 없음을 본다
+      await expect(line).toHaveCount(0);
+      return;
+    }
+    await expect(line).toContainText("먼저 보면 좋은 용어:");
+    await expect(line.getByRole("link")).toHaveText(expected.map((t) => t.name));
+    await line.getByRole("link", { name: expected[0]!.name, exact: true }).click();
+    await expect(page).toHaveURL(new RegExp(`/terms/${expected[0]!.id}$`));
+  });
+}

@@ -210,7 +210,7 @@
     { "title": "Operating Systems: Three Easy Pieces · Common Concurrency Problems", "url": "https://pages.cs.wisc.edu/~remzi/OSTEP/threads-bugs.pdf" }
   ],
   "related": ["race-condition", "mutex-semaphore", "starvation"],
-  "prerequisites": ["mutex-semaphore"],
+  "prerequisites": ["race-condition"],
   "figures": [
     {
       "part": "how",

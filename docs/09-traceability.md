@@ -1,6 +1,6 @@
 # 요구사항 추적 매트릭스
 
-`01-requirements.md`의 요구사항(FR 67개: 그중 FR-QZ 11개·FR-NT 8개는 설계만, NFR 3개, DC 3개)을 설계 문서 위치, 코드 위치, 테스트와 잇는다. 기준 시점은 2026-11-26(디자인 개편: 랜딩·용어 색인·사전 지면·로고·完 도장 뒤, 공개 용어 20개(12-06 공개 용어 30개로 늘림, CH-103, 아직 배포 전), CI 45615789172·커밋 `19cd0bd`에서 배포됨)이다. 테스트 이름·개수와 최근 결과는 `10-test-report.md`에 있다.
+`01-requirements.md`의 요구사항(FR 69개, NFR 3개, DC 3개. 12-12 기준 모두 완료)을 설계 문서 위치, 코드 위치, 테스트와 잇는다. 기준 시점은 2026-12-12(CH-106 배포 뒤: 공개 용어 40개, 공개 퀴즈 102문제, FR-DTL-07 비교표·FR-PRG-07 비회원 기록 이전 구현. 아래 괄호는 이전 기준 2026-11-26: 디자인 개편: 랜딩·용어 색인·사전 지면·로고·完 도장 뒤, 공개 용어 20개(12-06 공개 용어 30개로 늘림, CH-103, 아직 배포 전), CI 45615789172·커밋 `19cd0bd`에서 배포됨)이다. 테스트 이름·개수와 최근 결과는 `10-test-report.md`에 있다.
 
 **상태**
 - **완료**: 구현됐고, 요구사항의 핵심 동작을 자동 테스트(단위·E2E·smoke 중 하나 이상)가 확인한다.
@@ -76,26 +76,26 @@
 | FR-PRG-05 진행률 | docs/02 규칙, docs/05 완독 표시 | `summary.ts`, `Dictionary.tsx` `Ledger`("n / m 완독", 분야별 "n/m 완독") | 단 `summary.test.ts`, E `progress.e2e.ts`, S smoke:progress(다른 브라우저 같은 진행률 "1 / 14 완독") | 완료 | |
 | FR-PRG-06 이어서 보기 | docs/03 2.5, docs/05 책갈피 | `activity.ts`, `progress/recent.ts`, `progress/bookmarks.ts` `bookmarkIds()`, `HomePage.tsx`, `MePage.tsx`, `DictionaryPage.tsx` | 단 `api.test.ts`·`recent.test.ts`·`bookmarks.test.ts`(완독 → 없음, 취소 → 없음, 다시 열기 → 책갈피), E `progress.e2e.ts` @activity(책갈피 규칙: 색인·내 단어장), S smoke:progress | 완료 | 책갈피 규칙 CH-54 |
 | FR-PRG-07 비회원 기록 이전 | docs/03 2.5 "로그인 전 완독 기록", `/privacy` 제4·9조 | `features/progress/guest.ts`(`addGuestRead`·`planMigration`), `StudyMark.tsx`(비회원 완독), `GuestMigrate.tsx`(로그인 뒤 묻기, 기존 PUT), `Layout.tsx`(지연 로드) | 단 `guest.test.ts`(한 번만 저장·형식 검사·옮길 목록 규칙), E `progress.e2e.ts` ⑥(비회원 완독은 브라우저에만)·옮기기(서버 기록 있는 용어 건너뜀·없는 용어 버림·axe)·지우기·나중에, E `privacy.e2e.ts`(안내 문구) | 완료 | CH-106. 처음에는 범위에서 뺐다(옛 9절 이유: 비회원 저장이 없었고 여러 건 API가 필요). 새 API 없이 한 건씩 PUT, 충돌은 계정 기록 우선 |
-| FR-PRG-08 퀴즈 | `11-quiz.md` | 없음 | 없음 | **설계** | FR-QZ-01~11로 구체화(2026-11-29, CH-76) |
-| FR-QZ-01 문제 형식 | `11-quiz.md` 2.2·2.4 | `content/quizzes/*.json`, `packages/content-schema/src/quiz.ts` `quizFileSchema` | 단 `scripts/quiz.test.ts`(규칙별 거부 예 24), E @quiz(용어마다 문제 2~3)(예정) | 데이터 형식 완료 | Q1 완료. 화면은 Q4 |
-| FR-QZ-02 위치·대상 | `11-quiz.md` 2.10·3.2 | `TermPage.tsx`(index의 quiz로 퀴즈 탭), `TermTabs.tsx`, `build-index.ts` | 단 `TermTabs.test.ts`·`quiz.test.ts`, E `quiz.e2e.ts`(공개 문제 없는 용어에는 탭 없음) | 화면 완료 | smoke:prod는 Q6 |
+| FR-PRG-08 퀴즈 | `11-quiz.md` | FR-QZ-01~11 행 | FR-QZ-01~11 행 | 완료 | FR-QZ-01~11로 구체화(2026-11-29, CH-76), 11-30 배포 |
+| FR-QZ-01 문제 형식 | `11-quiz.md` 2.2·2.4 | `content/quizzes/*.json`, `packages/content-schema/src/quiz.ts` `quizFileSchema` | 단 `scripts/quiz.test.ts`(규칙별 거부 예, 공개 102문제), E `quiz.e2e.ts` @quiz | 완료 | 공개 용어 40개 모두 퀴즈 탭(12-12) |
+| FR-QZ-02 위치·대상 | `11-quiz.md` 2.10·3.2 | `TermPage.tsx`(index의 quiz로 퀴즈 탭), `TermTabs.tsx`, `build-index.ts` | 단 `TermTabs.test.ts`·`quiz.test.ts`, E `quiz.e2e.ts`(공개 문제 없는 용어에는 탭 없음) | 완료 | smoke:prod(공개 문제 파일) |
 | FR-QZ-03 로그인 풀이 | `11-quiz.md` 10.2 | `features/quiz/QuizPanel.tsx`, `grade.ts`, `shuffle.ts` | 단 `features/quiz/quiz.test.ts`(채점·섞기·ID 저장), E `quiz.e2e.ts`(풀이·제출·저장 본문 보기 ID·키보드) | 완료 | 서버는 Q3(가짜 API로 확인) |
 | FR-QZ-04 비로그인 맛보기 | `11-quiz.md` 10.2·11 | `QuizPanel.tsx` | E `quiz.e2e.ts`(문 1만·가린 문제 문장 없음·접근성 트리에 안내만·저장 안 함), axe 라이트·다크 | 완료 | |
-| FR-QZ-05 결과 저장 | `11-quiz.md` 5.3 | `services/api/src/quiz.ts`·`dynamo.ts` `dynamoQuizRepo`·`handlers.ts`, `progress/api.ts`·`fake.ts`·`http.ts`·`store.ts`(`saveQuiz`) | 단 `services/api/src/quiz-note.test.ts`(검증 400·404·413·403·덮어쓰기·점수·사용자 분리), `fake.test.ts`·`http.test.ts`(서버와 같은 규칙·오류 이름), E `quiz.e2e.ts` | 완료(서버 코드·테스트 완료, 배포 전) | smoke는 `smoke:progress`에 넣었고 배포 뒤 사용자 확인 후 실행 |
+| FR-QZ-05 결과 저장 | `11-quiz.md` 5.3 | `services/api/src/quiz.ts`·`dynamo.ts` `dynamoQuizRepo`·`handlers.ts`, `progress/api.ts`·`fake.ts`·`http.ts`·`store.ts`(`saveQuiz`) | 단 `services/api/src/quiz-note.test.ts`(검증 400·404·413·403·덮어쓰기·점수·사용자 분리), `fake.test.ts`·`http.test.ts`, E `quiz.e2e.ts`, S smoke:progress(저장 200·점수는 서버 계산·userId 400·없는 용어 404·1KB 초과 413) | 완료 | 11-30 배포 |
 | FR-QZ-06 지난 기록 | `11-quiz.md` 2.3·10.2 | `QuizPanel.tsx`, `compare.ts` | 단 `quiz.test.ts`(기록 비교), E `quiz.e2e.ts`(다시 방문·문제가 바뀐 경우) | 완료 | |
 | FR-QZ-07 다시 풀기 | `11-quiz.md` 5.4·10.2 | `QuizPanel.tsx` | E `quiz.e2e.ts`(누른 순간·나가도 기록 그대로, 제출하면 덮어씀) | 완료 | |
 | FR-QZ-08 내 단어장 점수 | `11-quiz.md` 10.4 | `MePage.tsx` `QuizMark` | E `quiz-me.e2e.ts`(점수·문제 바뀜·풀지 않은 용어 없음) | 완료 | |
-| FR-QZ-09 완독과 분리 | `11-quiz.md` 0·3.2 | `dynamo.ts` `list()` 분리(예정) | 단(퀴즈 항목이 학습 기록에 안 섞임), E @quiz(예정) | **설계** | 구현 전 |
-| FR-QZ-10 문제 변경 대응 | `11-quiz.md` 2.3 | `compare.ts`, `build-index.ts`(version)(예정) | 단 `compare.test.ts`, E @quiz(응답 가로채기)(예정) | **설계** | 구현 전 |
-| FR-QZ-11 문제 검수 | `11-quiz.md` 2.4~2.7 | `validate-content.ts` `loadQuizzes()`, `quiz-ids.json`, `quiz-overlaps.json`, `scripts/quiz-review.ts`(예정, Q2) | 단 `scripts/quiz.test.ts`(규칙별 거부 예), 사(사람 검수)(예정) | 검증기 완료, 첫 묶음 초안(5개 용어 11문제 draft) | 사람 검수·공개는 대기, 검수 시트 스크립트는 아직 |
-| FR-NT-01 노트 쓰기 | `11-quiz.md` 4.1·10.3 | `features/notes/{NotePanel.tsx,session.ts}`, `progress/{http,fake}.ts`, `services/api/src/note.ts` | 단 `session.test.ts`·`rules.test.ts`·`http.test.ts`·`fake.test.ts`, E `notes.e2e.ts` @notes(쓰기·저장됨·새로고침 유지·비로그인 안내·390px·axe), S smoke:progress(서버) | 화면 구현·검증 완료(push 대기) | 서버는 Q3(배포됨), 화면은 N(CH-95)
-| FR-NT-02 일반 텍스트 표시 | `11-quiz.md` 4.4 | `NotePanel.tsx`(textarea·React 텍스트만) | 단 `NotePanel.test.tsx`(`<script>` 등이 글자 그대로, 소스에 innerHTML·콘솔·저장소·주소 없음), E @notes 일반 텍스트(대화상자·실행 없음) | 화면 구현·검증 완료(push 대기) | 서버는 Q3(배포됨), 화면은 N(CH-95)
-| FR-NT-03 자동 저장 | `11-quiz.md` 4.1 | `session.ts`(1.5초 뒤 저장·flush·한 번에 하나·마지막 값만), `NotePanel.tsx` | 단 `session.test.ts`(타이밍), E @notes(입력마다 저장 안 함·blur·탭 바꿈·키보드) | 화면 구현·검증 완료(push 대기) | 서버는 Q3(배포됨), 화면은 N(CH-95)
-| FR-NT-04 두 창 동시 편집 | `11-quiz.md` 4.2·5.4 | `session.ts` `takeServer`·`overwrite`, `note.ts`·`dynamo.ts`(조건부 쓰기) | 단 `session.test.ts`(내 글 보존·바꾸기·덮어쓰기·null 충돌), `http/fake.test.ts`(409), E @notes 충돌 2(키보드 포함), S smoke:progress(서버) | 화면 구현·검증 완료(push 대기) | 서버는 Q3(배포됨), 화면은 N(CH-95)
-| FR-NT-05 실패 처리 | `11-quiz.md` 4.3 | `session.ts`(백오프 5·10·20초), `NotePanel.tsx`(실패·로그인 만료·불러오기 실패·떠나기 확인) | 단 `session.test.ts`(429·네트워크·500·401·403), E @notes(저장 실패·429·401·불러오기 실패 잠김·떠나기 확인) | 화면 구현·검증 완료(push 대기) | 서버는 Q3(배포됨), 화면은 N(CH-95)
-| FR-NT-06 노트 있음 표시 | `11-quiz.md` 4.1·5.3 | `progress/store.ts` `noteSaved`·`hasNote`, `TermTabs.tsx`(탭 점), `MePage.tsx`(노트 링크), `dynamo.ts` `list()` | 단 `fake.test.ts`(표시만·빈 노트 제외), E @notes(점·내 단어장 링크) | 화면 구현·검증 완료(push 대기) | 서버는 Q3(배포됨), 화면은 N(CH-95)
-| FR-NT-07 입력 제한·접근 제어 | `11-quiz.md` 5.5~5.7·6.1 | `note.ts`, `handlers.ts` `respond()`, `api-stack.ts`(스테이지 기본 요청 제한만)(예정) | 단·E @notes·S smoke:progress(예정) | **설계** | 서버는 Q3, 화면은 N |
-| FR-NT-08 탈퇴 시 삭제 | `11-quiz.md` 5.8 | `cleanup.ts`(변경 없음, `note:` 항목도 지움)(예정) | 단·E @notes·S smoke:progress(예정) | **설계** | 서버는 Q3, 화면은 N |
+| FR-QZ-09 완독과 분리 | `11-quiz.md` 0·3.2 | `services/api/src/items.ts` `splitItems()`, `dynamo.ts` `list()` | 단 `quiz-note.test.ts`(`splitItems` 회귀: 퀴즈·노트가 완독에 안 섞임), E `quiz.e2e.ts`(완독 무관), S smoke:progress(퀴즈·노트가 있어도 완독 기록 그대로) | 완료 | |
+| FR-QZ-10 문제 변경 대응 | `11-quiz.md` 2.3 | `features/quiz/compare.ts`, `build-index.ts`(문제 파일 version) | 단 `features/quiz/quiz.test.ts`(기록 비교), E `quiz.e2e.ts`(문제 바뀜 안내·없어진 문제 수) | 완료 | |
+| FR-QZ-11 문제 검수 | `11-quiz.md` 2.4~2.7 | `validate-content.ts` `loadQuizzes()`, `quiz-ids.json`, `quiz-overlaps.json` | 단 `scripts/quiz.test.ts`(규칙별 거부 예, 공개·draft 수), 사(사람 검수, 묶음마다) | 완료 | 공개 102문제·draft 0(12-12). 검수 시트 스크립트는 만들지 않았다(검수는 JSON과 화면으로) |
+| FR-NT-01 노트 쓰기 | `11-quiz.md` 4.1·10.3 | `features/notes/{NotePanel.tsx,session.ts}`, `progress/{http,fake}.ts`, `services/api/src/note.ts` | 단 `session.test.ts`·`rules.test.ts`·`http.test.ts`·`fake.test.ts`, E `notes.e2e.ts` @notes(쓰기·저장됨·새로고침 유지·비로그인 안내·390px·axe), S smoke:progress(서버) | 완료 | 서버는 Q3(배포됨), 화면은 N(CH-95)
+| FR-NT-02 일반 텍스트 표시 | `11-quiz.md` 4.4 | `NotePanel.tsx`(textarea·React 텍스트만) | 단 `NotePanel.test.tsx`(`<script>` 등이 글자 그대로, 소스에 innerHTML·콘솔·저장소·주소 없음), E @notes 일반 텍스트(대화상자·실행 없음) | 완료 | 서버는 Q3(배포됨), 화면은 N(CH-95)
+| FR-NT-03 자동 저장 | `11-quiz.md` 4.1 | `session.ts`(1.5초 뒤 저장·flush·한 번에 하나·마지막 값만), `NotePanel.tsx` | 단 `session.test.ts`(타이밍), E @notes(입력마다 저장 안 함·blur·탭 바꿈·키보드) | 완료 | 서버는 Q3(배포됨), 화면은 N(CH-95)
+| FR-NT-04 두 창 동시 편집 | `11-quiz.md` 4.2·5.4 | `session.ts` `takeServer`·`overwrite`, `note.ts`·`dynamo.ts`(조건부 쓰기) | 단 `session.test.ts`(내 글 보존·바꾸기·덮어쓰기·null 충돌), `http/fake.test.ts`(409), E @notes 충돌 2(키보드 포함), S smoke:progress(서버) | 완료 | 서버는 Q3(배포됨), 화면은 N(CH-95)
+| FR-NT-05 실패 처리 | `11-quiz.md` 4.3 | `session.ts`(백오프 5·10·20초), `NotePanel.tsx`(실패·로그인 만료·불러오기 실패·떠나기 확인) | 단 `session.test.ts`(429·네트워크·500·401·403), E @notes(저장 실패·429·401·불러오기 실패 잠김·떠나기 확인) | 완료 | 서버는 Q3(배포됨), 화면은 N(CH-95)
+| FR-NT-06 노트 있음 표시 | `11-quiz.md` 4.1·5.3 | `progress/store.ts` `noteSaved`·`hasNote`, `TermTabs.tsx`(탭 점), `MePage.tsx`(노트 링크), `dynamo.ts` `list()` | 단 `fake.test.ts`(표시만·빈 노트 제외), E @notes(점·내 단어장 링크) | 완료 | 서버는 Q3(배포됨), 화면은 N(CH-95)
+| FR-NT-07 입력 제한·접근 제어 | `11-quiz.md` 5.5~5.7·6.1 | `services/api/src/note.ts`, `handlers.ts` `respond()`, `api-stack.ts`(스테이지 기본 요청 제한) | 단 `quiz-note.test.ts`(2,000자 경계·제어 문자·다른 사용자 접근 불가), E `notes.e2e.ts`(상한 초과 저장 안 함·일반 텍스트), S smoke:progress(2,001자 400·12KB 413·userId 400·다른 사용자 null) | 완료 | |
+| FR-NT-08 탈퇴 시 삭제 | `11-quiz.md` 5.8 | `cleanup.ts`(`note:`·`quiz:` 항목도 지움), 고아 정리 | 단 `quiz-note.test.ts`(탈퇴 정리·고아 정리가 퀴즈·노트까지 지움), S smoke:progress(탈퇴 뒤 테이블 0건) | 완료 | |
 
 ## 6. 콘텐츠(FR-CNT)
 
@@ -131,7 +131,7 @@
 ## 9. 따로 모은 항목
 
 **계획(아직 구현하지 않음)**
-- FR-PRG-08 퀴즈(선택). 용어 2차 묶음 계획과 함께 문제 생성 규칙을 정한 뒤 설계한다.
+- 없음(FR-PRG-08 퀴즈는 FR-QZ-01~11로 구현, 11-30 배포)
 
 **미구현(이번 과제 범위 제외)**
 - 없음(FR-PRG-07은 2026-12-12 구현, CH-106)
