@@ -178,7 +178,7 @@
 - 좁은 화면(≤ 820px)에서는 3D 장면 묶음을 무대가 화면 가까이(400px) 올 때 받는다. 그 전 무대 자리는 "3D 장면을 불러오는 중…".
 - 화면 아래 구역(방어·비교표·참고)은 `content-visibility: auto`로 보일 때까지 레이아웃을 건너뛴다.
 - 용어 미리보기 HTML(`/share/<id>.html`)이 그 용어 JSON을 `preload`해 앱 JS와 동시에 받는다.
-- 측정(로컬 미리보기, Lighthouse 모바일 3회, /terms/csrf): 점수 63 → 약 69, TBT 약 680 → 약 520ms. 남은 비용은 react-dom·react-router 실행과 큰 CSS(약 200KB)의 스타일 계산이라 구조를 바꾸지 않고는 더 줄이기 어렵다.
+- 측정(로컬 미리보기, Lighthouse 모바일 3회, /terms/csrf): 점수 63 → 약 69, TBT 약 680 → 약 520ms. 운영 배포 뒤(CloudFront 압축 + preload) 같은 측정 2회: 87·88점, LCP 1.06초, TBT 약 490ms. 남은 비용은 react-dom·react-router 실행과 큰 CSS(약 200KB)의 스타일 계산이라 구조를 바꾸지 않고는 더 줄이기 어렵다.
 
 ### 화면 말: "표제어" → "용어" (2026-11-24)
 
