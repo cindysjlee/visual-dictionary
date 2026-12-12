@@ -7,3 +7,5 @@ export const PRIVACY_BASE_DATE = "2026년 11월 21일";
 export const PRIVACY_QUIZ_DATE = "2026년 11월 30일";
 /** 노트 처리 항목을 더한 날(노트 화면 배포 예정일). 퀴즈 날짜와 같거나 그 뒤여야 한다(privacyDates.test.ts) */
 export const PRIVACY_NOTE_DATE = "2026년 11월 30일";
+/** 학습 기록 백업(시점 복구 35일, CH-105)과 로그인 전 완독 기록(브라우저 저장소, FR-PRG-07, CH-106) 안내를 더한 날. 항상 보이므로 지금의 시행일이다(배포일이 바뀌면 이것만 고친다) */
+export const PRIVACY_STORAGE_DATE = "2026년 12월 12일";

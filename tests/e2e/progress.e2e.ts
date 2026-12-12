@@ -169,7 +169,7 @@ test("⑤ 취소한 용어는 다시 열어 끝까지 봐도 자동으로 다시
   await expect(stamp(page).getByRole("button", { name: "완독 취소" })).toBeVisible();
 });
 
-test("⑥ 로그아웃 상태에서는 끝까지 봐도 기록하지 않고, 플레이어 아래에 로그인 안내(링크)가 있다", tag, async ({ page }) => {
+test("⑥ 로그아웃 상태에서는 끝까지 보면 서버가 아니라 이 브라우저에만 임시로 남기고(FR-PRG-07), 플레이어 아래에 로그인 안내(링크)가 있다", tag, async ({ page }) => {
   await fast(page);
   await open(page, "csrf");
   const hint = page.locator(".la-stamp-hint");
@@ -177,10 +177,53 @@ test("⑥ 로그아웃 상태에서는 끝까지 봐도 기록하지 않고, 플
   await expect(hint.getByRole("link", { name: "로그인" })).toHaveAttribute("href", "/auth/login?next=%2Fterms%2Fcsrf");
   await expect(stamp(page)).toHaveCount(0);
   await playToEnd(page);
-  await page.waitForTimeout(500);
-  await expect(notice(page)).toBeEmpty();
+  await expect(notice(page)).toContainText("이 브라우저에 임시로 남겨 두었다가");
+  await expect(hint).toHaveText(/^이 브라우저에 임시로 완독했어요\. 로그인하면 내 기록으로 옮길 수 있어요 · 로그인$/);
   await expect(stamp(page)).toHaveCount(0);
-  expect(await stored(page)).toEqual({});
+  expect(await stored(page)).toEqual({}); // 서버(가짜 API)에는 없다
+  expect(await guest(page)).toEqual([{ termId: "csrf", at: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T/) }]);
+});
+
+/** 로그인 전 완독 기록(이 브라우저, guest.ts) */
+const guest = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem("vd-guest-reads") ?? "[]") as { termId: string; at: string }[]);
+const seedGuest = (page: Page, ids: string[]) =>
+  page.evaluate((list) => localStorage.setItem("vd-guest-reads", JSON.stringify(list.map((termId) => ({ termId, at: "2026-12-12T00:00:00.000Z" })))), ids);
+const guestBox = (page: Page) => page.getByRole("region", { name: "로그인 전 완독 기록" });
+
+test("로그인 전 완독 기록 옮기기: 서버 기록이 없는 용어만 세어 묻고, 옮기면 completed로 저장, 이미 기록이 있던 용어(취소함)는 그대로, 없는 용어는 버린다(axe)", tag, async ({ page }) => {
+  const email = "guest-move@example.com";
+  await signedIn(page, email);
+  await seedRecords(page, email, { xss: false }); // 계정에서 완독을 취소한 용어
+  await seedGuest(page, ["csrf", "xss", "no-such-term"]);
+  await page.goto("/terms");
+  await expect(guestBox(page)).toContainText("끝까지 본 용어 1개가 아직 내 기록에 없어요");
+  const { default: AxeBuilder } = await import("@axe-core/playwright");
+  const { violations } = await new AxeBuilder({ page }).include(".la-guest").analyze();
+  expect(violations.map((v) => v.id)).toEqual([]);
+  await guestBox(page).getByRole("button", { name: "내 기록으로 옮기기" }).click();
+  await expect(guestBox(page).getByRole("status")).toHaveText("1개를 내 기록으로 옮겼어요. 이미 기록이 있던 1개는 그대로 뒀어요.");
+  await expect.poll(async () => (await stored(page))[email]?.csrf).toMatchObject({ read: true, source: "completed" });
+  expect((await stored(page))[email]?.xss).toMatchObject({ read: false });
+  expect(await guest(page)).toEqual([]);
+  await guestBox(page).getByRole("button", { name: "닫기" }).click();
+  await expect(guestBox(page)).toHaveCount(0);
+  await page.reload();
+  await expect(page.locator("h1")).toBeVisible();
+  await expect(guestBox(page)).toHaveCount(0); // 다 옮겼으니 다시 묻지 않는다
+});
+
+test("로그인 전 완독 기록: [옮기지 않고 지우기]는 이 브라우저의 기록만 지우고 계정은 그대로, [나중에]는 새로고침하면 다시 묻는다", tag, async ({ page }) => {
+  const email = "guest-skip@example.com";
+  await signedIn(page, email);
+  await seedGuest(page, ["csrf"]);
+  await page.goto("/terms");
+  await guestBox(page).getByRole("button", { name: "나중에" }).click();
+  await expect(guestBox(page)).toHaveCount(0);
+  await page.reload();
+  await guestBox(page).getByRole("button", { name: "옮기지 않고 지우기" }).click();
+  await expect(guestBox(page)).toHaveCount(0);
+  expect(await guest(page)).toEqual([]);
+  expect((await stored(page))[email]?.csrf).toBeUndefined();
 });
 
 test("⑦ 아직 안 찍힌 용어: 같은 자리에 흐린 윤곽 도장과 \"애니메이션을 끝까지 보면 찍혀요\", 누를 수 없다", tag, async ({ page }) => {

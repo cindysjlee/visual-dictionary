@@ -1,11 +1,11 @@
 // 개인정보처리방침(/privacy, FR-AUTH-09). 푸터·로그인·가입 화면에서 링크하고, Google 동의 화면의 개인정보처리방침 주소로도 쓴다.
 // 실제 시스템과 맞춰 쓴다(docs/03): Cognito(서울)·DynamoDB LearningRecord·RecentView(TTL 30일)·탈퇴 표시(TTL 2시간)·정리 큐·고아 정리(매일)·
-// 테이블 백업(PITR) 없음·접근 로그 없음·Lambda 로그(14일, 개인 식별 정보 없음)·브라우저 저장소(로그인 토큰·테마·재생 속도). 시스템을 바꾸면 이 문서도 고친다
+// 학습 기록 테이블 시점 복구 백업 35일(RecentView는 없음, docs/13)·접근 로그 없음·Lambda 로그(14일, 개인 식별 정보 없음)·브라우저 저장소(로그인 토큰·테마·재생 속도·로그인 전 완독 기록). 시스템을 바꾸면 이 문서도 고친다
 // 퀴즈 기록·노트 안내(docs/11 5.8, CH-83)는 그 기능이 실제로 있을 때만 보인다: 퀴즈는 index.json에 공개 문제가 있는 용어가 하나라도 있을 때(그 기능이 열린 뒤에만),
 // 노트는 NOTES_ENABLED가 켜졌을 때만. 기능이 없는데 "저장한다"고 안내하는 일이 없게 한다. index.json을 받지 못하면 퀴즈 안내는 숨긴다(퀴즈 탭도 그때는 안 보인다)
 import type { IndexEntry } from "@app/content-schema";
 import { useJson } from "../useJson.ts";
-import { PRIVACY_BASE_DATE, PRIVACY_NOTE_DATE, PRIVACY_QUIZ_DATE } from "./privacyDates.ts";
+import { PRIVACY_NOTE_DATE, PRIVACY_QUIZ_DATE, PRIVACY_STORAGE_DATE } from "./privacyDates.ts";
 import { notesEnabled } from "./term/TermTabs.tsx";
 
 const CONTACT = "visualdict.help@gmail.com";
@@ -73,7 +73,7 @@ export default function PrivacyPage() {
           계정이 서비스의 탈퇴 절차를 거치지 않고 인증 서비스에서 직접 삭제된 경우에도, 매일 한 차례 남은 기록(학습 기록·최근 본 용어{quiz && "·퀴즈 기록"}{note && "·노트"})을 찾아 삭제합니다.
         </li>
         <li>
-          개인정보는 전자적 파일 형태로만 보관하며, 데이터베이스에서 해당 항목을 삭제하는 방법으로 파기합니다. 서비스는 데이터베이스의 별도 백업을 두지 않습니다.
+          개인정보는 전자적 파일 형태로만 보관하며, 데이터베이스에서 해당 항목을 삭제하는 방법으로 파기합니다. 다만 학습 기록 데이터베이스는 장애에 대비해 최근 35일 동안의 시점 복구용 백업을 자동으로 보관하므로, 삭제한 기록도 이 백업에는 최대 35일 동안 남았다가 자동으로 지워집니다. 백업은 장애 복구에만 쓰며, 복구한 경우에도 탈퇴한 회원의 기록은 되살리지 않고 다시 삭제합니다.
         </li>
       </ol>
 
@@ -124,7 +124,7 @@ export default function PrivacyPage() {
       <h2>제9조 개인정보 자동 수집 장치의 설치·운영 및 거부</h2>
       <ol>
         <li>
-          서비스는 이용자의 브라우저 저장소(localStorage)에 로그인 정보(인증 토큰)와 화면 테마·재생 속도 설정을 보관합니다. 로그인 정보는 로그아웃하면 삭제됩니다.
+          서비스는 이용자의 브라우저 저장소(localStorage)에 로그인 정보(인증 토큰)와 화면 테마·재생 속도 설정, 로그인하지 않고 애니메이션을 끝까지 본 용어의 목록(용어 이름과 시각)을 보관합니다. 로그인 정보는 로그아웃하면 삭제되고, 끝까지 본 용어의 목록은 서버로 보내지 않으며 로그인한 뒤 내 기록으로 옮기거나 지우기를 고르면 삭제됩니다.
         </li>
         <li>Google 계정으로 로그인하는 경우 인증 서비스(Amazon Cognito)의 로그인 화면이 로그인 처리를 위한 쿠키를 사용합니다.</li>
         <li>
@@ -157,10 +157,11 @@ export default function PrivacyPage() {
         <li>2026년 11월 21일: 조항 구성과 문체 정비, 파기 절차·국외 이전·자동 수집 장치·안전성 확보 조치 명시</li>
         {quiz && <li>{PRIVACY_QUIZ_DATE}: 퀴즈 기록 처리 항목 추가</li>}
         {note && <li>{PRIVACY_NOTE_DATE}: 노트 처리 항목 추가</li>}
+        <li>{PRIVACY_STORAGE_DATE}: 학습 기록 백업 보관(35일)과 로그인 전에 끝까지 본 용어 목록의 브라우저 저장 안내 추가</li>
       </ul>
 
       <h2>제13조 시행일</h2>
-      <p>이 개인정보처리방침은 {note ? PRIVACY_NOTE_DATE : quiz ? PRIVACY_QUIZ_DATE : PRIVACY_BASE_DATE}부터 시행합니다.</p>
+      <p>이 개인정보처리방침은 {PRIVACY_STORAGE_DATE}부터 시행합니다.</p>
     </article>
   );
 }

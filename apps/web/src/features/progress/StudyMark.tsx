@@ -1,5 +1,6 @@
 // 용어 쪽 완독 표시(FR-PRG-01·02, CH-67): 플레이어가 마지막 단계에 순서대로(재생·다음) 도착하면 完 도장이 자동으로 찍힌다.
 // 제목 줄 오른쪽에 큰 도장(날짜·완독 취소 / 안 찍음 / 다시 찍기), 플레이어 아래에 찍힘·취소 알림(약 6초)과 비로그인 안내.
+// 비회원은 끝까지 보면 이 브라우저에 임시로 남기고(guest.ts), 로그인하면 옮길지 묻는다(FR-PRG-07).
 // 취소한 용어는 자동으로 다시 찍지 않는다: 저장된 기록이 read=false이면 "취소함"이다(새 필드 없음). 저장이 실패해도 재생은 그대로(NFR-02)
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router";
@@ -7,12 +8,13 @@ import { loginPath } from "../auth/safeNext.ts";
 import { useAuth } from "../auth/store.ts";
 import { Seal, sealDate } from "../dictionary/Seal.tsx";
 import type { ReadSource } from "./api.ts";
+import { addGuestRead, useGuestReads } from "./guest.ts";
 import { newHold, releaseNotice, startNotice } from "./noticeTimer.ts";
 import { progress, readAt, useProgress } from "./store.ts";
 
 export const SAVE_FAILED = "기록을 저장하지 못했어요. 재생은 그대로 할 수 있어요. 잠시 후 다시 시도해 주세요.";
 
-type Notice = { id: number; kind: "stamped" | "cancelled" | "failed" };
+type Notice = { id: number; kind: "stamped" | "cancelled" | "failed" | "guest" };
 
 /** 이 용어의 완독 상태와 동작: 자동 찍기(플레이어 끝), 취소, 다시 찍기 */
 export function useStudy(termId: string) {
@@ -29,6 +31,8 @@ export function useStudy(termId: string) {
   const read = entry?.read === true;
   /** 찍었다가 취소한 용어(기록은 있고 read=false). 이 용어는 자동으로 다시 찍지 않는다 */
   const cancelled = entry !== undefined && !entry.read;
+  /** 로그인 전에 이 브라우저에서 끝까지 본 용어(FR-PRG-07). 로그인하면 옮길지 묻는다 */
+  const guestRead = useGuestReads().some((g) => g.termId === termId);
 
   const save = useCallback(
     async (next: boolean, source: ReadSource) => {
@@ -48,17 +52,27 @@ export function useStudy(termId: string) {
   // 플레이어의 "끝까지 봄"(재생·다음으로 마지막 단계에 도착, 건너뛰기는 제외 — 엔진이 가린다). 기록을 불러오기 전이면 불러온 뒤에 처리한다
   const onComplete = useCallback(() => setReached(true), []);
   useEffect(() => {
-    if (!reached || handled.current || auth.status !== "user" || state.status !== "ready") return;
+    if (!reached || handled.current) return;
+    // 비회원: 서버 대신 이 브라우저에 임시로 남긴다(처음 한 번만 알린다)
+    if (auth.status === "anon") {
+      handled.current = true;
+      if (guestRead) return;
+      addGuestRead(termId);
+      setNotice({ id: ++seq.current, kind: "guest" });
+      return;
+    }
+    if (auth.status !== "user" || state.status !== "ready") return;
     handled.current = true;
     if (state.records[termId]) return; // 이미 찍었거나 취소한 용어
     void save(true, "completed");
-  }, [reached, auth.status, state, termId, save]);
+  }, [reached, auth.status, state, termId, save, guestRead]);
 
   return {
     auth,
     state,
     read,
     cancelled,
+    guestRead,
     at: readAt(state, termId),
     busy,
     notice,
@@ -133,7 +147,7 @@ export function TitleStamp({ study }: { study: Study }) {
 
 /** 플레이어 아래 한 줄: 비로그인 안내(항상) + 도장을 찍거나 취소한 순간의 알림(role=status, 약 6초) */
 export function StampNote({ study }: { study: Study }) {
-  const { auth, notice, clearNotice } = study;
+  const { auth, notice, clearNotice, guestRead } = study;
   const { pathname } = useLocation();
   const hold = useRef(newHold());
   const id = notice?.id;
@@ -148,7 +162,7 @@ export function StampNote({ study }: { study: Study }) {
     <div className="la-stamp-note">
       {auth.status === "anon" && (
         <p className="la-stamp-hint">
-          로그인하면 완독이 기록돼요 ·{" "}
+          {guestRead ? "이 브라우저에 임시로 완독했어요. 로그인하면 내 기록으로 옮길 수 있어요" : "로그인하면 완독이 기록돼요"} ·{" "}
           <Link to={loginPath(pathname)} className="la-stamp-link">
             로그인
           </Link>
@@ -170,6 +184,7 @@ export function StampNote({ study }: { study: Study }) {
             </button>
           </p>
         )}
+        {notice?.kind === "guest" && <p className="la-stamp-notice">끝까지 봤어요. 이 브라우저에 임시로 남겨 두었다가, 로그인하면 내 기록으로 옮길 수 있어요.</p>}
         {notice?.kind === "cancelled" && <p className="la-stamp-notice">完 도장을 취소했어요. 제목 옆의 “다시 찍기”로 다시 찍을 수 있어요.</p>}
         {notice?.kind === "failed" && (
           <p className="la-stamp-notice form-error" role="alert">

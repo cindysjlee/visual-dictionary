@@ -1,12 +1,16 @@
-import { useEffect, useState } from "react";
+import { Suspense, lazy, useEffect, useState } from "react";
 import { Link, NavLink, Outlet, ScrollRestoration, useLocation } from "react-router";
 import { loginPath } from "./features/auth/safeNext.ts";
 import { auth, startAuth, useAuth } from "./features/auth/store.ts";
+import { useGuestReads } from "./features/progress/guest.ts";
 import { startProgress } from "./features/progress/store.ts";
 import { LoginIcon, LogoutIcon, MoonIcon, SunIcon } from "./icons.tsx";
 import { Logo } from "./logo/Logo.tsx";
 import { titleOf, usePageMeta } from "./pageMeta.ts";
 import { applyTheme, readStoredTheme, storeTheme, systemDarkQuery, type Theme } from "./theme.ts";
+
+// 로그인 전 완독 기록 옮기기(FR-PRG-07): 로그인했고 이 브라우저에 기록이 남았을 때만 받는다(홈 묶음에 넣지 않는다)
+const GuestMigrate = lazy(() => import("./features/progress/GuestMigrate.tsx"));
 
 function ThemeToggle() {
   const [theme, setTheme] = useState<Theme>(() => (document.documentElement.dataset.theme === "dark" ? "dark" : "light"));
@@ -86,6 +90,10 @@ export default function Layout() {
   const { pathname } = useLocation();
   const landing = pathname === "/";
   usePageMeta(titleOf(pathname)); // 정해진 화면의 탭 제목(용어 상세·404는 그 화면이 정한다)
+  // 한 번 띄운 옮기기 안내는 기록을 다 옮겨 비어도 결과("n개를 옮겼어요")를 보일 수 있게 로그인 동안 남겨 둔다
+  const guestCount = useGuestReads().length;
+  const [guestShown, setGuestShown] = useState(false);
+  useEffect(() => setGuestShown((v) => (user.status === "user" ? v || guestCount > 0 : false)), [user.status, guestCount]);
   // 첫 화면을 그린 뒤 저장된 로그인 상태를 읽는다(인증 구현은 이때 따로 받는다). 랜딩(/)에서는 받지 않고, 다른 화면으로 가면 그때 시작한다
   useEffect(() => {
     if (landing) return;
@@ -116,6 +124,11 @@ export default function Layout() {
           <ThemeToggle />
         </header>
         <main className="stack">
+          {user.status === "user" && guestShown && (
+            <Suspense fallback={null}>
+              <GuestMigrate />
+            </Suspense>
+          )}
           <Outlet />
         </main>
         <footer className="site-footer">
